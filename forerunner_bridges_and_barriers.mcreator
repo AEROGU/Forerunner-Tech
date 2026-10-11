@@ -1006,14 +1006,7 @@
       }
     }
   ],
-  "variable_elements": [
-    {
-      "name": "lightBridgeMaxLength",
-      "type": "number",
-      "scope": "global",
-      "value": "40.0"
-    }
-  ],
+  "variable_elements": [],
   "sound_elements": [
     {
       "name": "energy_bridge_activation",
@@ -1280,7 +1273,6 @@
       "src/main/resources/assets/forerunner_bridges_and_barriers/sounds.json",
       "src/main/java/net/mcreator/fbab/event/BlockEvents.java",
       "src/main/java/net/mcreator/fbab/mixin/CommandsMixin.java",
-      "src/main/java/net/mcreator/fbab/network/ForerunnerBridgesAndBarriersModVariables.java",
       "src/main/java/net/mcreator/fbab/mixin/BlockItemMixin.java",
       "src/main/java/net/mcreator/fbab/event/LivingEntityEvents.java",
       "src/main/resources/META-INF/forerunner_bridges_and_barriers.classtweaker",
@@ -1318,7 +1310,7 @@
   "workspaceSettings": {
     "modid": "forerunner_bridges_and_barriers",
     "modName": "Forerunner Bridges and Barriers",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "Halo-inspired hard light bridges, barriers and long-distance redstone. Puentes y barreras de luz dura inspirados en Halo, y redstone a larga distancia.  By / Por: Arturo Enrique Rosas Gutiérrez (AEROGU) All rights reserved. / Todos los derechos reservados.",
     "author": "Arturo Enrique Rosas Gutiérrez (RGMods)",
     "websiteURL": "https://github.com/AEROGU/Forerunner-Tech",

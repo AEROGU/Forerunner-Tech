@@ -11,8 +11,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
-import net.mcreator.fbab.network.ForerunnerBridgesAndBarriersModVariables;
-import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 
 public class OnEmitterBlockUpdateProcedure {
 	public static void execute(LevelAccessor world, double x, double y, double z, BlockState blockstate, BlockState emittedBlock, BlockState emitterBlock, BlockState emitterBlockOff) {
@@ -30,16 +28,14 @@ public class OnEmitterBlockUpdateProcedure {
 			if (LightRankProcedure.execute(blockAhead) == 0 ? blockAhead.canBeReplaced() : LightRankProcedure.execute(emittedBlock) > LightRankProcedure.execute(blockAhead)) {
 				if (blockAhead.getBlock() == Blocks.WATER || getPropertyByName(blockAhead, "waterlogged") instanceof BooleanProperty _getbp9 && blockAhead.getValue(_getbp9)) {
 					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ),
-							((blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) ForerunnerBridgesAndBarriersModVariables.lightBridgeMaxLength)).getBlock().getStateDefinition()
+							((blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) net.mcreator.fbab.config.ForerunnerConfig.maxLightLength())).getBlock().getStateDefinition()
 									.getProperty("waterlogged") instanceof BooleanProperty _withbp12
-											? (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) ForerunnerBridgesAndBarriersModVariables.lightBridgeMaxLength)).setValue(_withbp12, true)
-											: (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) ForerunnerBridgesAndBarriersModVariables.lightBridgeMaxLength))),
+											? (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) net.mcreator.fbab.config.ForerunnerConfig.maxLightLength())).setValue(_withbp12, true)
+											: (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) net.mcreator.fbab.config.ForerunnerConfig.maxLightLength()))),
 							3);
-					ForerunnerBridgesAndBarriersMod.LOGGER.debug("Se puso bloque waterlogged");
 				} else {
-					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ), (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) ForerunnerBridgesAndBarriersModVariables.lightBridgeMaxLength)),
+					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ), (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) net.mcreator.fbab.config.ForerunnerConfig.maxLightLength())),
 							3);
-					ForerunnerBridgesAndBarriersMod.LOGGER.debug("Se puso bloque NO waterlogged");
 				}
 			}
 		} else {

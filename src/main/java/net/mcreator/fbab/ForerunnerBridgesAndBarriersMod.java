@@ -8,7 +8,6 @@ import org.apache.logging.log4j.LogManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.TickTask;
 
-import net.mcreator.fbab.network.ForerunnerBridgesAndBarriersModVariables;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModItems;
@@ -42,7 +41,6 @@ public class ForerunnerBridgesAndBarriersMod implements ModInitializer {
 		LOGGER.info("Initializing ForerunnerBridgesAndBarriersMod");
 		ForerunnerBridgesAndBarriersModSounds.load();
 		ForerunnerBridgesAndBarriersModTabs.load();
-		ForerunnerBridgesAndBarriersModVariables.variablesLoad();
 		ForerunnerBridgesAndBarriersModBlocks.load();
 		ForerunnerBridgesAndBarriersModItems.load();
 		tick();

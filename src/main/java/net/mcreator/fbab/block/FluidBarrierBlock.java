@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class FluidBarrierBlock extends Block {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
-	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 40);
+	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
 
 	public FluidBarrierBlock(BlockBehaviour.Properties properties) {
 		super(properties.sound(SoundType.AMETHYST).strength(-1, 3600000).lightLevel(blockstate -> 12).noCollision().forceSolidOn().pushReaction(PushReaction.BLOCK).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)); // CUSTOM: forceSolidOn() para que los fluidos no atraviesen ni destruyan la barrera
