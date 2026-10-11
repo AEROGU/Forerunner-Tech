@@ -10,7 +10,7 @@
 
 ## Qué agrega
 
-Forerunner Bridges and Barriers retoma las ideas del clásico mod *Light Bridges and Doors* y va más allá, con dispositivos inspirados en la tecnología Forerunner de la saga Halo. Cada dispositivo es un **emisor**: aliméntalo con redstone y proyectará luz hasta **40 bloques** en la dirección hacia la que apunta. Corta la señal y la luz se retrae.
+Forerunner Bridges and Barriers retoma las ideas del clásico mod *Light Bridges and Doors* y va más allá, con dispositivos inspirados en la tecnología Forerunner de la saga Halo. Cada dispositivo es un **emisor**: aliméntalo con redstone y proyectará luz hasta **40 bloques** (configurable) en la dirección hacia la que apunta. Corta la señal y la luz se retrae.
 
 ### Luz dura
 
@@ -34,6 +34,20 @@ Alimenta un *Emisor de energía luminosa* con redstone y proyectará un haz de e
 - **Amigable con el agua.** Los puentes, las barreras duras y los haces de energía luminosa conservan el agua del espacio que ocupan, así que colocarlos o quitarlos bajo el agua nunca deja bolsas de aire. Las barreras de luz blanda sacan el agua: para eso existen.
 - **Visibles desde dentro.** Las barreras de luz blanda y los haces de energía luminosa se dibujan por ambos lados, así que se siguen viendo aunque estés dentro de uno.
 - **Luminosas y permanentes.** Todas las luces iluminan. No se pueden minar: apaga el emisor para quitarlas. La energía luminosa es la excepción: coloca un bloque en su camino y el haz se corta, igual que al tapar una luz real. Los emisores y el receptor se minan con pico.
+
+## Configuración
+
+La primera vez que ejecutas el mod se crea `config/forerunner_bridges_and_barriers.properties` en la carpeta del juego:
+
+```properties
+max_light_length=40
+```
+
+`max_light_length` es la longitud máxima, en bloques, de los puentes de luz, las barreras de luz y los haces de energía luminosa. Acepta valores de 1 a 128; fuera de ese rango se ajusta al límite y se escribe un aviso en el registro. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor después de cambiarlo.
+
+En un servidor manda el archivo del servidor: la longitud se decide donde se colocan los bloques.
+
+Los haces largos no salen gratis. Cada activación coloca un bloque por paso dentro de un mismo tick, y un haz que llega más allá de los chunks cargados obliga a cargarlos, o a generarlos.
 
 ## Fabricación
 
@@ -79,8 +93,10 @@ Idiomas: inglés y español (España, México y Argentina).
 
 El mod está hecho con [MCreator](https://mcreator.net). Abre `forerunner_bridges_and_barriers.mcreator` en MCreator 2026.2 con el generador de NeoForge 26.1.2.
 
-- **Alcance.** Cada bloque de luz tiene la propiedad de estado `lightpower` (entero de 0 a 40, valor por defecto 1), definida en MCreator en las propiedades personalizadas del bloque. El emisor coloca la primera luz con `lightpower` 40 y cada luz coloca la siguiente con uno menos, así que el valor es el alcance restante. El alcance viene de la variable global `lightBridgeMaxLength`; si la cambias, cambia también el máximo de la propiedad.
+- **Alcance.** Cada bloque de luz tiene la propiedad de estado `lightpower` (entero de 0 a 128, valor por defecto 1), definida en MCreator en las propiedades personalizadas del bloque. El emisor coloca la primera luz con `lightpower` igual a la longitud configurada y cada luz coloca la siguiente con uno menos, así que el valor es el alcance restante.
+- **Configuración.** `ForerunnerConfig` (`src/main/java/net/mcreator/fbab/config/`) es la única fuente de verdad de la longitud configurada. Es código escrito a mano, no generado por MCreator, y no depende de NeoForge ni de Fabric, así que es el mismo archivo en todas las ramas. Los procedimientos lo leen con un bloque `java_code_get` que llama a `ForerunnerConfig.maxLightLength()`. El tope duro, `MAX_SUPPORTED_LIGHT_LENGTH`, debe coincidir con el máximo de la propiedad `lightpower` de los cuatro bloques de luz; subirlo significa más estados de bloque (6 direcciones x valores+1 por bloque).
 - **Agregar un nuevo tipo de luz.** Dale al bloque la propiedad `lightpower` como se describe arriba y agrégalo al procedimiento `LightRank` con su fuerza. `OnEmitterBlockUpdate` y `OnEmittedBlockUpdate` usan `LightRank` para decidir qué puede cortar cada luz.
+- **Portar a Fabric.** Las ramas de Fabric se mantienen con los generadores de Fabric de MCreator. El procedimiento paso a paso, con los arreglos que necesita el elemento bloqueado en cada cargador, está en [docs/PORTING-FABRIC.es.md](docs/PORTING-FABRIC.es.md).
 - **Código bloqueado.** Solo el elemento `FluidBarrier` conserva código bloqueado: agrega `.forceSolidOn()` a las propiedades del bloque para que los fluidos no puedan entrar ni destruir la barrera de luz blanda, una opción que MCreator no expone. Al actualizar MCreator, desbloquea el elemento, regenera el código, vuelve a agregar `.forceSolidOn()` justo después de `.noCollision()` y bloquéalo de nuevo.
 
 ## Créditos

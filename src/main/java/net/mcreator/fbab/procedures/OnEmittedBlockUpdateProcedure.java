@@ -10,7 +10,6 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
-import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 
 public class OnEmittedBlockUpdateProcedure {
 	public static void execute(LevelAccessor world, double x, double y, double z, BlockState blockstate, BlockState emittedBlock, BlockState emitterBlock) {
@@ -39,10 +38,8 @@ public class OnEmittedBlockUpdateProcedure {
 		if (!(emitterBlock.getBlock() == backBlock.getBlock()) && !(emittedBlock.getBlock() == backBlock.getBlock())) {
 			if (getPropertyByName(blockstate, "waterlogged") instanceof BooleanProperty _getbp17 && blockstate.getValue(_getbp17)) {
 				world.setBlock(BlockPos.containing(x, y, z), Blocks.WATER.defaultBlockState(), 3);
-				ForerunnerBridgesAndBarriersMod.LOGGER.debug("Se ha quitado un emitido y puesto agua");
 			} else {
 				world.setBlock(BlockPos.containing(x, y, z), Blocks.AIR.defaultBlockState(), 3);
-				ForerunnerBridgesAndBarriersMod.LOGGER.debug("Se ha quitado un emitido");
 			}
 		} else {
 			if (power > 1 && (LightRankProcedure.execute(blockAhead) == 0 ? blockAhead.canBeReplaced() : LightRankProcedure.execute(emittedBlock) > LightRankProcedure.execute(blockAhead))) {
@@ -55,7 +52,6 @@ public class OnEmittedBlockUpdateProcedure {
 				} else {
 					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ), (blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) (power - 1))), 3);
 				}
-				ForerunnerBridgesAndBarriersMod.LOGGER.debug(("Se ha puesto emitido con energ\u00EDa: " + power));
 			}
 		}
 	}

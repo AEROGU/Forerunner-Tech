@@ -43,7 +43,7 @@ import java.util.function.Consumer;
 public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 40);
+	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
 	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	public LightWireBlock(BlockBehaviour.Properties properties) {

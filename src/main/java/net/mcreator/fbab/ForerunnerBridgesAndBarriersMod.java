@@ -20,7 +20,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.FriendlyByteBuf;
 
-import net.mcreator.fbab.network.ForerunnerBridgesAndBarriersModVariables;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModItems;
@@ -56,7 +55,6 @@ public class ForerunnerBridgesAndBarriersMod {
 		ForerunnerBridgesAndBarriersModBlocks.REGISTRY.register(modEventBus);
 		ForerunnerBridgesAndBarriersModItems.REGISTRY.register(modEventBus);
 		ForerunnerBridgesAndBarriersModTabs.REGISTRY.register(modEventBus);
-		ForerunnerBridgesAndBarriersModVariables.ATTACHMENT_TYPES.register(modEventBus);
 		// Start of user code block mod init
 		// End of user code block mod init
 	}

@@ -1006,14 +1006,7 @@
       }
     }
   ],
-  "variable_elements": [
-    {
-      "name": "lightBridgeMaxLength",
-      "type": "number",
-      "scope": "global",
-      "value": "40.0"
-    }
-  ],
+  "variable_elements": [],
   "sound_elements": [
     {
       "name": "energy_bridge_activation",
@@ -1267,7 +1260,6 @@
       "src/main/resources/assets/forerunner_bridges_and_barriers/sounds.json",
       "src/main/resources/META-INF/neoforge.mods.toml",
       "src/main/java/net/mcreator/fbab/ForerunnerBridgesAndBarriersMod.java",
-      "src/main/java/net/mcreator/fbab/network/ForerunnerBridgesAndBarriersModVariables.java",
       "src/main/resources/pack.mcmeta",
       "src/main/java/net/mcreator/fbab/init/ForerunnerBridgesAndBarriersModSounds.java",
       "src/main/java/net/mcreator/fbab/init/ForerunnerBridgesAndBarriersModTabs.java"
