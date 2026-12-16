@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "forerunner_bridges_and_barriers",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "name": "Forerunner Bridges and Barriers",
   "description": "Halo-inspired hard light bridges, barriers and long-distance redstone. Puentes y barreras de luz dura inspirados en Halo, y redstone a larga distancia.  By / Por: Arturo Enrique Rosas Gutiérrez (AEROGU) All rights reserved. / Todos los derechos reservados.",
   "authors": [
@@ -27,8 +27,8 @@
   ],
   "accessWidener": "META-INF/forerunner_bridges_and_barriers.classtweaker",
   "depends": {
-    "fabricloader": ">=0.19.3",
-    "minecraft": "~26.2",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   }

@@ -2,6 +2,7 @@ package net.mcreator.fbab.block;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -38,7 +39,7 @@ public class LightBridgeEmitterONBlock extends Block implements SimpleWaterlogge
 	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	public LightBridgeEmitterONBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(SoundType.METAL).strength(55f).lightLevel(blockstate -> 14).noOcclusion().pushReaction(PushReaction.BLOCK).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true).isRedstoneConductor((bs, br, bp) -> false));
+		super(properties.sound(BlockSoundSets.METAL).strength(55f).lightLevel(blockstate -> 14).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true).isRedstoneConductor((bs, br, bp) -> false));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
 	}
 
@@ -105,7 +106,7 @@ public class LightBridgeEmitterONBlock extends Block implements SimpleWaterlogge
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
 	}
 
 	@Override

@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -24,7 +24,7 @@ public class LightPowerEmitterONBlock extends Block {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 
 	public LightPowerEmitterONBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(SoundType.METAL).strength(55f).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true));
+		super(properties.sound(BlockSoundSets.METAL).strength(55f).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 

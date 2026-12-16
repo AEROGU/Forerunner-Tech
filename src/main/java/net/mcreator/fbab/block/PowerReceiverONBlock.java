@@ -5,7 +5,7 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
@@ -19,7 +19,7 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 public class PowerReceiverONBlock extends Block {
 	public PowerReceiverONBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(SoundType.METAL).strength(5f, 10f).lightLevel(blockstate -> 14).requiresCorrectToolForDrops().postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true));
+		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).lightLevel(blockstate -> 14).requiresCorrectToolForDrops().postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true));
 	}
 
 	@Override

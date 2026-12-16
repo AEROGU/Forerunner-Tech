@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerPlayer;
 
 @Mixin(ServerPlayer.class)
@@ -17,6 +18,6 @@ public abstract class ServerPlayerMixin {
 		Inventory inventory = self.getInventory();
 		ItemStack itemstack = inventory.removeFromSelected(all);
 		self.containerMenu.findSlot(inventory, inventory.getSelectedSlot()).ifPresent(p_401732_ -> self.containerMenu.setRemoteSlot(p_401732_, inventory.getSelectedItem()));
-		self.drop(itemstack, false, true);
+		self.drop(itemstack, true, Prediction.PREDICTED);
 	}
 }

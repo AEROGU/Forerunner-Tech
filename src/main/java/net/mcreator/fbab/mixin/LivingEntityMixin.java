@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,6 +18,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerLevel;
 
 import net.mcreator.fbab.event.LivingEntityEvents;
+
+import java.util.Optional;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
@@ -28,8 +31,8 @@ public abstract class LivingEntityMixin {
 		return false;
 	}
 
-	@Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Z)V", at = @At("HEAD"))
-	public void swing(InteractionHand hand, boolean updateSelf, CallbackInfo ci) {
+	@Inject(method = "swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z", at = @At("HEAD"))
+	public void swing(InteractionHand hand, SwingAnimation swingAnimation, boolean updateSelf, CallbackInfoReturnable<Boolean> cir) {
 		ItemStack stack = ((LivingEntity) (Object) this).getItemInHand(hand);
 		if (!stack.isEmpty()) {
 		}
@@ -50,10 +53,10 @@ public abstract class LivingEntityMixin {
 			ci.cancel();
 	}
 
-	@Inject(method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)F", at = @At("HEAD"), cancellable = true)
-	public void applyItemBlocking(ServerLevel serverLevel, DamageSource damageSource, float f, CallbackInfoReturnable<Float> cir) {
+	@Inject(method = "applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Ljava/util/Optional;", at = @At("HEAD"), cancellable = true)
+	public void applyItemBlocking(ServerLevel serverLevel, DamageSource damageSource, float f, CallbackInfoReturnable<Optional<Float>> cir) {
 		if (!LivingEntityEvents.ENTITY_BLOCK.invoker().onEntityBlock((LivingEntity) (Object) this, damageSource, (double) f))
-			cir.cancel();
+			cir.setReturnValue(Optional.empty());
 	}
 
 	@Inject(method = "dropExperience(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)V", at = @At("HEAD"), cancellable = true)

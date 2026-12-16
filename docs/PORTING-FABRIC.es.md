@@ -15,6 +15,7 @@ documentos públicos.
 | `develop` | `neoforge-26.1.2` | NeoForge | Donde se desarrolla |
 | `Fabric-26.1.2` | `fabric-26.1.2` | Fabric Loader 0.19.3+, Fabric API, Java 25 | Generador incluido en MCreator |
 | `Fabric-26.2` | `fabric-26.2` | Fabric Loader 0.19.3+, Fabric API, Java 25 | Necesita el plugin https://mcreator.net/plugin/124497 |
+| `Fabric-26.4` | `fabric-26.2` (sin generador de 26.4 todavía) | Fabric Loader 0.20.1+, Fabric API 0.169.4+26.4, Java 25 | Portada a mano; ver "Port a 26.4 sin generador" |
 
 MCreator usado: 2026.2 (2026.2.33518).
 
@@ -177,6 +178,42 @@ español bajo `## Español`, con las secciones *What's new*, *Removed* y *Notes*
 los enlaces al README en `master` y a `LICENSE` en la etiqueta, y el `.jar` como
 adjunto. Solo una release puede ser *Latest*: la de la versión de Minecraft más
 nueva.
+
+## Port a 26.4 sin generador
+
+La rama `Fabric-26.4` salió de `Fabric-26.2` sin regenerar con MCreator: el
+workspace sigue con `currentGenerator` en `fabric-26.2`. Si se abre en MCreator
+con ese generador y se regenera, se pierden los arreglos de abajo. Cuando exista
+un generador `fabric-26.4`, cambiarlo y comprobar que el código generado coincide.
+
+Versiones (las del `fabric-example-mod` de 26.4): Minecraft `26.4`, Fabric Loader
+`0.20.1`, Fabric API `0.169.4+26.4`, Loom `1.19-SNAPSHOT`, Gradle `9.8.2`.
+
+Cambios de Minecraft 26.4 que rompieron el código:
+
+| Síntoma | Causa | Arreglo |
+|---|---|---|
+| `cannot find symbol: SoundType` | Los sonidos de bloque pasan a ser datos: `Properties.sound()` recibe `ResourceKey<BlockSoundSet>` | `import net.minecraft.world.level.block.sounds.BlockSoundSets;` y `BlockSoundSets.METAL`, `GLASS`, `AMETHYST_CLUSTER`; `SoundType.AMETHYST` es `BlockSoundSets.AMETHYST_BLOCK` |
+| `cannot find symbol: PushReaction.BLOCK / DESTROY` | Constantes renombradas | `NORMAL`→`PUSH_PULL`, `DESTROY`→`POPPED`, `BLOCK`→`IMMOVEABLE`, `IGNORE`→`IGNORE_ENTITY`, `PUSH_ONLY`→`PUSH` |
+| `getSource in class FlowingFluid cannot be applied` | `getSource(boolean)` ya no tiene argumento | `Fluids.WATER.getSource()` |
+| `boolean cannot be converted to Prediction` en `ServerPlayerMixin` | `drop(ItemStack, boolean randomly, boolean thrownFromHand)` pasa a `drop(ItemStack, boolean thrownFromHand, Prediction)` | `self.drop(itemstack, true, Prediction.PREDICTED)`, igual que vanilla |
+
+Y estos solo aparecen **al arrancar el juego** (el compilador no revisa los
+objetivos de los mixins; `runServer` falla con `InvalidInjectionException`):
+
+| Mixin | Firma nueva |
+|---|---|
+| `LivingEntityMixin.swing` | `swing(InteractionHand, SwingAnimation, boolean)` devuelve `boolean` → `CallbackInfoReturnable<Boolean>` |
+| `LivingEntityMixin.applyItemBlocking` | Devuelve `Optional<Float>`; para cancelar, `cir.setReturnValue(Optional.empty())` (lo que vanilla devuelve cuando no bloquea) |
+| `CommandsMixin.performCommand` | Ahora `static performCommand(CommandSourceStack, ParseBox.Result, String)`; el evento `MiscEvents.COMMAND_EXECUTE` recibe `(CommandSourceStack, ParseBox.Result)` |
+
+Ninguno de estos tres eventos tiene suscriptores en el mod; solo tienen que
+aplicarse para que el juego arranque.
+
+Para comprobar todos los objetivos de mixin contra el jar de la versión nueva sin
+arrancar el juego, `javap -s -p` sobre
+`.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-*/<version>/*.jar`
+y comparar los descriptores con los `method = "..."` de `src/main/java/net/mcreator/fbab/mixin/`.
 
 ## Cosas del entorno que hacen perder tiempo
 
