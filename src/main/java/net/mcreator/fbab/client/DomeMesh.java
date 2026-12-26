@@ -28,7 +28,7 @@ final class DomeMesh {
 
 	/** Un punto de la superficie, relativo al centro del emisor, con su sitio en la textura. */
 	record Vertex(float x, float y, float z, float u, float v) {
-		private static Vertex between(Vertex a, Vertex b, float t) {
+		static Vertex between(Vertex a, Vertex b, float t) {
 			return new Vertex(Mth.lerp(t, a.x, b.x), Mth.lerp(t, a.y, b.y), Mth.lerp(t, a.z, b.z), Mth.lerp(t, a.u, b.u), Mth.lerp(t, a.v, b.v));
 		}
 	}

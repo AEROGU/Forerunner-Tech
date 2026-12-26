@@ -21,7 +21,8 @@ Forerunner Bridges and Barriers takes the ideas of the classic *Light Bridges an
 
 Power a *Dome emitter* and it fires a beam straight up that opens like a funnel and pours a dome of solid light over everything around it. Right-click the emitter to choose the radius, from **4 to 32 blocks**: the largest one covers a small village.
 
-- It is a full sphere that only fills empty space, so it fits slopes and also closes off caves below.
+- It fits the terrain and, like every other light, doesn't pass through solid blocks: caves and tunnels under it stay open, so you can dig your way in. Leave a roof over your tunnel, though: if you break through to the field, it drops through the hole and closes off what is right below it.
+- The field weakens away from open air: through a one-block hole it fades out after about 3 blocks, leaving a rippling edge, and the wider the opening, the further it reaches. An emitter at the edge of a cliff closes against the rock, but on a thin platform the dome leaves a gap underneath.
 - Sunlight passes through it, and it glows like every other light.
 - Domes whose fields touch merge into a single, larger one, with open passage between them. An arc of energy links their emitters, though each one still needs its own redstone signal.
 - A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through.

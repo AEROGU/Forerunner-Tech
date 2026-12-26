@@ -21,7 +21,8 @@ Forerunner Bridges and Barriers retoma las ideas del clásico mod *Light Bridges
 
 Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un embudo y derrama un domo de luz sólida sobre todo lo que tiene alrededor. Haz clic derecho en el emisor para elegir el radio, de **4 a 32 bloques**: el más grande cubre una aldea pequeña.
 
-- Es una esfera completa que solo ocupa espacio vacío, así que se adapta a las laderas y también cierra las cuevas que haya debajo.
+- Se adapta al terreno y, como las demás luces, no atraviesa los bloques sólidos: las cuevas y los túneles que haya debajo quedan abiertos, así que se puede entrar excavando. Eso sí, deja techo en el túnel: si lo abres hasta el campo, este cae por el agujero y cierra lo que haya justo debajo.
+- El campo se debilita lejos del aire libre: por un agujero de un bloque se desvanece a los 3 bloques, más o menos, con un borde que ondula, y cuanto más ancha es la abertura, más lejos llega. Un emisor al borde de un acantilado se cierra contra la roca, pero sobre una plataforma delgada el domo deja un hueco por debajo.
 - Deja pasar la luz del sol e ilumina como las demás luces.
 - Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos. Un arco de energía conecta sus emisores, aunque cada uno sigue necesitando su propia señal de redstone.
 - Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre.

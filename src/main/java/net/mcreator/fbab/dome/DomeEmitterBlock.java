@@ -94,7 +94,7 @@ public class DomeEmitterBlock extends Block implements EntityBlock {
 	@Override
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
 		super.affectNeighborsAfterRemoval(state, level, pos, moving);
-		DomeFields.get(level).remove(pos);
+		DomeFields.get(level).remove(level, pos);
 	}
 
 	@Override
