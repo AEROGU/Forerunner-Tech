@@ -7,7 +7,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.Level;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
@@ -39,7 +38,7 @@ public class OnEmitterBlockUpdateProcedure {
 				}
 			}
 		} else {
-			if (world instanceof Level _level19 && _level19.hasNeighborSignal(BlockPos.containing(x, y, z))) {
+			if (net.mcreator.fbab.emitter.EmitterGroup.isPowered(world, x, y, z, emitterBlock, emitterBlockOff)) {
 				OnEmitterRedstoneEventProcedure.execute(world, x, y, z, emitterBlock, emitterBlockOff);
 			} else if (blockAhead.getBlock() == emittedBlock.getBlock()) {
 				if (getPropertyByName(blockAhead, "waterlogged") instanceof BooleanProperty _getbp21 && blockAhead.getValue(_getbp21)) {
