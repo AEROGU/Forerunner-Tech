@@ -35,14 +35,14 @@ public class OnEmittedBlockUpdateProcedure {
 		backBlockY = y + (facing.getOpposite()).getStepY();
 		backBlockZ = z + (facing.getOpposite()).getStepZ();
 		backBlock = (world.getBlockState(BlockPos.containing(backBlockX, backBlockY, backBlockZ)));
-		if (!(emitterBlock.getBlock() == backBlock.getBlock()) && !(emittedBlock.getBlock() == backBlock.getBlock())) {
+		if (!(emitterBlock.getBlock() == backBlock.getBlock()) && !(net.mcreator.fbab.emitter.LightPassage.feeds(emittedBlock, backBlock, facing))) {
 			if (getPropertyByName(blockstate, "waterlogged") instanceof BooleanProperty _getbp17 && blockstate.getValue(_getbp17)) {
 				world.setBlock(BlockPos.containing(x, y, z), Blocks.WATER.defaultBlockState(), 3);
 			} else {
 				world.setBlock(BlockPos.containing(x, y, z), Blocks.AIR.defaultBlockState(), 3);
 			}
 		} else {
-			if (power > 1 && (LightRankProcedure.execute(blockAhead) == 0 ? blockAhead.canBeReplaced() : LightRankProcedure.execute(emittedBlock) > LightRankProcedure.execute(blockAhead))) {
+			if (power > 1 && net.mcreator.fbab.emitter.LightPassage.canEnter(emittedBlock, blockAhead)) {
 				if (blockAhead.getBlock() == Blocks.WATER || getPropertyByName(blockAhead, "waterlogged") instanceof BooleanProperty _getbp23 && blockAhead.getValue(_getbp23)) {
 					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ),
 							((blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) (power - 1))).getBlock().getStateDefinition().getProperty("waterlogged") instanceof BooleanProperty _withbp26

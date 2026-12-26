@@ -18,7 +18,7 @@ public class Update_PowerReceiverProcedure {
 		thisBlock = (world.getBlockState(BlockPos.containing(x, y, z)));
 		for (Direction directioniterator : Direction.values()) {
 			curBlock = (world.getBlockState(BlockPos.containing(x + directioniterator.getStepX(), y + directioniterator.getStepY(), z + directioniterator.getStepZ())));
-			if (curBlock.getBlock() == ForerunnerBridgesAndBarriersModBlocks.LIGHT_WIRE) {
+			if (net.mcreator.fbab.emitter.LightPassage.powers(curBlock, directioniterator)) {
 				fulfilled = true;
 				if (thisBlock.getBlock() == ForerunnerBridgesAndBarriersModBlocks.POWER_RECEIVER) {
 					{

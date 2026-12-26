@@ -17,6 +17,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
+import net.mcreator.fbab.emitter.LightPassage;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 import net.mcreator.fbab.procedures.FluidBarrierOnUpdateProcedure;
 
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +29,7 @@ public class FluidBarrierBlock extends Block {
 
 	public FluidBarrierBlock(BlockBehaviour.Properties properties) {
 		super(properties.sound(BlockSoundSets.AMETHYST_BLOCK).strength(-1, 3600000).lightLevel(blockstate -> 12).noCollision().forceSolidOn().pushReaction(PushReaction.IMMOVEABLE).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)); // CUSTOM: forceSolidOn() para que los fluidos no atraviesen ni destruyan la barrera
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1));
+		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(LightPassage.BEAM, LightPassage.Beam.NONE)); // CUSTOM: BEAM, el haz de energia que cruza la barrera
 	}
 
 
@@ -50,7 +52,7 @@ public class FluidBarrierBlock extends Block {
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
-		builder.add(FACING, LIGHTPOWER);
+		builder.add(FACING, LIGHTPOWER, LightPassage.BEAM);
 	}
 
 	@Override
@@ -62,7 +64,8 @@ public class FluidBarrierBlock extends Block {
 	}
 
 	public BlockState rotate(BlockState state, Rotation rot) {
-		return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+		Direction beam = state.getValue(LightPassage.BEAM).direction;
+		return state.setValue(FACING, rot.rotate(state.getValue(FACING))).setValue(LightPassage.BEAM, LightPassage.Beam.of(beam == null ? null : rot.rotate(beam)));
 	}
 
 	public BlockState mirror(BlockState state, Mirror mirrorIn) {
@@ -73,12 +76,27 @@ public class FluidBarrierBlock extends Block {
 	@Override
 	public void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
 		super.onPlace(blockstate, world, pos, oldState, moving);
+		LightPassage.Beam beam = LightPassage.beamThrough(oldState);
+		if (beam != LightPassage.Beam.NONE && !world.isClientSide()) {
+			// CUSTOM: ocupa el sitio de un haz de energia, que la sigue cruzando
+			world.setBlock(pos, blockstate.setValue(LightPassage.BEAM, beam), 3);
+			return;
+		}
+		update(blockstate, world, pos);
+	}
+
+	/** CUSTOM: la barrera como siempre y, ademas, el haz de energia que la cruza. */
+	private void update(BlockState blockstate, Level world, BlockPos pos) {
+		BlockState behind = world.getBlockState(pos.relative(blockstate.getValue(FACING).getOpposite()));
+		if (!behind.is(this) && !behind.is(ForerunnerBridgesAndBarriersModBlocks.LIGHT_FLUID_BARRIER_EMITTER_ON) && LightPassage.leaveBeam(world, pos))
+			return;
 		FluidBarrierOnUpdateProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ(), blockstate);
+		LightPassage.update(world, pos);
 	}
 
 	@Override
 	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
 		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
-		FluidBarrierOnUpdateProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ(), blockstate);
+		update(blockstate, world, pos);
 	}
 }

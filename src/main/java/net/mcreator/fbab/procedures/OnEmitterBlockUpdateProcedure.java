@@ -24,7 +24,7 @@ public class OnEmitterBlockUpdateProcedure {
 		blockAheadZ = z + facing.getStepZ();
 		blockAhead = (world.getBlockState(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ)));
 		if (blockstate.getBlock() == emitterBlock.getBlock()) {
-			if (LightRankProcedure.execute(blockAhead) == 0 ? blockAhead.canBeReplaced() : LightRankProcedure.execute(emittedBlock) > LightRankProcedure.execute(blockAhead)) {
+			if (net.mcreator.fbab.emitter.LightPassage.canEnter(emittedBlock, blockAhead)) {
 				if (blockAhead.getBlock() == Blocks.WATER || getPropertyByName(blockAhead, "waterlogged") instanceof BooleanProperty _getbp9 && blockAhead.getValue(_getbp9)) {
 					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ),
 							((blockStateWithInt((blockStateWithDirection(emittedBlock, facing)), "lightpower", (int) net.mcreator.fbab.config.ForerunnerConfig.maxLightLength())).getBlock().getStateDefinition()
@@ -40,7 +40,7 @@ public class OnEmitterBlockUpdateProcedure {
 		} else {
 			if (net.mcreator.fbab.emitter.EmitterGroup.isPowered(world, x, y, z, emitterBlock, emitterBlockOff)) {
 				OnEmitterRedstoneEventProcedure.execute(world, x, y, z, emitterBlock, emitterBlockOff);
-			} else if (blockAhead.getBlock() == emittedBlock.getBlock()) {
+			} else if (blockAhead.getBlock() == emittedBlock.getBlock() && !net.mcreator.fbab.emitter.LightPassage.leaveBeam(world, BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ))) {
 				if (getPropertyByName(blockAhead, "waterlogged") instanceof BooleanProperty _getbp21 && blockAhead.getValue(_getbp21)) {
 					world.setBlock(BlockPos.containing(blockAheadX, blockAheadY, blockAheadZ), Blocks.WATER.defaultBlockState(), 3);
 				} else {

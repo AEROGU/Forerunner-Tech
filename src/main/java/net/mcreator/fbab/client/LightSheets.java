@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
+import net.mcreator.fbab.emitter.LightPassage;
 
 /**
  * Animacion de los puentes y las barreras de luz al encenderse y apagarse.
@@ -106,8 +107,11 @@ public final class LightSheets {
 	/** Lo llama ClientLevelMixin en el hilo del cliente, antes de que se reconstruya el chunk. */
 	public static void onBlockChanged(BlockPos changed, BlockState oldState, BlockState newState) {
 		LightShape was = LightShape.of(oldState), is = LightShape.of(newState);
-		if (was == is)
+		if (was == is) {
+			if (is == LightShape.SOFT_BARRIER && oldState.getValue(LightPassage.BEAM) != newState.getValue(LightPassage.BEAM))
+				redraw(changed);
 			return;
+		}
 		BlockPos pos = changed.immutable();
 		if (was != null) {
 			if (PLACED.remove(pos) == null)
@@ -125,6 +129,14 @@ public final class LightSheets {
 				HIDDEN.add(pos.asLong());
 			}
 		}
+	}
+
+	/** El juego no ve diferencia entre una barrera con haz de energia dentro y otra sin el: usan el mismo modelo. */
+	private static void redraw(BlockPos pos) {
+		ClientLevel level = Minecraft.getInstance().level;
+		int x = SectionPos.blockToSectionCoord(pos.getX()), y = SectionPos.blockToSectionCoord(pos.getY()), z = SectionPos.blockToSectionCoord(pos.getZ());
+		if (level != null)
+			level.setSectionRangeDirty(x, y, z, x, y, z);
 	}
 
 	/** Lo llaman los hilos que construyen los chunks. */
