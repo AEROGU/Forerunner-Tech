@@ -14,7 +14,9 @@
     "RepairItemRecipeMixin",
     "ServerPlayerMixin"
   ],
-  "client": [],
+  "client": [
+    "ClientLevelMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
