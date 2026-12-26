@@ -2,7 +2,6 @@ package net.mcreator.fbab.client;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.UnaryOperator;
 
 import org.joml.Vector3f;
 
@@ -27,7 +26,7 @@ import net.mcreator.fbab.dome.DomeReach;
 final class DomeContact {
 	static final DomeContact NONE = new DomeContact(List.of());
 	/** Brillo en la cresta, parte de el que hay a ras de suelo y grosor de la cresta. */
-	private static final float ALPHA = 0.6f, BASE = 0.45f, CREST = 0.3f;
+	static final float ALPHA = 0.6f, BASE = 0.45f, CREST = 0.3f;
 	/** Altura media del brillo, en bloques, y cuanto varia. */
 	private static final float HEIGHT = 0.6f, SWAY = 0.4f;
 	private static final int DIVISIONS = 4;
@@ -42,11 +41,8 @@ final class DomeContact {
 		this.pieces = pieces;
 	}
 
-	/**
-	 * @param skipped posiciones donde el campo ya se dibuja debilitado
-	 * @param cut     quita de los trozos que caen en una posicion solida lo que no debe verse, o devuelve null
-	 */
-	static DomeContact of(DomeMesh mesh, DomeReach reach, LongSet skipped, UnaryOperator<DomeMesh.Patch> cut) {
+	/** @param skipped posiciones donde el campo ya se dibuja debilitado */
+	static DomeContact of(DomeMesh mesh, DomeReach reach, LongSet skipped) {
 		LongSet cells = new LongOpenHashSet();
 		LongArrayList near = new LongArrayList();
 		for (long solid : reach.solids()) {
@@ -67,25 +63,28 @@ final class DomeContact {
 			List<DomeMesh.Patch> patches = skipped.contains(cell) ? null : mesh.byCell.get(cell);
 			if (patches == null)
 				continue;
-			for (DomeMesh.Patch whole : patches) {
-				DomeMesh.Patch patch = cut.apply(whole);
-				if (patch == null)
-					continue;
+			boolean whole = DomeRenderer.isWhole(reach, cell);
+			for (DomeMesh.Patch patch : patches) {
 				if (patch.shape().size() == 4 && patch.shape().get(0) == patch.corners()[0]) {
 					float step = 1f / DIVISIONS;
 					for (int i = 0; i < DIVISIONS * DIVISIONS; i++) {
 						float u = i % DIVISIONS * step, v = i / DIVISIONS * step;
-						add(pieces, mesh, reach, cell, DomeRenderer.point(patch, u, v), DomeRenderer.point(patch, u, v + step), DomeRenderer.point(patch, u + step, v + step), DomeRenderer.point(patch, u + step, v));
+						add(pieces, mesh, reach, List.of(DomeRenderer.point(patch, u, v), DomeRenderer.point(patch, u, v + step), DomeRenderer.point(patch, u + step, v + step), DomeRenderer.point(patch, u + step, v)), whole);
 					}
 				} else {
-					DomeRenderer.quads(patch.shape(), false, (a, b, c, d) -> add(pieces, mesh, reach, cell, a, b, c, d));
+					add(pieces, mesh, reach, patch.shape(), whole);
 				}
 			}
 		}
 		return pieces.isEmpty() ? NONE : new DomeContact(pieces);
 	}
 
-	private static void add(List<Piece> pieces, DomeMesh mesh, DomeReach reach, long cell, DomeMesh.Vertex... corners) {
+	private static void add(List<Piece> pieces, DomeMesh mesh, DomeReach reach, List<DomeMesh.Vertex> shape, boolean whole) {
+		for (List<DomeMesh.Vertex> part : DomeRenderer.shown(mesh, reach, shape, whole))
+			DomeRenderer.quads(part, false, (a, b, c, d) -> addQuad(pieces, mesh, reach, a, b, c, d));
+	}
+
+	private static void addQuad(List<Piece> pieces, DomeMesh mesh, DomeReach reach, DomeMesh.Vertex... corners) {
 		float[] distances = new float[4];
 		float nearest = Float.MAX_VALUE, farthest = 0;
 		Vector3f middle = new Vector3f();
@@ -136,10 +135,15 @@ final class DomeContact {
 		});
 	}
 
+	/** Hasta donde sube el brillo en ese punto. */
+	static float heightAt(double x, double z, double now) {
+		double waves = Math.sin(1.7 * x + 1.3 * z + now * 0.16) + Math.sin(2.2 * z - 1.2 * x - now * 0.12);
+		return (float) (HEIGHT + SWAY * 0.5 * waves);
+	}
+
 	private static float glowAt(Piece piece, int corner, double now) {
 		DomeMesh.Vertex p = piece.corners[corner];
-		double waves = Math.sin(1.7 * p.x() + 1.3 * p.z() + now * 0.16) + Math.sin(2.2 * p.z() - 1.2 * p.x() - now * 0.12);
-		float height = (float) (HEIGHT + SWAY * 0.5 * waves);
+		float height = heightAt(p.x(), p.z(), now);
 		// Sube desde el suelo hasta la cresta, y ahi se corta.
 		float distance = piece.distances[corner], rise = Math.clamp(distance / height, 0, 1);
 		return ALPHA * (BASE + (1 - BASE) * rise * rise) * Math.clamp((height + CREST / 2 - distance) / CREST, 0, 1);

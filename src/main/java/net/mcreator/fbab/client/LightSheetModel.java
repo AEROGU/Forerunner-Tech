@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -31,8 +32,16 @@ final class LightSheetModel implements BlockStateModel {
 
 	@Override
 	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest) {
-		if (LightSheets.shouldDrawBlock(pos))
+		if (LightSheets.shouldDrawBlock(pos)) {
+			LightEnds.Fade fade = LightEnds.fadeAt(pos);
+			if (fade != null) {
+				Direction facing = state.getValue(DirectionalBlock.FACING);
+				emitter.pushTransform(quad -> fade(quad, fade, facing));
+			}
 			model.emitQuads(emitter, level, pos, state, random, cullTest);
+			if (fade != null)
+				emitter.popTransform();
+		}
 		if (!state.hasProperty(LightPassage.BEAM))
 			return;
 		// El haz de energia que cruza una barrera blanda se dibuja dentro de ella.
@@ -41,6 +50,16 @@ final class LightSheetModel implements BlockStateModel {
 			BlockState wire = ForerunnerBridgesAndBarriersModBlocks.LIGHT_WIRE.defaultBlockState().setValue(DirectionalBlock.FACING, beam);
 			Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(wire).emitQuads(emitter, level, pos, wire, random, side -> false);
 		}
+	}
+
+	/** La luz se va quedando transparente segun avanza. */
+	private static boolean fade(MutableQuadView quad, LightEnds.Fade fade, Direction facing) {
+		for (int i = 0; i < 4; i++) {
+			float at = quad.posByIndex(i, facing.getAxis().ordinal());
+			int color = quad.color(i);
+			quad.color(i, Math.round((color >>> 24) * fade.alpha(facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 - at : at)) << 24 | color & 0xFFFFFF);
+		}
+		return true;
 	}
 
 	@Override

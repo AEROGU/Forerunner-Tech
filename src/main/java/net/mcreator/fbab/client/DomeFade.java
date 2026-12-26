@@ -57,8 +57,8 @@ final class DomeFade {
 		this.pieces = pieces;
 	}
 
-	/** @param cut quita de los trozos que caen en una posicion solida lo que no debe verse, o devuelve null */
-	static DomeFade of(DomeMesh mesh, Long2FloatMap energy, UnaryOperator<DomeMesh.Patch> cut) {
+	static DomeFade of(DomeMesh mesh, DomeReach reach) {
+		Long2FloatMap energy = reach.energy();
 		LongSet cells = new LongOpenHashSet();
 		for (Long2FloatMap.Entry entry : energy.long2FloatEntrySet()) {
 			if (entry.getFloatValue() >= LENGTH)
@@ -74,18 +74,19 @@ final class DomeFade {
 			return NONE;
 		List<Piece> pieces = new ArrayList<>();
 		for (long cell : cells) {
-			for (DomeMesh.Patch whole : mesh.byCell.get(cell)) {
-				DomeMesh.Patch patch = cut.apply(whole);
-				if (patch == null)
-					continue;
+			boolean whole = DomeRenderer.isWhole(reach, cell);
+			for (DomeMesh.Patch patch : mesh.byCell.get(cell)) {
 				if (patch.shape().size() == 4 && patch.shape().get(0) == patch.corners()[0]) {
 					// En cuartos, para que el borde ondule con suavidad.
 					for (int i = 0; i < 4; i++) {
 						float u = i % 2 / 2f, v = i / 2 / 2f;
-						add(pieces, mesh, energy, cell, List.of(DomeRenderer.point(patch, u, v), DomeRenderer.point(patch, u, v + 0.5f), DomeRenderer.point(patch, u + 0.5f, v + 0.5f), DomeRenderer.point(patch, u + 0.5f, v)));
+						List<DomeMesh.Vertex> quarter = List.of(DomeRenderer.point(patch, u, v), DomeRenderer.point(patch, u, v + 0.5f), DomeRenderer.point(patch, u + 0.5f, v + 0.5f), DomeRenderer.point(patch, u + 0.5f, v));
+						for (List<DomeMesh.Vertex> shape : DomeRenderer.shown(mesh, reach, quarter, whole))
+							add(pieces, mesh, energy, cell, shape);
 					}
 				} else {
-					add(pieces, mesh, energy, cell, patch.shape());
+					for (List<DomeMesh.Vertex> shape : DomeRenderer.shown(mesh, reach, patch.shape(), whole))
+						add(pieces, mesh, energy, cell, shape);
 				}
 			}
 		}
@@ -135,11 +136,16 @@ final class DomeFade {
 		return (float) (LIMIT - SURGE * push * push + SWAY * 0.5 * waves);
 	}
 
-	/** @param height hasta donde ha bajado el campo que se esta formando */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float height, double now) {
+	/**
+	 * @param height hasta donde ha bajado el campo que se esta formando
+	 * @param veiled si hay algo translucido delante de todo el domo
+	 */
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now) {
 		if (pieces.isEmpty())
 			return;
-		List<Point[]> shapes = new ArrayList<>(), edges = new ArrayList<>();
+		// Lo que se ve a traves de la cupula que tiene delante, y lo que se ve sin nada en medio.
+		List<Point[]> behind = new ArrayList<>(), behindEdges = new ArrayList<>(), clear = new ArrayList<>(), clearEdges = new ArrayList<>();
+		boolean outside = eye.length() > radius;
 		for (Piece piece : pieces) {
 			Vector3f middle = piece.middle;
 			if (middle.y < height - 1)
@@ -150,23 +156,32 @@ final class DomeFade {
 				shape = clip(shape, point -> new Point(point.vertex, point.energy - limitAt(point.vertex, now)));
 			if (shape.length < 3)
 				continue;
-			if ((eye.x - middle.x) * middle.x + (eye.y - middle.y) * middle.y + (eye.z - middle.z) * middle.z < 0) {
+			boolean inner = (eye.x - middle.x) * middle.x + (eye.y - middle.y) * middle.y + (eye.z - middle.z) * middle.z < 0;
+			if (inner) {
 				// Visto desde dentro del domo, el sentido de giro es el contrario.
 				Point[] reversed = new Point[shape.length];
 				for (int i = 0; i < shape.length; i++)
 					reversed[i] = shape[shape.length - 1 - i];
 				shape = reversed;
 			}
-			shapes.add(shape);
+			boolean covered = veiled || inner && outside;
+			(covered ? behind : clear).add(shape);
 			if (edge)
-				edges.add(shape);
+				(covered ? behindEdges : clearEdges).add(shape);
 		}
+		submit(context, pose, eye, behind, behindEdges, false, now);
+		submit(context, pose, eye, clear, clearEdges, true, now);
+	}
+
+	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, double now) {
+		if (shapes.isEmpty())
+			return;
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
 			for (Point[] shape : shapes)
 				quads(shape, point -> surface(p, buffer, sprite, point));
 		});
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
 			for (Point[] shape : edges)
 				quads(shape, point -> glow(p, buffer, eye, point, now));
 		});

@@ -298,8 +298,8 @@ public final class DomeRenderer {
 	private static void updateReach(ClientLevel level, View view, boolean redraw) {
 		LongSet before = view.fade.cells;
 		view.reach = new DomeReach(level, others(view), view.dome);
-		view.fade = DomeFade.of(view.mesh, view.reach.energy(), patch -> !takesField(level.getBlockState(BlockPos.of(patch.cell()))) ? aboveGround(view.mesh, patch) : view.reach.energy().get(patch.cell()) >= DomeReach.FLOOR ? patch : null);
-		view.contact = DomeContact.of(view.mesh, view.reach, view.fade.cells, patch -> view.reach.isSolid(patch.cell()) ? aboveGround(view.mesh, patch) : patch);
+		view.fade = DomeFade.of(view.mesh, view.reach);
+		view.contact = DomeContact.of(view.mesh, view.reach, view.fade.cells);
 		view.lit.clear();
 		if (redraw && !before.equals(view.fade.cells))
 			redraw(level, view.dome);
@@ -323,6 +323,82 @@ public final class DomeRenderer {
 		float bottom = BlockPos.getY(patch.cell()) - mesh.dome.center().getY() - 0.5f;
 		List<DomeMesh.Vertex> shape = DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -bottom));
 		return shape.size() < 3 ? null : new DomeMesh.Patch(patch.corners(), shape, patch.middle(), patch.column(), patch.row(), patch.cell());
+	}
+
+	/** Si los trozos de esa posicion se ven enteros: tiene campo, y tambien las que la rodean y no ocupa el terreno. */
+	static boolean isWhole(DomeReach reach, long cell) {
+		if (reach.isSolid(cell))
+			return false;
+		for (int side = 0; side < 27; side++) {
+			long near = BlockPos.offset(cell, side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1);
+			if (reach.energy().get(near) < DomeReach.FLOOR && reach.isShell(near) && !reach.isSolid(near))
+				return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Lo que se ve de una parte de la cupula: se corta por los bloques, para que acabe justo donde acaba el campo.
+	 *
+	 * @param whole si se ve entera, segun isWhole
+	 */
+	static List<List<DomeMesh.Vertex>> shown(DomeMesh mesh, DomeReach reach, List<DomeMesh.Vertex> shape, boolean whole) {
+		if (whole)
+			return List.of(shape);
+		int x0 = Integer.MAX_VALUE, y0 = x0, z0 = x0, x1 = Integer.MIN_VALUE, y1 = x1, z1 = x1;
+		for (DomeMesh.Vertex p : shape) {
+			int x = Math.round(p.x()), y = Math.round(p.y()), z = Math.round(p.z());
+			x0 = Math.min(x0, x);
+			y0 = Math.min(y0, y);
+			z0 = Math.min(z0, z);
+			x1 = Math.max(x1, x);
+			y1 = Math.max(y1, y);
+			z1 = Math.max(z1, z);
+		}
+		List<List<DomeMesh.Vertex>> shown = new ArrayList<>();
+		whole = true;
+		for (int x = x0; x <= x1; x++) {
+			for (int y = y0; y <= y1; y++) {
+				for (int z = z0; z <= z1; z++) {
+					List<DomeMesh.Vertex> part = shape;
+					if (x0 < x1)
+						part = DomeMesh.clip(DomeMesh.clip(part, new DomeMesh.Cut(1, 0, 0, x + 0.5f)), new DomeMesh.Cut(-1, 0, 0, 0.5f - x));
+					if (y0 < y1)
+						part = DomeMesh.clip(DomeMesh.clip(part, new DomeMesh.Cut(0, 1, 0, y + 0.5f)), new DomeMesh.Cut(0, -1, 0, 0.5f - y));
+					if (z0 < z1)
+						part = DomeMesh.clip(DomeMesh.clip(part, new DomeMesh.Cut(0, 0, 1, z + 0.5f)), new DomeMesh.Cut(0, 0, -1, 0.5f - z));
+					if (part.size() < 3)
+						continue;
+					if (isShown(mesh.dome.center(), reach, part, x, y, z)) {
+						shown.add(part);
+					} else {
+						whole = false;
+					}
+				}
+			}
+		}
+		return whole ? List.of(shape) : shown;
+	}
+
+	/** Si se ve la parte de la cupula que cae en ese bloque: manda la posicion del borde mas cercana, sin contar el terreno que tenga encima. */
+	private static boolean isShown(BlockPos center, DomeReach reach, List<DomeMesh.Vertex> part, int x, int y, int z) {
+		long nearest = BlockPos.asLong(center.getX() + x, center.getY() + y, center.getZ() + z);
+		if (!reach.isShell(nearest)) {
+			Vector3f middle = new Vector3f();
+			for (DomeMesh.Vertex p : part)
+				middle.add(p.x() / part.size(), p.y() / part.size(), p.z() / part.size());
+			float distance = Float.MAX_VALUE;
+			for (int side = 0; side < 27; side++) {
+				int cx = x + side % 3 - 1, cy = y + side / 3 % 3 - 1, cz = z + side / 9 - 1;
+				long cell = BlockPos.asLong(center.getX() + cx, center.getY() + cy, center.getZ() + cz);
+				float next = middle.distanceSquared(cx, cy, cz);
+				if (next < distance && reach.isShell(cell) && (cy <= y || !reach.isSolid(cell))) {
+					distance = next;
+					nearest = cell;
+				}
+			}
+		}
+		return reach.isSolid(nearest) || reach.energy().get(nearest) >= DomeReach.FLOOR;
 	}
 
 	/** Los trozos con campo, segun lo diga field. */
@@ -430,6 +506,20 @@ public final class DomeRenderer {
 	}
 
 	/** Coloca el origen en el centro del emisor y devuelve la camara vista desde ahi. */
+	/** Si los ojos y ese punto estan a distinto lado de algun domo ya formado. */
+	static boolean separates(Vec3 eye, Vec3 target, @Nullable Dome except) {
+		for (View view : VIEWS) {
+			double reach = view.dome.radius() * view.dome.radius();
+			if (view.shown && !view.dome.equals(except) && view.dome.center().distToCenterSqr(eye) < reach != view.dome.center().distToCenterSqr(target) < reach)
+				return true;
+		}
+		return false;
+	}
+
+	private static boolean isVeiled(Dome dome, Vec3 camera) {
+		return LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(dome.center()), dome);
+	}
+
 	private static Vector3f moveTo(PoseStack pose, Dome dome, Vec3 camera) {
 		double x = dome.center().getX() + 0.5 - camera.x, y = dome.center().getY() + 0.5 - camera.y, z = dome.center().getZ() + 0.5 - camera.z;
 		pose.translate(x, y, z);
@@ -487,7 +577,7 @@ public final class DomeRenderer {
 		Vector3f eye = moveTo(pose, view.dome, camera);
 		int radius = view.dome.radius();
 		float height = view.shown ? -radius - 1 : (float) (radius * Math.cos(view.angle(now)));
-		view.fade.submit(context, pose, eye, height, now);
+		view.fade.submit(context, pose, eye, radius, isVeiled(view.dome, camera), height, now);
 		view.contact.submit(context, pose, eye, height, now);
 		pose.popPose();
 	}
@@ -496,6 +586,7 @@ public final class DomeRenderer {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
+		boolean clear = !isVeiled(view.dome, camera);
 		int radius = view.dome.radius();
 		boolean closed = view.finished >= 0;
 		double angle = view.angle(now);
@@ -521,14 +612,14 @@ public final class DomeRenderer {
 			shapes.add(handedOver ? null : shape);
 		}
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
 			for (int i = 0; i < drawn.size(); i++) {
 				if (shapes.get(i) != null)
 					quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, 255, a, b, c, d));
 			}
 		});
 		if (!closed || flash > 0) {
-			context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 				for (int i = 0; i < drawn.size(); i++) {
 					DomeMesh.Patch patch = drawn.get(i);
 					boolean inside = seenFromInside(patch, eye);
@@ -556,15 +647,16 @@ public final class DomeRenderer {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, ghost.mesh.dome, camera);
+		boolean clear = !isVeiled(ghost.mesh.dome, camera);
 		if (ghost.beam != null)
 			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0);
 		int opacity = Math.round(255 * (1 - 0.5f * age));
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : ghost.patches)
 				scan(ghost.mesh, patch, eye, gone, 2, (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 		});
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : ghost.patches) {
 				boolean inside = seenFromInside(patch, eye);
 				scan(ghost.mesh, patch, eye, gone, gone + LightSheets.DISSOLVE_EDGE, (a, b, c, d) -> glow(p, buffer, inside, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, a, b, c, d));

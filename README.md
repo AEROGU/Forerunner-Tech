@@ -50,7 +50,7 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 - **Stronger light cuts weaker light.** Hard light (bridges and hard barriers) cuts through soft light barriers and light power beams. When the stronger light switches off, the one it cut grows back. Lights of equal strength block each other. Soft light barriers and light power beams don't get in each other's way: the beam goes in one side and comes out the other, and the barrier keeps holding back fluids.
 - **Water-friendly.** Bridges, hard barriers and light power beams keep the water in the space they occupy, so placing or removing them underwater never leaves air pockets. Soft barriers push water out; that's their job.
 - **Visible from inside.** Soft barriers and light power beams are drawn on both sides, so you can still see them while standing inside one.
-- **Glowing and permanent.** All lights glow, and every few seconds a pulse of energy runs along bridges, barriers and domes. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
+- **Glowing and permanent.** All lights glow, and every few seconds a pulse of energy runs along bridges, barriers and domes. Bridges and barriers shimmer where they leave the emitter and where they hit a block; if they end in mid-air, the last 5 blocks fade into a rippling edge, but only the look changes: they work all the way to the end. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
 
 ## Configuration
 

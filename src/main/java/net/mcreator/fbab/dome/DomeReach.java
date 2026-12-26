@@ -88,6 +88,11 @@ public final class DomeReach {
 		return energy.get(cell) >= HOLD;
 	}
 
+	/** Si esa posicion es del borde, tenga campo o no. */
+	public boolean isShell(long cell) {
+		return kinds.get(cell) >= 0;
+	}
+
 	/** Si esa posicion es del borde y la ocupa el terreno. */
 	public boolean isSolid(long cell) {
 		int kind = kinds.get(cell);

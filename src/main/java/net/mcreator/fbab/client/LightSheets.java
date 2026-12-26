@@ -1,5 +1,9 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.dome.Dome;
+import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollection;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -10,10 +14,17 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.AddressMode;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -82,6 +93,12 @@ public final class LightSheets {
 	static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
 	static final float GLOW_ALPHA = 0.85f, FLASH_ALPHA = 0.35f;
 	private static final int GLOW_RED = 215, GLOW_GREEN = 250, GLOW_BLUE = 255;
+	/**
+	 * Con la textura de los bloques, pero sin escribir profundidad: si no, al dibujarse antes que los
+	 * bloques translucidos del mundo borrarian los que tienen detras.
+	 */
+	static final RenderType SURFACE = RenderType.create("forerunner_light_surface", RenderSetup.builder(stage -> RenderPipelines.beaconBeam(new RenderPipelines.BeaconBeamParameters(true, stage)))
+			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, true)).sortOnUpload().createRenderSetup());
 	static final Identifier GLOW_TEXTURE = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
 
 	/** Bloques que no se deben dibujar. Lo consultan los hilos que construyen los chunks. */
@@ -198,12 +215,14 @@ public final class LightSheets {
 
 	private static void form(ClientLevel level, Run run, double now) {
 		Sheet sheet = new Sheet(run, true, run.first, now);
+		LightPulses.refreshLine(level, run.shape, run.facing, sheet.cell(run.first));
 		sheet.behind = emitterLight(level, sheet);
 		join(sheet);
 	}
 
 	private static void dissolve(ClientLevel level, Run run, double now) {
 		Sheet sheet = new Sheet(run, false, run.last + 1, now);
+		sheet.fades = sheet.findFades();
 		for (Iterator<Sheet> it = SHEETS.iterator(); it.hasNext();) {
 			Sheet other = it.next();
 			if (!other.forming || !other.onLine(run) || other.first > run.last || other.last < run.first)
@@ -312,39 +331,62 @@ public final class LightSheets {
 			if (sheet.sides == null || sheet.sidesTick != ticks || sheet.sidesCount != SHEETS.size()) {
 				sheet.sides = sides(level, sheet, rotation);
 				sheet.sidesTick = ticks;
+				if (sheet.forming)
+					sheet.fades = sheet.findFades();
 				sheet.sidesCount = SHEETS.size();
 			}
 			List<Side> sides = sheet.sides;
+			boolean clear = !isVeiled(level, camera, Vec3.atCenterOf(sheet.cell((sheet.first + sheet.last) / 2)), null);
 			if (sheet.forming) {
-				submitForming(context, pose, level, sheet, rotation, sides, start, front, now, nanos);
+				submitForming(context, pose, level, sheet, rotation, sides, start, front, now, nanos, clear);
 			} else {
-				submitDissolving(context, pose, sheet, rotation, sides, start, front, now, camera);
+				submitDissolving(context, pose, sheet, rotation, sides, start, front, now, camera, clear);
 			}
 			pose.popPose();
 		}
 	}
 
-	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, long nanos) {
+	/** Si es probable que haya algo translucido del mundo entre los ojos y ese punto. */
+	static boolean isVeiled(ClientLevel level, Vec3 eye, Vec3 target, @Nullable Dome except) {
+		BlockPos at = BlockPos.containing(eye);
+		return level.getFluidState(at).isEmpty() != level.getFluidState(BlockPos.containing(target)).isEmpty() || LightShape.of(level.getBlockState(at)) == LightShape.SOFT_BARRIER && !isHidden(at) || DomeRenderer.separates(eye, target, except);
+	}
+
+	/**
+	 * @param afterWater se dibuja despues de lo translucido del mundo: encima del agua que haya detras,
+	 *                   pero no se ve a traves de lo que haya delante. Si no, se dibuja antes, y al reves.
+	 */
+	static void submit(LevelSubmitContext context, PoseStack pose, RenderType type, int order, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+		if (afterWater && context.submitNodeCollector().order(order) instanceof SubmitNodeCollection nodes) {
+			nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), type, renderer));
+		} else {
+			context.submitNodeCollector().order(order).submitCustomGeometry(pose, type, renderer);
+		}
+	}
+
+	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, long nanos, boolean clear) {
 		LightShape shape = sheet.shape;
 		boolean[] drawn = sheet.cellsToDraw(nanos);
 		int last = drawn.length - 1;
 		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level.getBlockState(sheet.cell(sheet.last + 1)), sheet.facing)));
+		int capCell = Math.clamp((int) Math.ceil(front) - 1, 0, last);
+		float capAlpha = sheet.fades[capCell] == null ? 1 : sheet.fades[capCell].alpha(1 - (front - capCell));
 		// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+		submit(context, pose, SURFACE, 0, clear, (p, buffer) -> {
 			for (Side side : sides) {
 				for (int cell = 0; cell < drawn.length && cell < front; cell++) {
 					if (drawn[cell] && !side.hidden[cell + 1])
-						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, front - cell), 1, 1);
+						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, front - cell), 1, sheet.fades[cell], 1);
 				}
 			}
 			if (cap)
-				cap(p, buffer, rotation, 1 - front);
+				cap(p, buffer, rotation, 1 - front, capAlpha);
 		});
 
 		float flash = sheet.finished < 0 ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
 		if (sheet.finished >= 0 && flash <= 0)
 			return;
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> {
+		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			boolean flashing = flash > 0;
 			if (!flashing && front <= start)
 				return;
@@ -373,7 +415,7 @@ public final class LightSheets {
 	}
 
 	/** Agujeros que crecen por toda la lamina a la vez, con el borde encendido, mientras lo que queda se apaga. */
-	private static void submitDissolving(LevelSubmitContext context, PoseStack pose, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float end, double now, Vec3 camera) {
+	private static void submitDissolving(LevelSubmitContext context, PoseStack pose, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float end, double now, Vec3 camera, boolean clear) {
 		float age = (float) Math.clamp((now - sheet.start) / DISSOLVE_TICKS, 0, 1);
 		float gone = DISSOLVE_START + (1 - DISSOLVE_START) * age;
 		// Si se vuelve a encender, la luz nueva tapa los restos de la anterior.
@@ -392,11 +434,11 @@ public final class LightSheets {
 			steps[i] = distance < 14 ? 1 : distance < 32 ? 2 : 4;
 		}
 		float alpha = 1 - 0.5f * age;
-		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+		submit(context, pose, SURFACE, 0, clear, (p, buffer) -> {
 			for (Side side : sides)
-				scan(sheet, side, steps, from, end, gone, 2, (cell, s0, s1, z0, z1) -> surface(p, buffer, rotation, side, cell, s0, s1, z0, z1, alpha));
+				scan(sheet, side, steps, from, end, gone, 2, (cell, s0, s1, z0, z1) -> surface(p, buffer, rotation, side, cell, s0, s1, z0, z1, cell < 0 ? null : sheet.fades[cell], alpha));
 		});
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> {
+		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (Side side : sides) {
 				if (!side.plane.edge() && !side.plane.inner())
 					scan(sheet, side, steps, from, end, gone, gone + DISSOLVE_EDGE, (cell, s0, s1, z0, z1) -> glow(p, buffer, side.plane, s0, s1, z0 - cell, z1 - cell, GLOW_ALPHA, GLOW_ALPHA, sheet.shape == LightShape.SOFT_BARRIER));
@@ -457,14 +499,18 @@ public final class LightSheets {
 			boolean[] cells = plane.cull() == null ? none : hidden.computeIfAbsent(plane.cull(), side -> hiddenCells(level, sheet, toWorld(rotation, side)));
 			// Las coordenadas del mundo hacen que el patron siga de una lamina a la de al lado.
 			Direction across = toWorld(rotation, plane.horizontal() || plane.edge() ? Direction.EAST : Direction.UP);
-			sides.add(new Side(plane, sprite(switch (plane.side()) {
-				case UP -> "light_section_animated";
-				case DOWN -> "light_section_down_animated";
-				case WEST -> "light_section_left_animated";
-				default -> "light_section_right_animated";
-			}), cells, along(sheet.foot, across) * 16));
+			sides.add(new Side(plane, spriteOf(plane), cells, along(sheet.foot, across) * 16));
 		}
 		return sides;
+	}
+
+	static TextureAtlasSprite spriteOf(LightShape.Plane plane) {
+		return sprite(switch (plane.side()) {
+			case UP -> "light_section_animated";
+			case DOWN -> "light_section_down_animated";
+			case WEST -> "light_section_left_animated";
+			default -> "light_section_right_animated";
+		});
 	}
 
 	static Direction toWorld(Quaternionf rotation, Direction local) {
@@ -489,55 +535,59 @@ public final class LightSheets {
 	}
 
 	/** Un trozo de una cara del modelo: de s0 a s1 a lo ancho y de z0 a z1 dentro de la celda. */
-	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, Side side, int cell, float s0, float s1, float z0, float z1, float alpha) {
-		Direction face = side.plane.face();
-		int shade = Math.round(255 * shade(rotation, face)), opacity = Math.round(255 * alpha);
-		boolean flip = flipped(face);
+	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, Side side, int cell, float s0, float s1, float z0, float z1, @Nullable LightEnds.Fade fade, float alpha) {
+		float shade = shade(rotation, side.plane.face());
+		boolean flip = flipped(side.plane.face());
 		for (int i = 0; i < 4; i++) {
 			int corner = flip ? 3 - i : i;
-			float s = corner < 2 ? s0 : s1, z = corner == 0 || corner == 3 ? z0 : z1;
-			float u, v;
-			switch (side.plane.side()) {
-				case UP -> {
-					u = s;
-					v = z;
-				}
-				case DOWN -> {
-					u = s;
-					v = 1 - z;
-				}
-				case WEST -> {
-					u = z;
-					v = side.plane.to() - s;
-				}
-				default -> {
-					u = 1 - z;
-					v = side.plane.to() - s;
-				}
-			}
-			vertex(pose, buffer, side.plane, s, 0, z - cell).setColor(shade, shade, shade, opacity).setUv(side.sprite.getU(u), side.sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, face.getStepX(), face.getStepY(),
-					face.getStepZ());
+			float z = corner == 0 || corner == 3 ? z0 : z1;
+			surfaceVertex(pose, buffer, side.plane, side.sprite, shade, cell, corner < 2 ? s0 : s1, z, fade == null ? alpha : alpha * fade.alpha(z));
 		}
 	}
 
+	static void surfaceVertex(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, TextureAtlasSprite sprite, float light, int cell, float s, float z, float alpha) {
+		Direction face = plane.face();
+		int shade = Math.round(255 * light);
+		float u, v;
+		switch (plane.side()) {
+			case UP -> {
+				u = s;
+				v = z;
+			}
+			case DOWN -> {
+				u = s;
+				v = 1 - z;
+			}
+			case WEST -> {
+				u = z;
+				v = plane.to() - s;
+			}
+			default -> {
+				u = 1 - z;
+				v = plane.to() - s;
+			}
+		}
+		vertex(pose, buffer, plane, s, 0, z - cell).setColor(shade, shade, shade, Math.round(255 * alpha)).setUv(sprite.getU(u), sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, face.getStepX(), face.getStepY(), face.getStepZ());
+	}
+
 	/** Las esquinas (s0,z0) (s0,z1) (s1,z1) (s1,z0) miran hacia arriba o hacia el oeste. */
-	private static boolean flipped(Direction face) {
+	static boolean flipped(Direction face) {
 		return face == Direction.DOWN || face == Direction.EAST;
 	}
 
 	/** Un punto de una cara, separado de ella hacia fuera la distancia indicada. */
-	private static VertexConsumer vertex(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s, float offset, float z) {
+	static VertexConsumer vertex(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s, float offset, float z) {
 		float at = plane.at() + offset * plane.side().getAxisDirection().getStep();
 		return plane.horizontal() ? buffer.addVertex(pose, s, at, z) : buffer.addVertex(pose, at, s, z);
 	}
 
 	/** Cara delantera de la barrera blanda. */
-	private static void cap(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, float z) {
+	private static void cap(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, float z, float alpha) {
 		TextureAtlasSprite sprite = sprite("lightsectionbasecolor");
 		int shade = Math.round(255 * shade(rotation, Direction.NORTH));
 		for (int i = 0; i < 4; i++) {
 			float x = i < 2 ? 1 : 0, y = i == 0 || i == 3 ? 1 : 0;
-			buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(sprite.getU(1 - x), sprite.getV(1 - y)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, -1);
+			buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, Math.round(255 * alpha)).setUv(sprite.getU(1 - x), sprite.getV(1 - y)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, -1);
 		}
 	}
 
@@ -546,7 +596,7 @@ public final class LightSheets {
 	}
 
 	/** Sombreado por orientacion que el juego aplica a las caras de los bloques. */
-	private static float shade(Quaternionf rotation, Direction face) {
+	static float shade(Quaternionf rotation, Direction face) {
 		return switch (toWorld(rotation, face)) {
 			case UP -> 1;
 			case DOWN -> 0.5f;
@@ -601,6 +651,8 @@ public final class LightSheets {
 		List<Side> sides;
 		long sidesTick;
 		int sidesCount;
+		/** Por cada celda, cuanto se desvanece, o null si tiene toda la fuerza. */
+		LightEnds.Fade[] fades;
 
 		Sheet(Run run, boolean forming, double from, double start) {
 			this.shape = run.shape;
@@ -632,6 +684,13 @@ public final class LightSheets {
 
 		BlockPos cell(int along) {
 			return foot.relative(facing, along);
+		}
+
+		LightEnds.Fade[] findFades() {
+			LightEnds.Fade[] fades = new LightEnds.Fade[last - first + 1];
+			for (int i = 0; i < fades.length; i++)
+				fades[i] = LightEnds.fadeAt(cell(first + i));
+			return fades;
 		}
 
 		double front(double now) {
