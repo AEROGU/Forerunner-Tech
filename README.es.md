@@ -55,7 +55,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 
 | Objeto | Cantidad | Ingredientes |
 |---|---|---|
-| Emisor de puente de luz dura | 4 | Diamante, fragmento de amatista, piedra luminosa, lingote de hierro, polvo de redstone, repetidor de redstone |
+| Emisor de puente de luz dura | 8 | Diamante, fragmento de amatista, piedra luminosa, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de barrera de luz dura | 1 | Emisor de puente de luz dura (los dos emisores se convierten entre sí) |
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |

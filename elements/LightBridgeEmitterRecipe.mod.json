@@ -3,7 +3,7 @@
   "_type": "recipe",
   "definition": {
     "recipeType": "Crafting",
-    "recipeRetstackSize": 4,
+    "recipeRetstackSize": 8,
     "group": "light_bridge_emitter",
     "unlockingItems": [],
     "cookingBookCategory": "MISC",

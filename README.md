@@ -55,7 +55,7 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 
 | Item | Yield | Ingredients |
 |---|---|---|
-| Hard light bridge emitter | 4 | Diamond, amethyst shard, glowstone, iron ingot, redstone, redstone repeater |
+| Hard light bridge emitter | 8 | Diamond, amethyst shard, glowstone, iron ingot, redstone, redstone repeater |
 | Hard light barrier emitter | 1 | Hard light bridge emitter (the two emitters convert into each other) |
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
