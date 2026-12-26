@@ -17,6 +17,15 @@ Forerunner Bridges and Barriers takes the ideas of the classic *Light Bridges an
 - **Hard light bridge.** A thin platform of solid light you can walk on, projected by the *Hard light bridge emitter*.
 - **Hard light barrier.** A thin wall of solid light that stops players and mobs, projected by the *Hard light barrier emitter*.
 
+### Hard light dome
+
+Power a *Dome emitter* and it fires a beam straight up that opens like a funnel and pours a dome of solid light over everything around it. Right-click the emitter to choose the radius, from **4 to 32 blocks**: the largest one covers a small village.
+
+- It is a full sphere that only fills empty space, so it fits slopes and also closes off caves below.
+- Sunlight passes through it, and it glows like every other light.
+- Domes whose fields touch merge into a single, larger one, with open passage between them.
+- A light bridge or barrier switched on later stops at the dome; one that was already on goes through it.
+
 ### Soft light barrier
 
 The *Soft light barrier emitter* projects an intelligent phase barrier: players and mobs walk right through it, but water, lava and any other fluid can't. Use it for underwater tunnels, to hold back lava, or to seal a pool you can still walk in and out of.
@@ -57,6 +66,7 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 |---|---|---|
 | Hard light bridge emitter | 8 | Diamond, amethyst shard, glowstone, iron ingot, redstone, redstone repeater |
 | Hard light barrier emitter | 1 | Hard light bridge emitter (the two emitters convert into each other) |
+| Dome emitter | 1 | 4 hard light barrier emitters, 3 amethyst shards, diamond, block of redstone |
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |

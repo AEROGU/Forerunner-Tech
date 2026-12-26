@@ -17,6 +17,15 @@ Forerunner Bridges and Barriers retoma las ideas del clásico mod *Light Bridges
 - **Puente de luz dura.** Una plataforma delgada de luz sólida sobre la que puedes caminar, proyectada por el *Emisor de puente de luz dura*.
 - **Barrera de luz dura.** Una pared delgada de luz sólida que detiene a jugadores y criaturas, proyectada por el *Emisor de barrera de luz dura*.
 
+### Domo de luz dura
+
+Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un embudo y derrama un domo de luz sólida sobre todo lo que tiene alrededor. Haz clic derecho en el emisor para elegir el radio, de **4 a 32 bloques**: el más grande cubre una aldea pequeña.
+
+- Es una esfera completa que solo ocupa espacio vacío, así que se adapta a las laderas y también cierra las cuevas que haya debajo.
+- Deja pasar la luz del sol e ilumina como las demás luces.
+- Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos.
+- Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa.
+
 ### Barrera de luz blanda
 
 El *Emisor de barrera de luz blanda* proyecta una barrera de fase inteligente: jugadores y criaturas la atraviesan sin problema, pero el agua, la lava y cualquier otro fluido no. Úsala para túneles bajo el agua, para contener lava o para sellar una piscina por la que puedes entrar y salir caminando.
@@ -57,6 +66,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 |---|---|---|
 | Emisor de puente de luz dura | 8 | Diamante, fragmento de amatista, piedra luminosa, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de barrera de luz dura | 1 | Emisor de puente de luz dura (los dos emisores se convierten entre sí) |
+| Emisor de domo | 1 | 4 emisores de barrera de luz dura, 3 fragmentos de amatista, diamante, bloque de redstone |
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
