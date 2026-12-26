@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "bab",
+    "ada",
+    "brb"
+  ],
+  "key": {
+    "a": "minecraft:amethyst_shard",
+    "b": "forerunner_bridges_and_barriers:light_barrier_emitter",
+    "d": "minecraft:diamond",
+    "r": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:dome_emitter",
+    "count": 1
+  }
+}

@@ -1,0 +1,215 @@
+package net.mcreator.fbab.dome;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+import com.mojang.serialization.Codec;
+
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
+import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
+
+/**
+ * Domos encendidos de una dimension, y la colocacion de sus bloques de campo.
+ *
+ * Las colas guardan solo posiciones por revisar. Que va en cada una se decide al llegarle el
+ * turno, segun los domos encendidos en ese momento, asi que encender o apagar varios a la vez
+ * no deja restos. Se guardan con el mundo porque un domo puede tocar a otro cuyo emisor no
+ * esta cargado.
+ */
+public final class DomeFields extends SavedData {
+	private static final SavedDataType<DomeFields> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "domes"), DomeFields::new,
+			Dome.CODEC.listOf().xmap(DomeFields::new, fields -> List.copyOf(fields.domes.values())), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+
+	/** Bloques que se quitan, como mucho, en un tick. */
+	private static final int CHANGES_PER_TICK = 3000;
+	/** Posiciones que revisa cada emisor por tick, para tapar los huecos que se abran en el terreno. */
+	private static final int REPAIRS_PER_TICK = 300;
+
+	private final Map<BlockPos, Dome> domes = new HashMap<>();
+	private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
+	private final Deque<Rise> rises = new ArrayDeque<>();
+
+	/** Un domo que se esta cerrando. Al acabar se quitan los trozos de otros domos que quedan dentro de el. */
+	private static final class Rise {
+		final Dome dome;
+		final long[] cells, inner;
+		int next;
+		int age;
+
+		Rise(Dome dome, long[] cells, long[] inner) {
+			this.dome = dome;
+			this.cells = cells;
+			this.inner = inner;
+		}
+	}
+
+	private DomeFields() {
+	}
+
+	private DomeFields(List<Dome> saved) {
+		for (Dome dome : saved)
+			domes.put(dome.center(), dome);
+	}
+
+	public static DomeFields get(ServerLevel level) {
+		return level.getDataStorage().computeIfAbsent(TYPE);
+	}
+
+	public Collection<Dome> domes() {
+		return domes.values();
+	}
+
+	/** Lo llama cada emisor en cada tick con su radio, o 0 si esta apagado. */
+	void update(ServerLevel level, BlockPos center, int radius, int time) {
+		Dome old = domes.get(center);
+		if ((old == null ? 0 : old.radius()) != radius) {
+			change(center.immutable(), old, radius == 0 ? null : new Dome(center.immutable(), radius));
+		} else if (old != null && rises.isEmpty()) {
+			long[] shell = Dome.shell(radius);
+			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+			for (int i = 0; i < Math.min(REPAIRS_PER_TICK, shell.length); i++) {
+				pos.set(shell[(int) (((long) time * REPAIRS_PER_TICK + i) % shell.length)]).move(center);
+				refresh(level, pos);
+			}
+		}
+	}
+
+	void remove(BlockPos center) {
+		Dome old = domes.get(center);
+		if (old != null)
+			change(center, old, null);
+	}
+
+	private void change(BlockPos center, Dome old, Dome now) {
+		LongLinkedOpenHashSet before = shellAround(old, now);
+		if (now == null) {
+			domes.remove(center);
+		} else {
+			domes.put(center, now);
+		}
+		setDirty();
+		rises.removeIf(rise -> rise.dome.center().equals(center));
+		LongLinkedOpenHashSet after = shellAround(now, old);
+		LongLinkedOpenHashSet removed = new LongLinkedOpenHashSet(before);
+		removed.removeAll(after);
+		if (old == null && now != null) {
+			after.removeAll(before);
+			rises.add(new Rise(now, after.toLongArray(), removed.toLongArray()));
+			return;
+		}
+		if (now == null) {
+			after.removeAll(before);
+			after.forEach(pending::enqueue);
+		} else {
+			LongLinkedOpenHashSet added = new LongLinkedOpenHashSet(after);
+			added.removeAll(before);
+			rises.add(new Rise(now, added.toLongArray(), new long[0]));
+		}
+		removed.forEach(pending::enqueue);
+	}
+
+	/** El campo, tal como es ahora, de ese domo y de los que toca. */
+	private LongLinkedOpenHashSet shellAround(Dome dome, Dome other) {
+		LongLinkedOpenHashSet cells = new LongLinkedOpenHashSet();
+		if (dome != null && domes.containsValue(dome))
+			addShell(dome, cells);
+		for (Dome neighbor : domes.values()) {
+			if (neighbor != dome && (dome != null && neighbor.overlaps(dome) || other != null && neighbor.overlaps(other)))
+				addShell(neighbor, cells);
+		}
+		return cells;
+	}
+
+	private void addShell(Dome dome, LongLinkedOpenHashSet cells) {
+		List<Dome> near = new ArrayList<>();
+		for (Dome other : domes.values()) {
+			if (other.overlaps(dome))
+				near.add(other);
+		}
+		BlockPos center = dome.center();
+		for (long offset : Dome.shell(dome.radius())) {
+			int x = BlockPos.getX(offset) + center.getX(), y = BlockPos.getY(offset) + center.getY(), z = BlockPos.getZ(offset) + center.getZ();
+			if (near.size() == 1 || Dome.isShell(near, x, y, z))
+				cells.add(BlockPos.asLong(x, y, z));
+		}
+	}
+
+	void tick(ServerLevel level) {
+		if (level.getGameTime() % 20 == 0) {
+			// Emisores que han desaparecido sin avisar, por ejemplo con un editor de mundos.
+			for (BlockPos center : List.copyOf(domes.keySet())) {
+				if (level.isLoaded(center) && !level.getBlockState(center).is(DomeContent.EMITTER))
+					remove(center);
+			}
+		}
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int i = 0; i < CHANGES_PER_TICK && !pending.isEmpty(); i++)
+			refresh(level, pos.set(pending.dequeueLong()));
+		for (Iterator<Rise> it = rises.iterator(); it.hasNext();) {
+			Rise rise = it.next();
+			rise.age++;
+			// El campo baja desde la cima, como lo dibuja el cliente.
+			int radius = rise.dome.radius();
+			boolean done = rise.age >= Dome.formTicks(radius);
+			double height = radius * Math.cos(Dome.frontAngle(rise.age, radius));
+			while (rise.next < rise.cells.length) {
+				pos.set(rise.cells[rise.next]);
+				if (!done && (rise.age <= Dome.beamTicks(radius) || pos.getY() - rise.dome.center().getY() < height))
+					break;
+				refresh(level, pos);
+				rise.next++;
+			}
+			if (done) {
+				for (long cell : rise.inner)
+					pending.enqueue(cell);
+				it.remove();
+			}
+		}
+	}
+
+	/** Como refresh, pero espera si un domo se esta cerrando: los trozos que tapa se quitan al final. */
+	void tidy(ServerLevel level, BlockPos pos) {
+		if (rises.isEmpty())
+			refresh(level, pos);
+	}
+
+	/** Pone o quita el campo de una posicion segun los domos encendidos ahora. */
+	void refresh(ServerLevel level, BlockPos pos) {
+		if (!level.isLoaded(pos))
+			return;
+		BlockState state = level.getBlockState(pos);
+		boolean isField = state.is(DomeContent.FIELD);
+		if (!isField && !canHold(state))
+			return;
+		boolean wanted = Dome.isShell(domes.values(), pos.getX(), pos.getY(), pos.getZ());
+		if (wanted && !isField) {
+			boolean water = state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource();
+			level.setBlock(pos, DomeContent.FIELD.defaultBlockState().setValue(DomeFieldBlock.WATERLOGGED, water), Block.UPDATE_CLIENTS);
+		} else if (!wanted && isField) {
+			level.setBlock(pos, state.getValue(DomeFieldBlock.WATERLOGGED) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+		}
+	}
+
+	private static boolean canHold(BlockState state) {
+		return state.isAir() || state.canBeReplaced() && !IsEmittedBlockProcedure.execute(state);
+	}
+}

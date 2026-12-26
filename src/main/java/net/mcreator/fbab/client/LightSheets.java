@@ -64,24 +64,24 @@ public final class LightSheets {
 	/** Velocidad inicial en bloques por tick y aceleracion: 5 bloques en 7 ticks, 40 en 25. */
 	private static final double SPEED = 0.35, ACCELERATION = 0.05;
 	/** Lo que tarda en desintegrarse, sea cual sea su largo: ya no hay suelo y debe notarse enseguida. */
-	private static final double DISSOLVE_TICKS = 7;
+	static final double DISSOLVE_TICKS = 7;
 	/** Parte de la lamina que ya falta en el primer instante. */
-	private static final float DISSOLVE_START = 0.15f;
+	static final float DISSOLVE_START = 0.15f;
 	/** Parte de la lamina, junto a los agujeros, que brilla por estar a punto de desaparecer. */
-	private static final float DISSOLVE_EDGE = 0.1f;
+	static final float DISSOLVE_EDGE = 0.1f;
 	/** Haces que empiezan con esta diferencia de ticks o menos avanzan, o se desintegran, como uno solo. */
 	private static final int JOIN_TICKS = 2;
-	private static final double FLASH_TICKS = 6;
+	static final double FLASH_TICKS = 6;
 	/** Espera maxima a que el juego vuelva a dibujar los bloques (los que no se ven no se dibujan). */
 	private static final double HANDOVER_TICKS = 20;
 	/** Margen para que la malla nueva del chunk llegue a la pantalla antes de quitar la lamina. */
-	private static final long HANDOVER_NANOS = 50_000_000L;
+	static final long HANDOVER_NANOS = 50_000_000L;
 
-	private static final int FULL_BRIGHT = 0xF000F0;
-	private static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
-	private static final float GLOW_ALPHA = 0.85f, FLASH_ALPHA = 0.35f;
+	static final int FULL_BRIGHT = 0xF000F0;
+	static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
+	static final float GLOW_ALPHA = 0.85f, FLASH_ALPHA = 0.35f;
 	private static final int GLOW_RED = 215, GLOW_GREEN = 250, GLOW_BLUE = 255;
-	private static final Identifier GLOW_TEXTURE = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
+	static final Identifier GLOW_TEXTURE = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
 
 	/** Bloques que no se deben dibujar. Lo consultan los hilos que construyen los chunks. */
 	private static final Set<Long> HIDDEN = ConcurrentHashMap.newKeySet();
@@ -522,7 +522,7 @@ public final class LightSheets {
 		}
 	}
 
-	private static TextureAtlasSprite sprite(String name) {
+	static TextureAtlasSprite sprite(String name) {
 		return Minecraft.getInstance().getAtlasManager().get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "block/" + name)));
 	}
 
@@ -558,7 +558,7 @@ public final class LightSheets {
 		}
 	}
 
-	private static void glowing(VertexConsumer vertex, PoseStack.Pose pose, float alpha) {
+	static void glowing(VertexConsumer vertex, PoseStack.Pose pose, float alpha) {
 		vertex.setColor(GLOW_RED, GLOW_GREEN, GLOW_BLUE, Math.round(255 * alpha)).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 

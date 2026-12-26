@@ -1,0 +1,141 @@
+package net.mcreator.fbab.client;
+
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.util.Mth;
+
+/**
+ * El haz que alimenta un domo: sube recto desde el emisor y, cerca de la cima, se abre como un
+ * embudo hasta posarse en la cupula, donde se desvanece. Es solo un dibujo: no choca ni ocupa
+ * bloques. Las distancias se miden a lo largo del haz, desde el emisor.
+ */
+final class DomeBeam {
+	/** Angulo, desde la cima, al que el embudo toca la cupula. */
+	static final double RIM_ANGLE = Math.toRadians(27);
+	/** Donde empieza, desde el centro del bloque emisor, y su grosor ahi. En los domos grandes engorda al subir. */
+	private static final float BASE = 0.3f, BASE_WIDTH = 0.15f, WIDTH_PER_BLOCK = 0.009f;
+	/** Parte del radio a la que empieza a abrirse. */
+	private static final float THROAT = 0.56f;
+	private static final float CORE_ALPHA = 0.7f, HALO_ALPHA = 0.16f, FUNNEL_ALPHA = 0.3f, PULSE_LENGTH = 1.5f;
+
+	/** Longitud del tramo recto y de todo el recorrido. */
+	final float straight, length;
+	private final float width, throat, control, rimRadius, rimHeight;
+
+	/** @param rim angulo al que toca la cupula: 0 es un haz recto hasta la cima, y RIM_ANGLE, el embudo abierto */
+	DomeBeam(int radius, double rim) {
+		width = BASE_WIDTH + radius * WIDTH_PER_BLOCK;
+		throat = radius * THROAT;
+		// El borde llega casi paralelo a la cupula, sin salirse de ella.
+		control = radius * 0.97f;
+		rimRadius = Math.max(width, (float) (radius * Math.sin(rim)));
+		rimHeight = (float) (radius * Math.cos(rim)) * 0.995f;
+		straight = throat - BASE;
+		float funnel = 0;
+		for (int i = 0; i < 16; i++) {
+			float a = i / 16f, b = (i + 1) / 16f;
+			funnel += Mth.sqrt(Mth.square(curve(width, width, rimRadius, b) - curve(width, width, rimRadius, a)) + Mth.square(curve(throat, control, rimHeight, b) - curve(throat, control, rimHeight, a)));
+		}
+		length = straight + funnel;
+	}
+
+	private static float curve(float from, float control, float to, float t) {
+		return (1 - t) * (1 - t) * from + 2 * t * (1 - t) * control + t * t * to;
+	}
+
+	/** Cuanto se ha abierto a esa distancia: 0 en el tramo recto y 1 en el borde del embudo. */
+	private float opening(float distance) {
+		return Math.clamp((distance - straight) / (length - straight), 0, 1);
+	}
+
+	private float radiusAt(float distance) {
+		return distance < straight ? Mth.lerp(Math.min(1, distance / 2), BASE_WIDTH, width) : curve(width, width, rimRadius, opening(distance));
+	}
+
+	private float heightAt(float distance) {
+		return distance < straight ? BASE + distance : curve(throat, control, rimHeight, opening(distance));
+	}
+
+	/** Brillo segun la distancia recorrida. */
+	@FunctionalInterface
+	private interface Alpha {
+		float at(float distance);
+	}
+
+	/**
+	 * @param tip      hasta donde llega
+	 * @param strength 1 encendido; al bajar a 0 se afina y se apaga
+	 * @param pulse    distancia a la que va la onda de energia, o negativo si no hay
+	 * @param front    brillo de la punta mientras avanza, de 0 a 1
+	 */
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front) {
+		if (tip <= 0 || strength <= 0)
+			return;
+		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		// Antes que la cupula, para que se vea a traves de ella, y sin escribir profundidad, para no taparla.
+		context.submitNodeCollector().order(-2).submitCustomGeometry(pose, RenderTypes.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true),
+				(p, buffer) -> tube(p, buffer, sprite, eye, tip, strength, distance -> strength * (1 - Mth.square(opening(distance)))));
+		Alpha extra = distance -> {
+			float light = pulse < 0 ? 0 : 0.6f * Math.max(0, 1 - Math.abs(distance - pulse) / PULSE_LENGTH);
+			return Math.max(light, front * LightSheets.GLOW_ALPHA * Math.max(0, 1 - (tip - distance) / LightSheets.GLOW_LENGTH));
+		};
+		context.submitNodeCollector().order(-1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+			tube(p, buffer, null, eye, Math.min(tip, straight + (length - straight) * 0.4f), 0.4f * strength, distance -> strength * CORE_ALPHA * Math.max(0, 1 - opening(distance) * 2.5f));
+			tube(p, buffer, null, eye, tip, 1.9f * strength, distance -> {
+				float flicker = 0.75f + 0.25f * Mth.sin((float) (now * 0.35 % Mth.TWO_PI) - distance * 1.3f);
+				float open = opening(distance), funnel = FUNNEL_ALPHA * open * (1 - open) * 4;
+				return Math.min(1, strength * ((HALO_ALPHA * flicker + funnel) * (1 - open) + extra.at(distance) * (1 - 0.6f * open)));
+			});
+		});
+	}
+
+	/** Un tubo que sigue el haz. El grosor solo cambia el tramo recto: el embudo siempre acaba en la cupula. */
+	private void tube(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Vector3f eye, float tip, float thickness, Alpha alpha) {
+		for (float from = 0; from < tip;) {
+			float to = Math.min(tip, from + 0.5f);
+			float radius0 = radiusAt(from) * Mth.lerp(opening(from), thickness, 1), radius1 = radiusAt(to) * Mth.lerp(opening(to), thickness, 1), y0 = heightAt(from), y1 = heightAt(to);
+			// Un sprite por bloque de contorno, para que los pixeles no se estiren al abrirse.
+			int tiles = 1 << Math.clamp(Math.round(Math.log(Mth.TWO_PI * (radius0 + radius1) / 2) / Math.log(2)), 0, 5), sides = tiles * Math.max(2, 16 / tiles);
+			float v0 = 1 - from / 2 % 1, v1 = v0 - (to - from) / 2, alpha0 = alpha.at(from), alpha1 = alpha.at(to);
+			for (int side = 0; side < sides && (alpha0 > 0 || alpha1 > 0); side++) {
+				float a = Mth.TWO_PI * side / sides, b = Mth.TWO_PI * (side + 1) / sides;
+				float ax = Mth.cos(a), az = Mth.sin(a), bx = Mth.cos(b), bz = Mth.sin(b);
+				int perTile = sides / tiles;
+				float u0 = side % perTile / (float) perTile, u1 = u0 + 1f / perTile;
+				// De cara a quien mira, por dentro o por fuera.
+				float nx = (ax + bx) / 2, nz = (az + bz) / 2;
+				float mx = nx * (radius0 + radius1) / 2, my = (y0 + y1) / 2, mz = nz * (radius0 + radius1) / 2;
+				boolean outside = ((eye.x - mx) * nx + (eye.z - mz) * nz) * (y1 - y0) - (eye.y - my) * (radius1 - radius0) > 0;
+				if (outside) {
+					vertex(pose, buffer, sprite, ax * radius1, y1, az * radius1, u0, v1, alpha1);
+					vertex(pose, buffer, sprite, bx * radius1, y1, bz * radius1, u1, v1, alpha1);
+					vertex(pose, buffer, sprite, bx * radius0, y0, bz * radius0, u1, v0, alpha0);
+					vertex(pose, buffer, sprite, ax * radius0, y0, az * radius0, u0, v0, alpha0);
+				} else {
+					vertex(pose, buffer, sprite, ax * radius0, y0, az * radius0, u0, v0, alpha0);
+					vertex(pose, buffer, sprite, bx * radius0, y0, bz * radius0, u1, v0, alpha0);
+					vertex(pose, buffer, sprite, bx * radius1, y1, bz * radius1, u1, v1, alpha1);
+					vertex(pose, buffer, sprite, ax * radius1, y1, az * radius1, u0, v1, alpha1);
+				}
+			}
+			from = to;
+		}
+	}
+
+	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, float x, float y, float z, float u, float v, float alpha) {
+		VertexConsumer vertex = buffer.addVertex(pose, x, y, z);
+		if (sprite == null) {
+			LightSheets.glowing(vertex, pose, alpha);
+		} else {
+			vertex.setColor(255, 255, 255, Math.round(255 * alpha)).setUv(sprite.getU(u), sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+		}
+	}
+}
