@@ -102,10 +102,12 @@ public final class LightSheets {
 		ClientTickEvents.END_LEVEL_TICK.register(LightSheets::tick);
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
 		LevelRenderEvents.COLLECT_SUBMITS.register(LightSheets::render);
+		LightPulses.register();
 	}
 
 	/** Lo llama ClientLevelMixin en el hilo del cliente, antes de que se reconstruya el chunk. */
 	public static void onBlockChanged(BlockPos changed, BlockState oldState, BlockState newState) {
+		LightPulses.onBlockChanged(changed, oldState, newState);
 		LightShape was = LightShape.of(oldState), is = LightShape.of(newState);
 		if (was == is) {
 			if (is == LightShape.SOFT_BARRIER && oldState.getValue(LightPassage.BEAM) != newState.getValue(LightPassage.BEAM))
@@ -137,6 +139,11 @@ public final class LightSheets {
 		int x = SectionPos.blockToSectionCoord(pos.getX()), y = SectionPos.blockToSectionCoord(pos.getY()), z = SectionPos.blockToSectionCoord(pos.getZ());
 		if (level != null)
 			level.setSectionRangeDirty(x, y, z, x, y, z);
+	}
+
+	/** Si la luz de esa posicion aun no se ve, porque se esta formando. */
+	static boolean isHidden(BlockPos pos) {
+		return HIDDEN.contains(pos.asLong());
 	}
 
 	/** Lo llaman los hilos que construyen los chunks. */
@@ -253,7 +260,7 @@ public final class LightSheets {
 		level.setSectionRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
 	}
 
-	private static int along(BlockPos pos, Direction facing) {
+	static int along(BlockPos pos, Direction facing) {
 		return pos.getX() * facing.getStepX() + pos.getY() * facing.getStepY() + pos.getZ() * facing.getStepZ();
 	}
 
@@ -460,7 +467,7 @@ public final class LightSheets {
 		return sides;
 	}
 
-	private static Direction toWorld(Quaternionf rotation, Direction local) {
+	static Direction toWorld(Quaternionf rotation, Direction local) {
 		Vector3f world = rotation.transform(new Vector3f(local.getStepX(), local.getStepY(), local.getStepZ()));
 		return Direction.getApproximateNearest(world.x, world.y, world.z);
 	}
@@ -549,7 +556,7 @@ public final class LightSheets {
 	}
 
 	/** Resplandor sobre un trozo de una cara, con una opacidad en z0 y otra en z1. */
-	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s0, float s1, float z0, float z1, float alpha0, float alpha1, boolean bothSides) {
+	static void glow(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s0, float s1, float z0, float z1, float alpha0, float alpha1, boolean bothSides) {
 		boolean flip = flipped(plane.face());
 		for (int turn = 0; turn < (bothSides ? 2 : 1); turn++, flip = !flip) {
 			for (int i = 0; i < 4; i++) {

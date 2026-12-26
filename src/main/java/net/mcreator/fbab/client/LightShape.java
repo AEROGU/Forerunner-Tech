@@ -25,6 +25,8 @@ enum LightShape {
 	/** Un bloque entero que se puede atravesar, asi que tambien tiene caras por dentro. */
 	SOFT_BARRIER(box(), 0, 0.6f);
 
+	static final List<LightShape> VALUES = List.of(values());
+
 	final List<Plane> planes;
 	/** Tramo de luz que forma parte del modelo del emisor encendido. */
 	final float emitterLight;
