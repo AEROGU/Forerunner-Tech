@@ -56,8 +56,8 @@
 			"faces": {
 				"east": {"uv": [0, 0, 16, 15], "rotation": 270, "texture": "#2"},
 				"west": {"uv": [0, 0, 16, 15], "rotation": 270, "texture": "#1"},
-				"up": {"uv": [0, 0, 15, 1], "rotation": 270, "texture": "#3"},
-				"down": {"uv": [0, 0, 15, 1], "rotation": 270, "texture": "#4"}
+				"up": {"uv": [0, 0, 15, 1], "rotation": 270, "texture": "#3", "cullface": "up"},
+				"down": {"uv": [0, 0, 15, 1], "rotation": 270, "texture": "#4", "cullface": "down"}
 			}
 		}
 	],

@@ -300,7 +300,8 @@
             1
           ],
           "rotation": 270,
-          "texture": "#3"
+          "texture": "#3",
+          "cullface": "up"
         },
         "down": {
           "uv": [
@@ -310,7 +311,8 @@
             1
           ],
           "rotation": 270,
-          "texture": "#4"
+          "texture": "#4",
+          "cullface": "down"
         }
       }
     }

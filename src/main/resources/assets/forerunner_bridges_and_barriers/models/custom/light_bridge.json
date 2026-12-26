@@ -20,7 +20,8 @@
             16,
             1
           ],
-          "texture": "#3"
+          "texture": "#3",
+          "cullface": "east"
         },
         "west": {
           "uv": [
@@ -29,7 +30,8 @@
             16,
             1
           ],
-          "texture": "#2"
+          "texture": "#2",
+          "cullface": "west"
         },
         "up": {
           "uv": [
