@@ -24,7 +24,7 @@ Power a *Dome emitter* and it fires a beam straight up that opens like a funnel 
 - It is a full sphere that only fills empty space, so it fits slopes and also closes off caves below.
 - Sunlight passes through it, and it glows like every other light.
 - Domes whose fields touch merge into a single, larger one, with open passage between them.
-- A light bridge or barrier switched on later stops at the dome; one that was already on goes through it.
+- A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through.
 
 ### Soft light barrier
 
@@ -32,17 +32,24 @@ The *Soft light barrier emitter* projects an intelligent phase barrier: players 
 
 ### Long-distance redstone
 
-Power a *Light power emitter* with redstone and it projects a beam of light power. While the beam touches a *Light power receiver*, the receiver outputs a full-strength redstone signal (15). It works underwater, with no redstone dust in between.
+Power a *Light power emitter* with redstone and it projects a beam of light power. While the beam touches a *Light power receiver*, the receiver outputs a full-strength redstone signal (15). It works underwater, with no redstone dust in between, and the beam passes through soft light barriers and domes.
+
+### Forerunner conduit block
+
+Grey Forerunner concrete, made for building the pillars that hold your emitters. Give redstone to any block and every conduit block touching it, directly or through others, lights up its circuit lines at once and passes the signal on to emitters, lamps, dust or anything else next to them.
+
+- The signal keeps its strength across the whole structure, however large.
+- Coming in from redstone dust, it loses one level, just like one more step of dust.
 
 ## How the light behaves
 
 - **Redstone-controlled.** Emitters switch on with a redstone signal and retract their light when it stops.
 - **Any direction.** Emitters can face any of the six directions, so light can also run vertically.
 - **Obstacles stop the light without destroying them.** Light only fills empty space: air, water, lava and replaceable plants such as grass. It stops at anything else, and grows back on its own once the way is clear.
-- **Stronger light cuts weaker light.** Hard light (bridges and hard barriers) cuts through soft light barriers and light power beams; soft light barriers cut through light power beams. When the stronger light switches off, the one it cut grows back. Lights of equal strength block each other.
+- **Stronger light cuts weaker light.** Hard light (bridges and hard barriers) cuts through soft light barriers and light power beams. When the stronger light switches off, the one it cut grows back. Lights of equal strength block each other. Soft light barriers and light power beams don't get in each other's way: the beam goes in one side and comes out the other, and the barrier keeps holding back fluids.
 - **Water-friendly.** Bridges, hard barriers and light power beams keep the water in the space they occupy, so placing or removing them underwater never leaves air pockets. Soft barriers push water out; that's their job.
 - **Visible from inside.** Soft barriers and light power beams are drawn on both sides, so you can still see them while standing inside one.
-- **Glowing and permanent.** All lights glow. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
+- **Glowing and permanent.** All lights glow, and every few seconds a pulse of energy runs along bridges, barriers and domes. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
 
 ## Configuration
 
@@ -70,8 +77,9 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
+| Forerunner conduit block | 8 | 8 smooth stone, redstone |
 
-All emitters and the receiver are in the *Forerunner Tech* creative tab.
+All emitters, the receiver and the conduit block are in the *Forerunner Tech* creative tab.
 
 ## Gallery
 

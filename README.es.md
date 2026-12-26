@@ -24,7 +24,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 - Es una esfera completa que solo ocupa espacio vacío, así que se adapta a las laderas y también cierra las cuevas que haya debajo.
 - Deja pasar la luz del sol e ilumina como las demás luces.
 - Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos.
-- Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa.
+- Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre.
 
 ### Barrera de luz blanda
 
@@ -32,17 +32,24 @@ El *Emisor de barrera de luz blanda* proyecta una barrera de fase inteligente: j
 
 ### Redstone a larga distancia
 
-Alimenta un *Emisor de energía luminosa* con redstone y proyectará un haz de energía luminosa. Mientras el haz toque un *Receptor de energía luminosa*, el receptor emitirá una señal de redstone a máxima potencia (15). Funciona bajo el agua y sin polvo de redstone de por medio.
+Alimenta un *Emisor de energía luminosa* con redstone y proyectará un haz de energía luminosa. Mientras el haz toque un *Receptor de energía luminosa*, el receptor emitirá una señal de redstone a máxima potencia (15). Funciona bajo el agua y sin polvo de redstone de por medio, y el haz atraviesa las barreras de luz blanda y los domos.
+
+### Bloque conductor Forerunner
+
+Cemento gris Forerunner, pensado para construir los pilares que sostienen tus emisores. Dale redstone a un bloque y todos los bloques conductores pegados a él, directamente o a través de otros, encienden a la vez sus líneas de circuito y pasan la señal a los emisores, lámparas, cable o cualquier otra cosa que tengan al lado.
+
+- La señal conserva su fuerza en toda la estructura, por grande que sea.
+- Al entrar desde polvo de redstone pierde un nivel, igual que al avanzar un paso más por el cable.
 
 ## Cómo se comporta la luz
 
 - **Controlada con redstone.** Los emisores se encienden con una señal de redstone y retraen su luz cuando la señal se corta.
 - **En cualquier dirección.** Los emisores pueden apuntar en cualquiera de las seis direcciones, así que la luz también puede ir en vertical.
 - **Los obstáculos detienen la luz sin destruirse.** La luz solo ocupa espacio vacío: aire, agua, lava y plantas reemplazables como el pasto. Se detiene ante cualquier otra cosa y vuelve a crecer sola cuando el camino queda libre.
-- **La luz más fuerte corta a la más débil.** La luz dura (puentes y barreras duras) atraviesa las barreras de luz blanda y los haces de energía luminosa; las barreras de luz blanda atraviesan los haces de energía luminosa. Cuando la luz más fuerte se apaga, la que cortó vuelve a crecer. Las luces de igual fuerza se bloquean entre sí.
+- **La luz más fuerte corta a la más débil.** La luz dura (puentes y barreras duras) atraviesa las barreras de luz blanda y los haces de energía luminosa. Cuando la luz más fuerte se apaga, la que cortó vuelve a crecer. Las luces de igual fuerza se bloquean entre sí. Las barreras de luz blanda y los haces de energía luminosa no se estorban: el haz entra por un lado y sale por el otro, y la barrera sigue conteniendo los fluidos.
 - **Amigable con el agua.** Los puentes, las barreras duras y los haces de energía luminosa conservan el agua del espacio que ocupan, así que colocarlos o quitarlos bajo el agua nunca deja bolsas de aire. Las barreras de luz blanda sacan el agua: para eso existen.
 - **Visibles desde dentro.** Las barreras de luz blanda y los haces de energía luminosa se dibujan por ambos lados, así que se siguen viendo aunque estés dentro de uno.
-- **Luminosas y permanentes.** Todas las luces iluminan. No se pueden minar: apaga el emisor para quitarlas. La energía luminosa es la excepción: coloca un bloque en su camino y el haz se corta, igual que al tapar una luz real. Los emisores y el receptor se minan con pico.
+- **Luminosas y permanentes.** Todas las luces iluminan, y cada pocos segundos un pulso de energía recorre los puentes, las barreras y los domos. No se pueden minar: apaga el emisor para quitarlas. La energía luminosa es la excepción: coloca un bloque en su camino y el haz se corta, igual que al tapar una luz real. Los emisores y el receptor se minan con pico.
 
 ## Configuración
 
@@ -70,8 +77,9 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
+| Bloque conductor Forerunner | 8 | 8 de piedra lisa, polvo de redstone |
 
-Todos los emisores y el receptor están en la pestaña creativa *Forerunner Tech*.
+Todos los emisores, el receptor y el bloque conductor están en la pestaña creativa *Forerunner Tech*.
 
 ## Galería
 
