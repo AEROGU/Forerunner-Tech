@@ -23,7 +23,7 @@ Power a *Dome emitter* and it fires a beam straight up that opens like a funnel 
 
 - It is a full sphere that only fills empty space, so it fits slopes and also closes off caves below.
 - Sunlight passes through it, and it glows like every other light.
-- Domes whose fields touch merge into a single, larger one, with open passage between them.
+- Domes whose fields touch merge into a single, larger one, with open passage between them. An arc of energy links their emitters, though each one still needs its own redstone signal.
 - A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through.
 
 ### Soft light barrier

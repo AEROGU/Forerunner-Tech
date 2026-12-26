@@ -23,7 +23,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 
 - Es una esfera completa que solo ocupa espacio vacío, así que se adapta a las laderas y también cierra las cuevas que haya debajo.
 - Deja pasar la luz del sol e ilumina como las demás luces.
-- Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos.
+- Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos. Un arco de energía conecta sus emisores, aunque cada uno sigue necesitando su propia señal de redstone.
 - Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre.
 
 ### Barrera de luz blanda

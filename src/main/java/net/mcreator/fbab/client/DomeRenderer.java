@@ -63,6 +63,8 @@ public final class DomeRenderer {
 	/** Emisores que han llegado con su chunk: si su domo ya estaba encendido, no se anima. */
 	private static final Set<DomeEmitterBlockEntity> LOADED_WITH_CHUNK = new HashSet<>();
 	private static long ticks;
+	/** Si ha cambiado algun domo en este tick. */
+	private static boolean changed;
 
 	/** Un domo encendido. */
 	private static final class View {
@@ -70,6 +72,7 @@ public final class DomeRenderer {
 		/** Momento en que empezo a cerrarse, o -1 si ya estaba cerrado al cargarlo. */
 		final double start;
 		final DomeBeam beam;
+		final DomeArcs.End end;
 		volatile DomeMesh mesh;
 		/** Cerrado: lo dibujan los bloques. */
 		volatile boolean shown;
@@ -82,6 +85,7 @@ public final class DomeRenderer {
 			this.dome = dome;
 			this.start = start;
 			beam = new DomeBeam(dome.radius(), DomeBeam.RIM_ANGLE);
+			end = new DomeArcs.End(dome, start, ticks);
 		}
 
 		/** Hasta donde ha bajado el campo, como angulo desde la cima. */
@@ -136,6 +140,7 @@ public final class DomeRenderer {
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
 			VIEWS.clear();
 			GHOSTS.clear();
+			DomeArcs.clear();
 			EMITTERS.removeIf(emitter -> emitter.getLevel() != level);
 			LOADED_WITH_CHUNK.clear();
 		});
@@ -174,6 +179,10 @@ public final class DomeRenderer {
 				turnOn(level, new Dome(center.immutable(), emitter.radius()), LOADED_WITH_CHUNK.contains(emitter));
 		}
 		LOADED_WITH_CHUNK.clear();
+		if (changed)
+			DomeArcs.update(VIEWS.stream().map(view -> view.end).toList(), ticks);
+		changed = false;
+		DomeArcs.tick(ticks);
 		for (View view : VIEWS) {
 			if (!view.shown && ticks - view.start >= Dome.formTicks(view.dome.radius())) {
 				finish(level, view);
@@ -190,6 +199,7 @@ public final class DomeRenderer {
 		View view = new View(dome, alreadyOn ? -1 : ticks);
 		view.shown = alreadyOn;
 		VIEWS.add(view);
+		changed = true;
 		view.mesh = mesh(view);
 		if (alreadyOn) {
 			reclipNeighbors(level, view, false);
@@ -209,8 +219,11 @@ public final class DomeRenderer {
 
 	private static void turnOff(ClientLevel level, View view, boolean animate) {
 		VIEWS.remove(view);
-		if (!animate)
+		changed = true;
+		if (!animate) {
+			DomeArcs.forget(view.dome);
 			return;
+		}
 		double height = view.dome.radius() * Math.cos(view.angle(ticks));
 		List<DomeMesh.Patch> patches = new ArrayList<>();
 		for (DomeMesh.Patch patch : view.shown ? visible(level, view.mesh.patches) : view.visible) {
@@ -331,6 +344,7 @@ public final class DomeRenderer {
 				renderForming(context, view, now, camera);
 			renderEnergy(context, view, now, camera);
 		}
+		DomeArcs.render(context, now, camera);
 		for (Ghost ghost : GHOSTS)
 			renderDissolving(context, ghost, now, camera);
 	}
