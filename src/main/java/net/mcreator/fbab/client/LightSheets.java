@@ -1,6 +1,7 @@
 package net.mcreator.fbab.client;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -34,17 +35,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 /**
- * Animacion de los puentes de luz al encenderse y apagarse.
+ * Animacion de los puentes y las barreras de luz al encenderse y apagarse.
  *
  * Es solo visual y solo del cliente: el servidor coloca y quita los bloques de golpe,
  * como siempre, y la colision existe desde el primer tick. Mientras un haz se forma,
@@ -77,10 +76,7 @@ public final class LightSheets {
 	private static final double HANDOVER_TICKS = 20;
 	/** Margen para que la malla nueva del chunk llegue a la pantalla antes de quitar la lamina. */
 	private static final long HANDOVER_NANOS = 50_000_000L;
-	/** Tramo de luz que forma parte del modelo del emisor encendido. */
-	private static final double EMITTER_LIGHT = 14 / 16.0;
 
-	private static final float BOTTOM = 8 / 16f, TOP = 9 / 16f;
 	private static final int FULL_BRIGHT = 0xF000F0;
 	private static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
 	private static final float GLOW_ALPHA = 0.85f, FLASH_ALPHA = 0.35f;
@@ -92,8 +88,8 @@ public final class LightSheets {
 	/** Bloques que vuelven a dibujarse: momento en que se construyo su malla, o 0 si aun no. */
 	private static final Map<Long, Long> REDRAWN = new ConcurrentHashMap<>();
 
-	private static final Map<BlockPos, Direction> PLACED = new HashMap<>();
-	private static final Map<BlockPos, Direction> REMOVED = new HashMap<>();
+	private static final Map<BlockPos, BlockState> PLACED = new HashMap<>();
+	private static final Map<BlockPos, BlockState> REMOVED = new HashMap<>();
 	private static final List<Sheet> SHEETS = new ArrayList<>();
 	private static long ticks;
 
@@ -101,33 +97,33 @@ public final class LightSheets {
 	}
 
 	public static void register() {
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLight(context.state()) ? new LightSheetModel(model) : model));
+		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> LightShape.of(context.state()) != null ? new LightSheetModel(model) : model));
 		ClientTickEvents.END_LEVEL_TICK.register(LightSheets::tick);
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
 		LevelRenderEvents.COLLECT_SUBMITS.register(LightSheets::render);
 	}
 
-	private static boolean isLight(BlockState state) {
-		return state.is(ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE);
-	}
-
 	/** Lo llama ClientLevelMixin en el hilo del cliente, antes de que se reconstruya el chunk. */
 	public static void onBlockChanged(BlockPos changed, BlockState oldState, BlockState newState) {
-		boolean was = isLight(oldState), is = isLight(newState);
+		LightShape was = LightShape.of(oldState), is = LightShape.of(newState);
 		if (was == is)
 			return;
 		BlockPos pos = changed.immutable();
-		if (is) {
-			// Apagado y encendido en el mismo tick: se queda como estaba.
-			if (REMOVED.remove(pos) == null) {
-				PLACED.put(pos, newState.getValue(DirectionalBlock.FACING));
-				HIDDEN.add(pos.asLong());
-			}
-		} else {
+		if (was != null) {
 			if (PLACED.remove(pos) == null)
-				REMOVED.put(pos, oldState.getValue(DirectionalBlock.FACING));
+				REMOVED.put(pos, oldState);
 			HIDDEN.remove(pos.asLong());
 			REDRAWN.remove(pos.asLong());
+		}
+		if (is != null) {
+			BlockState removed = REMOVED.get(pos);
+			if (removed != null && LightShape.of(removed) == is) {
+				// Apagado y encendido en el mismo tick: se queda como estaba.
+				REMOVED.remove(pos);
+			} else {
+				PLACED.put(pos, newState);
+				HIDDEN.add(pos.asLong());
+			}
 		}
 	}
 
@@ -183,7 +179,7 @@ public final class LightSheets {
 
 	private static void form(ClientLevel level, Run run, double now) {
 		Sheet sheet = new Sheet(run, true, run.first, now);
-		sheet.behind = emitterLight(level, sheet, ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE_EMITTER_ON);
+		sheet.behind = emitterLight(level, sheet);
 		join(sheet);
 	}
 
@@ -200,14 +196,14 @@ public final class LightSheets {
 			if (other.last < other.first)
 				it.remove();
 		}
-		sheet.behind = emitterLight(level, sheet, ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE_EMITTER);
+		sheet.behind = emitterLight(level, sheet);
 		join(sheet);
 	}
 
 	/** Largo de la luz que hay dentro del emisor, si la lamina sale directamente de uno. */
-	private static double emitterLight(ClientLevel level, Sheet sheet, Block emitter) {
+	private static double emitterLight(ClientLevel level, Sheet sheet) {
 		BlockState source = level.getBlockState(sheet.cell(sheet.first - 1));
-		return source.is(emitter) && source.getValue(DirectionalBlock.FACING) == sheet.facing ? EMITTER_LIGHT : 0;
+		return source.is(sheet.shape.emitter(sheet.forming)) && source.getValue(DirectionalBlock.FACING) == sheet.facing ? sheet.shape.emitterLight : 0;
 	}
 
 	/** Anade la lamina, uniendola a las que empezaron con ella: un haz largo puede llegar en varios paquetes. */
@@ -250,23 +246,24 @@ public final class LightSheets {
 	}
 
 	/** Agrupa los bloques en tramos rectos y sin huecos. */
-	private static List<Run> runs(Map<BlockPos, Direction> blocks) {
+	private static List<Run> runs(Map<BlockPos, BlockState> blocks) {
 		Map<Run, TreeSet<Integer>> lines = new HashMap<>();
-		blocks.forEach((pos, facing) -> {
+		blocks.forEach((pos, state) -> {
+			Direction facing = state.getValue(DirectionalBlock.FACING);
 			int along = along(pos, facing);
-			lines.computeIfAbsent(new Run(facing, pos.relative(facing, -along), 0, 0), key -> new TreeSet<>()).add(along);
+			lines.computeIfAbsent(new Run(LightShape.of(state), facing, pos.relative(facing, -along), 0, 0), key -> new TreeSet<>()).add(along);
 		});
 		List<Run> runs = new ArrayList<>();
 		lines.forEach((line, cells) -> {
 			int first = cells.first(), last = first;
 			for (int along : cells) {
 				if (along > last + 1) {
-					runs.add(new Run(line.facing, line.foot, first, last));
+					runs.add(new Run(line.shape, line.facing, line.foot, first, last));
 					first = along;
 				}
 				last = along;
 			}
-			runs.add(new Run(line.facing, line.foot, first, last));
+			runs.add(new Run(line.shape, line.facing, line.foot, first, last));
 		});
 		return runs;
 	}
@@ -286,101 +283,142 @@ public final class LightSheets {
 			BlockPos origin = sheet.cell(sheet.first);
 			pose.pushPose();
 			pose.translate(origin.getX() - camera.x + 0.5, origin.getY() - camera.y + 0.5, origin.getZ() - camera.z + 0.5);
-			Quaternionf rotation = rotation(sheet.facing);
+			Quaternionf rotation = sheet.shape.rotation(sheet.facing);
 			pose.mulPose(new Matrix4f().rotation(rotation));
 			pose.translate(-0.5, -0.5, -0.5);
 
 			// Desde aqui la luz avanza hacia -Z y la primera celda ocupa z = 0..1.
 			float front = (float) (sheet.front(now) - sheet.first);
 			float start = (float) -sheet.behind;
-			if (!sheet.forming) {
-				submitDissolving(context, pose, level, sheet, rotation, start, front, now, camera);
-				pose.popPose();
-				continue;
+			if (sheet.sides == null || sheet.sidesTick != ticks || sheet.sidesCount != SHEETS.size()) {
+				sheet.sides = sides(level, sheet, rotation);
+				sheet.sidesTick = ticks;
+				sheet.sidesCount = SHEETS.size();
 			}
-			boolean[] drawn = sheet.cellsToDraw(nanos);
-			boolean[] left = innerEdges(level, sheet, rotation, -1), right = innerEdges(level, sheet, rotation, 1);
-			// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
-			context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> drawSurface(p, buffer, rotation, drawn, left, right, front));
-
-			float flash = sheet.finished < 0 ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
-			if (sheet.finished < 0 || flash > 0)
-				context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> {
-					if (flash > 0) {
-						glow(p, buffer, start, front, FLASH_ALPHA * flash, FLASH_ALPHA * flash);
-					} else if (front > start) {
-						glow(p, buffer, Math.max(start, front - GLOW_LENGTH), front, 0, GLOW_ALPHA);
-						tip(p, buffer, front);
-					}
-				});
+			List<Side> sides = sheet.sides;
+			if (sheet.forming) {
+				submitForming(context, pose, level, sheet, rotation, sides, start, front, now, nanos);
+			} else {
+				submitDissolving(context, pose, sheet, rotation, sides, start, front, now, camera);
+			}
 			pose.popPose();
 		}
 	}
 
+	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, long nanos) {
+		LightShape shape = sheet.shape;
+		boolean[] drawn = sheet.cellsToDraw(nanos);
+		int last = drawn.length - 1;
+		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level.getBlockState(sheet.cell(sheet.last + 1)), sheet.facing)));
+		// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
+		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
+			for (Side side : sides) {
+				for (int cell = 0; cell < drawn.length && cell < front; cell++) {
+					if (drawn[cell] && !side.hidden[cell + 1])
+						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, front - cell), 1, 1);
+				}
+			}
+			if (cap)
+				cap(p, buffer, rotation, 1 - front);
+		});
+
+		float flash = sheet.finished < 0 ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
+		if (sheet.finished >= 0 && flash <= 0)
+			return;
+		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> {
+			boolean flashing = flash > 0;
+			if (!flashing && front <= start)
+				return;
+			float from = flashing ? start : Math.max(start, front - GLOW_LENGTH);
+			for (Side side : sides) {
+				if (side.plane.edge() || side.plane.inner())
+					continue;
+				// Por celdas solo si algun vecino tapa parte de la cara.
+				for (int cell = from < 0 ? -1 : (int) from; cell < front && cell <= last; cell++) {
+					if (side.hidden[cell + 1])
+						continue;
+					int end = cell;
+					while (end < last && end + 1 < front && !side.hidden[end + 2])
+						end++;
+					float a = Math.max(cell, from), b = Math.min(end + 1, front);
+					float alphaA = flashing ? FLASH_ALPHA * flash : GLOW_ALPHA * (a - from) / (front - from);
+					float alphaB = flashing ? FLASH_ALPHA * flash : GLOW_ALPHA * (b - from) / (front - from);
+					if (b > a)
+						glow(p, buffer, side.plane, side.plane.from(), side.plane.to(), 1 - b, 1 - a, alphaB, alphaA, true);
+					cell = end;
+				}
+			}
+			if (!flashing)
+				tip(p, buffer, shape, front);
+		});
+	}
+
 	/** Agujeros que crecen por toda la lamina a la vez, con el borde encendido, mientras lo que queda se apaga. */
-	private static void submitDissolving(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, float start, float end, double now, Vec3 camera) {
+	private static void submitDissolving(LevelSubmitContext context, PoseStack pose, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float end, double now, Vec3 camera) {
 		float age = (float) Math.clamp((now - sheet.start) / DISSOLVE_TICKS, 0, 1);
 		float gone = DISSOLVE_START + (1 - DISSOLVE_START) * age;
 		// Si se vuelve a encender, la luz nueva tapa los restos de la anterior.
 		double covered = sheet.first + start;
 		for (Sheet other : SHEETS) {
-			if (other.forming && other.facing == sheet.facing && other.foot.equals(sheet.foot) && other.first <= sheet.last && other.last >= sheet.first)
+			if (other.forming && other.sameLine(sheet) && other.first <= sheet.last && other.last >= sheet.first)
 				covered = Math.max(covered, other.front(now));
 		}
 		float from = (float) (covered - sheet.first);
 		if (from >= end || gone >= 1)
 			return;
-		boolean[] left = innerEdges(level, sheet, rotation, -1), right = innerEdges(level, sheet, rotation, 1);
 		int[] steps = new int[sheet.last - sheet.first + 2];
 		for (int i = 0; i < steps.length; i++) {
 			// De lejos no se distinguen los pixeles: se agrupan para dibujar menos.
 			double distance = Vec3.atCenterOf(sheet.cell(sheet.first + i - 1)).distanceTo(camera);
 			steps[i] = distance < 14 ? 1 : distance < 32 ? 2 : 4;
 		}
-		int side = along(sheet.foot, side(rotation, 1));
+		float alpha = 1 - 0.5f * age;
 		context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.translucentMovingBlock(), (p, buffer) -> {
-			Sprites sprites = new Sprites();
-			float alpha = 1 - 0.5f * age;
-			scan(sheet, side, steps, from, end, gone, 2, (cell, x0, x1, z0, z1) -> surface(p, buffer, rotation, sprites, cell, x0, x1, z0, z1, alpha, x0 == 0 && !left[cell + 1], x1 == 1 && !right[cell + 1]));
+			for (Side side : sides)
+				scan(sheet, side, steps, from, end, gone, 2, (cell, s0, s1, z0, z1) -> surface(p, buffer, rotation, side, cell, s0, s1, z0, z1, alpha));
 		});
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> scan(sheet, side, steps, from, end, gone, gone + DISSOLVE_EDGE, (cell, x0, x1, z0, z1) -> {
-			float top = TOP + GLOW_OFFSET, bottom = BOTTOM - GLOW_OFFSET;
-			glowVertex(p, buffer, x0, top, z0 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x0, top, z1 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x1, top, z1 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x1, top, z0 - cell, GLOW_ALPHA);
-
-			glowVertex(p, buffer, x0, bottom, z1 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x0, bottom, z0 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x1, bottom, z0 - cell, GLOW_ALPHA);
-			glowVertex(p, buffer, x1, bottom, z1 - cell, GLOW_ALPHA);
-		}));
+		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), (p, buffer) -> {
+			for (Side side : sides) {
+				if (!side.plane.edge() && !side.plane.inner())
+					scan(sheet, side, steps, from, end, gone, gone + DISSOLVE_EDGE, (cell, s0, s1, z0, z1) -> glow(p, buffer, side.plane, s0, s1, z0 - cell, z1 - cell, GLOW_ALPHA, GLOW_ALPHA, sheet.shape == LightShape.SOFT_BARRIER));
+			}
+		});
 	}
 
 	@FunctionalInterface
 	private interface Patch {
 		/** Rectangulo dentro de una celda, de 0 a 1; z crece hacia el emisor. */
-		void draw(int cell, float x0, float x1, float z0, float z1);
+		void draw(int cell, float s0, float s1, float z0, float z1);
 	}
 
-	/** Recorre los pixeles que desaparecen entre min y max, uniendo los seguidos de cada fila. */
-	private static void scan(Sheet sheet, int side, int[] steps, float from, float end, float min, float max, Patch patch) {
+	/** Recorre los pixeles de una cara que desaparecen entre min y max, uniendo los seguidos de cada fila. */
+	private static void scan(Sheet sheet, Side side, int[] steps, float from, float end, float min, float max, Patch patch) {
+		LightShape.Plane plane = side.plane;
 		for (int cell = from < 0 ? -1 : (int) from; cell < steps.length - 1 && cell < end; cell++) {
+			if (side.hidden[cell + 1])
+				continue;
 			int step = steps[cell + 1];
 			for (int row = 0; row < 16; row += step) {
 				// row cuenta desde el lado del emisor, como la luz.
 				float a = Math.max(cell + row / 16f, from), b = Math.min(cell + (row + step) / 16f, end);
 				if (b <= a)
 					continue;
+				float z0 = 1 - b + cell, z1 = 1 - a + cell;
 				int line = (sheet.first + cell) * 16 + row + step / 2;
+				if (plane.edge()) {
+					float order = DissolvePattern.at(side.pattern + plane.pixel() / step * step + step / 2, line);
+					if (order >= min && order < max)
+						patch.draw(cell, plane.from(), plane.to(), z0, z1);
+					continue;
+				}
 				int begin = -1;
-				for (int x = 0; x <= 16; x += step) {
-					float order = x < 16 ? DissolvePattern.at(side * 16 + x + step / 2, line) : -1;
+				for (int s = 0; s <= 16; s += step) {
+					float order = s < 16 ? DissolvePattern.at(side.pattern + s + step / 2, line) : -1;
 					boolean inside = order >= min && order < max;
 					if (inside && begin < 0) {
-						begin = x;
+						begin = s;
 					} else if (!inside && begin >= 0) {
-						patch.draw(cell, begin / 16f, x / 16f, 1 - b + cell, 1 - a + cell);
+						patch.draw(cell, begin / 16f, s / 16f, z0, z1);
 						begin = -1;
 					}
 				}
@@ -388,128 +426,148 @@ public final class LightSheets {
 		}
 	}
 
-	/** Hacia donde queda, en el mundo, el lado izquierdo (-1) o derecho (1) de la lamina. */
-	private static Direction side(Quaternionf rotation, int x) {
-		Vector3f side = rotation.transform(new Vector3f(x, 0, 0));
-		return Direction.getApproximateNearest(side.x, side.y, side.z);
+	/** Una cara de la lamina: en que celdas la tapa un vecino (empezando por la del emisor) y donde empieza su patron. */
+	private record Side(LightShape.Plane plane, TextureAtlasSprite sprite, boolean[] hidden, int pattern) {
 	}
 
-	/** Celdas, empezando por la del emisor, cuyo borde toca otra luz y por tanto no se dibuja. */
-	private static boolean[] innerEdges(ClientLevel level, Sheet sheet, Quaternionf rotation, int x) {
-		Direction side = side(rotation, x);
+	private static List<Side> sides(ClientLevel level, Sheet sheet, Quaternionf rotation) {
+		Map<Direction, boolean[]> hidden = new EnumMap<>(Direction.class);
+		boolean[] none = new boolean[sheet.last - sheet.first + 2];
+		List<Side> sides = new ArrayList<>();
+		for (LightShape.Plane plane : sheet.shape.planes) {
+			boolean[] cells = plane.cull() == null ? none : hidden.computeIfAbsent(plane.cull(), side -> hiddenCells(level, sheet, toWorld(rotation, side)));
+			// Las coordenadas del mundo hacen que el patron siga de una lamina a la de al lado.
+			Direction across = toWorld(rotation, plane.horizontal() || plane.edge() ? Direction.EAST : Direction.UP);
+			sides.add(new Side(plane, sprite(switch (plane.side()) {
+				case UP -> "light_section_animated";
+				case DOWN -> "light_section_down_animated";
+				case WEST -> "light_section_left_animated";
+				default -> "light_section_right_animated";
+			}), cells, along(sheet.foot, across) * 16));
+		}
+		return sides;
+	}
+
+	private static Direction toWorld(Quaternionf rotation, Direction local) {
+		Vector3f world = rotation.transform(new Vector3f(local.getStepX(), local.getStepY(), local.getStepZ()));
+		return Direction.getApproximateNearest(world.x, world.y, world.z);
+	}
+
+	/** Celdas, empezando por la del emisor, cuya cara de ese lado toca otra luz igual o un bloque que la tapa. */
+	private static boolean[] hiddenCells(ClientLevel level, Sheet sheet, Direction side) {
 		BlockPos foot = sheet.foot.relative(side);
-		boolean[] inner = new boolean[sheet.last - sheet.first + 2];
-		for (int i = 0; i < inner.length; i++) {
-			int along = sheet.first + i - 1;
-			inner[i] = isLight(level.getBlockState(foot.relative(sheet.facing, along)));
-		}
+		BlockState state = sheet.state();
+		boolean[] hidden = new boolean[sheet.last - sheet.first + 2];
+		for (int i = 0; i < hidden.length; i++)
+			hidden[i] = !Block.shouldRenderFace(state, level.getBlockState(foot.relative(sheet.facing, sheet.first + i - 1)), side);
 		for (Sheet other : SHEETS) {
-			if (other.forming || sheet.forming || other.facing != sheet.facing || !other.foot.equals(foot))
+			if (other.forming || sheet.forming || other.shape != sheet.shape || other.facing != sheet.facing || !other.foot.equals(foot))
 				continue;
-			for (int i = 0; i < inner.length; i++)
-				inner[i] |= other.covers(sheet.first + i - 1);
+			for (int i = 0; i < hidden.length; i++)
+				hidden[i] |= other.covers(sheet.first + i - 1);
 		}
-		return inner;
+		return hidden;
 	}
 
-	/** La misma rotacion que aplica el blockstate a un modelo que apunta al norte. */
-	private static Quaternionf rotation(Direction facing) {
-		return switch (facing) {
-			case UP -> new Quaternionf().rotationX(Mth.HALF_PI);
-			case DOWN -> new Quaternionf().rotationX(-Mth.HALF_PI);
-			case EAST -> new Quaternionf().rotationY(-Mth.HALF_PI);
-			case SOUTH -> new Quaternionf().rotationY(Mth.PI);
-			case WEST -> new Quaternionf().rotationY(Mth.HALF_PI);
-			default -> new Quaternionf();
-		};
-	}
-
-	/** La lamina que se forma, celda a celda y cortada en el frente. */
-	private static void drawSurface(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, boolean[] drawn, boolean[] left, boolean[] right, float front) {
-		Sprites sprites = new Sprites();
-		for (int cell = 0; cell < drawn.length && cell < front; cell++) {
-			if (drawn[cell])
-				surface(pose, buffer, rotation, sprites, cell, 0, 1, 1 - Math.min(1, front - cell), 1, 1, !left[cell + 1], !right[cell + 1]);
+	/** Un trozo de una cara del modelo: de s0 a s1 a lo ancho y de z0 a z1 dentro de la celda. */
+	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, Side side, int cell, float s0, float s1, float z0, float z1, float alpha) {
+		Direction face = side.plane.face();
+		int shade = Math.round(255 * shade(rotation, face)), opacity = Math.round(255 * alpha);
+		boolean flip = flipped(face);
+		for (int i = 0; i < 4; i++) {
+			int corner = flip ? 3 - i : i;
+			float s = corner < 2 ? s0 : s1, z = corner == 0 || corner == 3 ? z0 : z1;
+			float u, v;
+			switch (side.plane.side()) {
+				case UP -> {
+					u = s;
+					v = z;
+				}
+				case DOWN -> {
+					u = s;
+					v = 1 - z;
+				}
+				case WEST -> {
+					u = z;
+					v = side.plane.to() - s;
+				}
+				default -> {
+					u = 1 - z;
+					v = side.plane.to() - s;
+				}
+			}
+			vertex(pose, buffer, side.plane, s, 0, z - cell).setColor(shade, shade, shade, opacity).setUv(side.sprite.getU(u), side.sprite.getV(v)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, face.getStepX(), face.getStepY(),
+					face.getStepZ());
 		}
 	}
 
-	/** Un trozo de las caras del modelo light_bridge; los bordes, solo si se piden. */
-	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, Sprites sprites, int cell, float x0, float x1, float z0, float z1, float alpha, boolean left, boolean right) {
-		// z0 y z1 van dentro de la celda, como la textura.
-		float far = z0 - cell, near = z1 - cell;
-		quad(pose, buffer, rotation, Direction.UP, sprites.up, alpha, x0, TOP, far, x0, z0, x0, TOP, near, x0, z1, x1, TOP, near, x1, z1, x1, TOP, far, x1, z0);
-		quad(pose, buffer, rotation, Direction.DOWN, sprites.down, alpha, x0, BOTTOM, near, x0, 1 - z1, x0, BOTTOM, far, x0, 1 - z0, x1, BOTTOM, far, x1, 1 - z0, x1, BOTTOM, near, x1, 1 - z1);
-		if (left)
-			quad(pose, buffer, rotation, Direction.WEST, sprites.left, alpha, 0, TOP, far, z0, 0, 0, BOTTOM, far, z0, 1 / 16f, 0, BOTTOM, near, z1, 1 / 16f, 0, TOP, near, z1, 0);
-		if (right)
-			quad(pose, buffer, rotation, Direction.EAST, sprites.right, alpha, 1, TOP, near, 1 - z1, 0, 1, BOTTOM, near, 1 - z1, 1 / 16f, 1, BOTTOM, far, 1 - z0, 1 / 16f, 1, TOP, far, 1 - z0, 0);
+	/** Las esquinas (s0,z0) (s0,z1) (s1,z1) (s1,z0) miran hacia arriba o hacia el oeste. */
+	private static boolean flipped(Direction face) {
+		return face == Direction.DOWN || face == Direction.EAST;
 	}
 
-	private static final class Sprites {
-		final TextureAtlasSprite up = sprite("light_section_animated"), down = sprite("light_section_down_animated");
-		final TextureAtlasSprite left = sprite("light_section_left_animated"), right = sprite("light_section_right_animated");
+	/** Un punto de una cara, separado de ella hacia fuera la distancia indicada. */
+	private static VertexConsumer vertex(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s, float offset, float z) {
+		float at = plane.at() + offset * plane.side().getAxisDirection().getStep();
+		return plane.horizontal() ? buffer.addVertex(pose, s, at, z) : buffer.addVertex(pose, at, s, z);
+	}
+
+	/** Cara delantera de la barrera blanda. */
+	private static void cap(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, float z) {
+		TextureAtlasSprite sprite = sprite("lightsectionbasecolor");
+		int shade = Math.round(255 * shade(rotation, Direction.NORTH));
+		for (int i = 0; i < 4; i++) {
+			float x = i < 2 ? 1 : 0, y = i == 0 || i == 3 ? 1 : 0;
+			buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, 255).setUv(sprite.getU(1 - x), sprite.getV(1 - y)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, -1);
+		}
 	}
 
 	private static TextureAtlasSprite sprite(String name) {
 		return Minecraft.getInstance().getAtlasManager().get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "block/" + name)));
 	}
 
-	/** Cuatro vertices de cinco valores: x, y, z, u, v. */
-	private static void quad(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, Direction face, TextureAtlasSprite sprite, float alpha, float... v) {
-		Vector3f normal = rotation.transform(new Vector3f(face.getStepX(), face.getStepY(), face.getStepZ()));
-		int shade = Math.round(255 * shade(normal));
-		for (int i = 0; i < 20; i += 5) {
-			buffer.addVertex(pose, v[i], v[i + 1], v[i + 2]).setColor(shade, shade, shade, Math.round(255 * alpha)).setUv(sprite.getU(v[i + 3]), sprite.getV(v[i + 4])).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, face.getStepX(), face.getStepY(),
-					face.getStepZ());
-		}
-	}
-
 	/** Sombreado por orientacion que el juego aplica a las caras de los bloques. */
-	private static float shade(Vector3f normal) {
-		if (Math.abs(normal.y) > 0.5f)
-			return normal.y > 0 ? 1 : 0.5f;
-		return Math.abs(normal.z) > 0.5f ? 0.8f : 0.6f;
+	private static float shade(Quaternionf rotation, Direction face) {
+		return switch (toWorld(rotation, face)) {
+			case UP -> 1;
+			case DOWN -> 0.5f;
+			case NORTH, SOUTH -> 0.8f;
+			default -> 0.6f;
+		};
 	}
 
-	/** Resplandor sobre las dos caras grandes, de alphaA en el tramo a hasta alphaB en el b. */
-	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, float a, float b, float alphaA, float alphaB) {
-		float near = 1 - a, far = 1 - b;
-		for (float y : new float[]{TOP + GLOW_OFFSET, BOTTOM - GLOW_OFFSET}) {
-			glowVertex(pose, buffer, 0, y, far, alphaB);
-			glowVertex(pose, buffer, 0, y, near, alphaA);
-			glowVertex(pose, buffer, 1, y, near, alphaA);
-			glowVertex(pose, buffer, 1, y, far, alphaB);
-
-			glowVertex(pose, buffer, 1, y, far, alphaB);
-			glowVertex(pose, buffer, 1, y, near, alphaA);
-			glowVertex(pose, buffer, 0, y, near, alphaA);
-			glowVertex(pose, buffer, 0, y, far, alphaB);
+	/** Resplandor sobre un trozo de una cara, con una opacidad en z0 y otra en z1. */
+	private static void glow(PoseStack.Pose pose, VertexConsumer buffer, LightShape.Plane plane, float s0, float s1, float z0, float z1, float alpha0, float alpha1, boolean bothSides) {
+		boolean flip = flipped(plane.face());
+		for (int turn = 0; turn < (bothSides ? 2 : 1); turn++, flip = !flip) {
+			for (int i = 0; i < 4; i++) {
+				int corner = flip ? 3 - i : i;
+				boolean near = corner == 1 || corner == 2;
+				glowing(vertex(pose, buffer, plane, corner < 2 ? s0 : s1, GLOW_OFFSET, near ? z1 : z0), pose, near ? alpha1 : alpha0);
+			}
 		}
 	}
 
 	/** Borde brillante del frente, visible por los dos lados. */
-	private static void tip(PoseStack.Pose pose, VertexConsumer buffer, float front) {
-		float z = 1 - front;
-		glowVertex(pose, buffer, 0, TOP, z, 1);
-		glowVertex(pose, buffer, 1, TOP, z, 1);
-		glowVertex(pose, buffer, 1, BOTTOM, z, 1);
-		glowVertex(pose, buffer, 0, BOTTOM, z, 1);
-
-		glowVertex(pose, buffer, 0, BOTTOM, z, 1);
-		glowVertex(pose, buffer, 1, BOTTOM, z, 1);
-		glowVertex(pose, buffer, 1, TOP, z, 1);
-		glowVertex(pose, buffer, 0, TOP, z, 1);
+	private static void tip(PoseStack.Pose pose, VertexConsumer buffer, LightShape shape, float front) {
+		boolean box = shape == LightShape.SOFT_BARRIER;
+		float z = 1 - front - (box ? GLOW_OFFSET : 0), bottom = box ? 0 : 8 / 16f, top = box ? 1 : 9 / 16f;
+		for (int i = 0; i < 8; i++) {
+			int corner = i < 4 ? i : 7 - i;
+			glowing(buffer.addVertex(pose, corner == 1 || corner == 2 ? 1 : 0, corner < 2 ? top : bottom, z), pose, shape.tipAlpha);
+		}
 	}
 
-	private static void glowVertex(PoseStack.Pose pose, VertexConsumer buffer, float x, float y, float z, float alpha) {
-		buffer.addVertex(pose, x, y, z).setColor(GLOW_RED, GLOW_GREEN, GLOW_BLUE, Math.round(255 * alpha)).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+	private static void glowing(VertexConsumer vertex, PoseStack.Pose pose, float alpha) {
+		vertex.setColor(GLOW_RED, GLOW_GREEN, GLOW_BLUE, Math.round(255 * alpha)).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
 	/** Tramo recto de bloques contiguos. foot es el punto de la recta en el que along vale 0. */
-	private record Run(Direction facing, BlockPos foot, int first, int last) {
+	private record Run(LightShape shape, Direction facing, BlockPos foot, int first, int last) {
 	}
 
 	private static final class Sheet {
+		final LightShape shape;
 		final Direction facing;
 		final BlockPos foot;
 		final boolean forming;
@@ -520,8 +578,13 @@ public final class LightSheets {
 		double finished = -1;
 		/** Luz que queda por detras de la primera celda, dentro del emisor. */
 		double behind;
+		/** Caras calculadas en sidesTick, cuando habia sidesCount laminas: mirar a los vecinos en cada fotograma es caro. */
+		List<Side> sides;
+		long sidesTick;
+		int sidesCount;
 
 		Sheet(Run run, boolean forming, double from, double start) {
+			this.shape = run.shape;
 			this.facing = run.facing;
 			this.foot = run.foot;
 			this.first = run.first;
@@ -532,12 +595,20 @@ public final class LightSheets {
 		}
 
 		boolean onLine(Run run) {
-			return facing == run.facing && foot.equals(run.foot);
+			return shape == run.shape && facing == run.facing && foot.equals(run.foot);
+		}
+
+		boolean sameLine(Sheet other) {
+			return shape == other.shape && facing == other.facing && foot.equals(other.foot);
+		}
+
+		BlockState state() {
+			return shape.light().defaultBlockState().setValue(DirectionalBlock.FACING, facing);
 		}
 
 		/** Las dos se forman, o se desintegran, hacia el mismo lado y casi a la vez. */
 		boolean startsWith(Sheet other) {
-			return forming == other.forming && facing == other.facing && finished < 0 && other.finished < 0 && Math.abs(start - other.start) <= JOIN_TICKS;
+			return forming == other.forming && shape == other.shape && facing == other.facing && finished < 0 && other.finished < 0 && Math.abs(start - other.start) <= JOIN_TICKS;
 		}
 
 		BlockPos cell(int along) {
