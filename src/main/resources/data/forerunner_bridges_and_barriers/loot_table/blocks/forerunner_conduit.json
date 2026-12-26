@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:block",
+  "random_sequence": "forerunner_bridges_and_barriers:blocks/forerunner_conduit",
+  "pools": [
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "forerunner_bridges_and_barriers:forerunner_conduit"
+        }
+      ]
+    }
+  ]
+}

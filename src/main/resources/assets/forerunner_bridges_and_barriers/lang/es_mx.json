@@ -48,6 +48,7 @@
   "block.forerunner_bridges_and_barriers.dome_emitter": "Emisor de domo",
   "item.forerunner_bridges_and_barriers.dome_emitter": "Emisor de domo",
   "block.forerunner_bridges_and_barriers.dome_field": "Domo de luz dura",
+  "block.forerunner_bridges_and_barriers.forerunner_conduit": "Bloque conductor Forerunner",
   "gui.forerunner_bridges_and_barriers.dome_emitter.title": "Emisor de domo",
   "gui.forerunner_bridges_and_barriers.dome_emitter.radius": "Radio: %s bloques",
   "gui.forerunner_bridges_and_barriers.dome_emitter.size": "Cubre %1$s×%1$s bloques"

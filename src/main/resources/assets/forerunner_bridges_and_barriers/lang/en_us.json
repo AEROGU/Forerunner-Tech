@@ -48,6 +48,7 @@
   "block.forerunner_bridges_and_barriers.dome_emitter": "Dome emitter",
   "item.forerunner_bridges_and_barriers.dome_emitter": "Dome emitter",
   "block.forerunner_bridges_and_barriers.dome_field": "Hard light dome",
+  "block.forerunner_bridges_and_barriers.forerunner_conduit": "Forerunner conduit block",
   "gui.forerunner_bridges_and_barriers.dome_emitter.title": "Dome emitter",
   "gui.forerunner_bridges_and_barriers.dome_emitter.radius": "Radius: %s blocks",
   "gui.forerunner_bridges_and_barriers.dome_emitter.size": "Covers %1$s×%1$s blocks"

@@ -46,6 +46,7 @@ public class ForerunnerBridgesAndBarriersMod implements ModInitializer {
 		tick();
 		// Start of user code block mod init
 		net.mcreator.fbab.dome.DomeContent.register();
+		net.mcreator.fbab.conduit.ConduitContent.register();
 		// End of user code block mod init
 	}
 

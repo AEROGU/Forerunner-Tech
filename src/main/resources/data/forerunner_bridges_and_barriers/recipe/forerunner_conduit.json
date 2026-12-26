@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "sss",
+    "srs",
+    "sss"
+  ],
+  "key": {
+    "s": "minecraft:smooth_stone",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_conduit",
+    "count": 8
+  }
+}
