@@ -25,5 +25,32 @@
         "stream": false
       }
     ]
+  },
+  "gravity_lift_hum": {
+    "subtitle": "subtitles.gravity_lift_hum",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:gravity_lift_hum",
+        "stream": false
+      }
+    ]
+  },
+  "gravity_lift_ride": {
+    "subtitle": "subtitles.gravity_lift_ride",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:gravity_lift_ride",
+        "stream": false
+      }
+    ]
+  },
+  "gravity_lift_launch": {
+    "subtitle": "subtitles.gravity_lift_launch",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:gravity_lift_launch",
+        "stream": false
+      }
+    ]
   }
 }

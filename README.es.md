@@ -43,6 +43,16 @@ Cemento gris Forerunner, pensado para construir los pilares que sostienen tus em
 - Al entrar desde polvo de redstone pierde un nivel, igual que al avanzar un paso más por el cable.
 - Nunca carga chunks: la señal llega hasta donde el mundo está cargado, y el resto se pone al día cuando se carga. Para activar una máquina lejana sin nadie cerca, mantén cargado todo el recorrido, por ejemplo con `/forceload`.
 
+### Elevador gravitatorio
+
+Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el haz: te lleva al centro, te eleva y, al llegar arriba, te lanza hacia donde estés mirando.
+
+- Clic derecho en la base para elegir la altura (de 2 a 64 bloques) y a cuántos bloques te deja (de 1 a 5).
+- La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
+- Funciona siempre; una señal de redstone lo apaga.
+- También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
+- Un bloque sólido en medio corta el haz.
+
 ## Cómo se comporta la luz
 
 - **Controlada con redstone.** Los emisores se encienden con una señal de redstone y retraen su luz cuando la señal se corta.
@@ -80,8 +90,9 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
 | Bloque conductor Forerunner | 16 | 8 de adoquín, adoquín de pizarra profunda o piedra negra, polvo de redstone |
+| Elevador gravitatorio | 1 | 2 fragmentos de amatista, piedra luminosa, perla de ender, 4 lingotes de hierro, bloque de redstone |
 
-Todos los emisores, el receptor y el bloque conductor están en la pestaña creativa *Forerunner Tech*.
+Todos los emisores, el receptor, el bloque conductor y el elevador están en la pestaña creativa *Tecnología Forerunner*.
 
 ## Galería
 

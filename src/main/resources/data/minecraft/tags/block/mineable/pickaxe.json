@@ -9,6 +9,7 @@
     "forerunner_bridges_and_barriers:light_fluid_barrier_emitter",
     "forerunner_bridges_and_barriers:light_bridge_emitter",
     "forerunner_bridges_and_barriers:dome_emitter",
+    "forerunner_bridges_and_barriers:gravity_lift",
     "forerunner_bridges_and_barriers:forerunner_conduit"
   ]
 }

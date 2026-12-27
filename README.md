@@ -43,6 +43,16 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 - Coming in from redstone dust, it loses one level, just like one more step of dust.
 - It never loads chunks: the signal reaches as far as the world is loaded, and the rest catches up when it loads. To trigger a distant machine with nobody nearby, keep the whole path loaded, for example with `/forceload`.
 
+### Gravity lift
+
+A purple, Covenant-style pad with a beam that carries you up. Just brush against the beam: it pulls you to the center, lifts you and, at the top, throws you the way you are looking.
+
+- Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
+- The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
+- It is always on; a redstone signal turns it off.
+- It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
+- A solid block in the way cuts the beam.
+
 ## How the light behaves
 
 - **Redstone-controlled.** Emitters switch on with a redstone signal and retract their light when it stops.
@@ -80,8 +90,9 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
 | Forerunner conduit block | 16 | 8 cobblestone, cobbled deepslate or blackstone, redstone dust |
+| Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
-All emitters, the receiver and the conduit block are in the *Forerunner Tech* creative tab.
+All emitters, the receiver, the conduit block and the gravity lift are in the *Forerunner Tech* creative tab.
 
 ## Gallery
 
