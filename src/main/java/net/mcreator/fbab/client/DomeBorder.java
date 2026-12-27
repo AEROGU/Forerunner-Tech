@@ -20,7 +20,9 @@ final class DomeBorder {
 	/** Cuantas veces se suaviza, y desde que distancia el campo se ve entero, en bloques. */
 	private static final int PASSES = 3;
 	static final float REACH = 2.2f;
-	private static final float MAX = 5, PER_LOGIT = 0.9f;
+	static final float MAX = 5;
+	private static final float OUTSIDE = 1.4f;
+	private static final float PER_LOGIT = 0.9f;
 	/** Por debajo de THIN, el campo es una tira de uno o dos bloques, que al suavizarla desapareceria. */
 	private static final float THIN = 0.85f, THIN_RANGE = 0.3f, THIN_INSIDE = 2, THIN_OUTSIDE = -1.7f;
 
@@ -129,7 +131,7 @@ final class DomeBorder {
 		return distances.get(cell) > -2;
 	}
 
-	/** Distancia de un punto de la superficie al borde: positiva dentro del campo, y MAX si no hay ninguno cerca. */
+	/** Distancia de un punto de la superficie al borde: positiva dentro del campo, MAX si no se corta en ningun sitio y NaN si ahi no se sabe. */
 	float at(BlockPos center, DomeFade.Around near, DomeMesh.Vertex p) {
 		if (distances.isEmpty())
 			return MAX;
@@ -144,9 +146,10 @@ final class DomeBorder {
 			// Lo que haya encima de un techo no cuenta.
 			if (Float.isNaN(distance) || cy > y && reach.isSolid(BlockPos.asLong(center.getX() + cx, center.getY() + y, center.getZ() + cz)))
 				continue;
-			sum += distance * weight;
+			// Fuera del campo cae mas deprisa, para que la onda se acabe antes de donde dejan de dibujarse los trozos.
+			sum += (distance < 0 ? distance * OUTSIDE : distance) * weight;
 			total += weight;
 		}
-		return total == 0 ? MAX : sum / total;
+		return total == 0 ? Float.NaN : sum / total;
 	}
 }

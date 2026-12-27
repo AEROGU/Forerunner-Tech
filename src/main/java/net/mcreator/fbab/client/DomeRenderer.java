@@ -99,6 +99,8 @@ public final class DomeRenderer {
 		/** La parte debilitada, que no dibujan los bloques. */
 		volatile DomeFade fade = DomeFade.NONE;
 		DomeContact contact = DomeContact.NONE;
+		/** Ha cambiado el terreno y falta rehacer su brillo: va en el tick siguiente, para repartir el trabajo. */
+		boolean contactPending;
 		volatile DomeCrossings crossings = DomeCrossings.NONE;
 		/** Cerrado: lo dibujan los bloques. */
 		volatile boolean shown;
@@ -226,7 +228,9 @@ public final class DomeRenderer {
 				view.redrawn.clear();
 				view.finished = -1;
 			}
-			if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK))
+			if (view.contactPending)
+				updateContact(level, view);
+			else if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK))
 				updateReach(level, view, true);
 			if (view.shown && view.crossings.isStale(level, view.dome, view.reach, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)) {
 				LongSet before = view.crossings.cells;
@@ -370,11 +374,19 @@ public final class DomeRenderer {
 		LongSet before = view.fade.cells, crossed = view.crossings.cells;
 		view.reach = new DomeReach(level, others(view), view.dome);
 		view.fade = DomeFade.of(level, view.mesh, view.reach);
-		view.contact = DomeContact.of(level, view.mesh, view.reach, view.fade);
+		if (redraw)
+			view.contactPending = true;
+		else
+			updateContact(level, view);
 		view.crossings = DomeCrossings.of(level, view.mesh, view.reach, view.fade.cells);
 		view.lit.clear();
 		if (redraw && !(before.equals(view.fade.cells) && crossed.equals(view.crossings.cells)))
 			redraw(level, view.dome);
+	}
+
+	private static void updateContact(ClientLevel level, View view) {
+		view.contact = DomeContact.of(level, view.mesh, view.reach, view.fade);
+		view.contactPending = false;
 	}
 
 	/** Los trozos con campo que no estan debilitados. */
@@ -539,16 +551,10 @@ public final class DomeRenderer {
 	/** Cuales de esos trozos estan dentro del agua. */
 	private static BitSet wet(ClientLevel level, Dome dome, List<DomeMesh.Patch> patches) {
 		BitSet wet = new BitSet();
+		DomeCrossings.Water water = new DomeCrossings.Water(level, dome.center());
 		for (int i = 0; i < patches.size(); i++)
-			wet.set(i, isWet(level, dome.center(), patches.get(i).middle()));
+			wet.set(i, water.covers(patches.get(i).middle()));
 		return wet;
-	}
-
-	/** Si un punto, relativo al centro del emisor, esta dentro del agua o de otro liquido. */
-	static boolean isWet(ClientLevel level, BlockPos center, Vector3f point) {
-		BlockPos pos = center.offset(Math.round(point.x), Math.round(point.y), Math.round(point.z));
-		FluidState fluid = level.getFluidState(pos);
-		return !fluid.isEmpty() && center.getY() + 0.5f + point.y < pos.getY() + fluid.getHeight(level, pos);
 	}
 
 	/** Si los ojos estan dentro del agua: entonces es lo de fuera lo que se ve a traves de su superficie. */

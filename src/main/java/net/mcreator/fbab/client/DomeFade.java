@@ -54,6 +54,10 @@ final class DomeFade {
 	private final DomeMesh mesh;
 	private final Long2FloatMap energy;
 	private final DomeBorder border;
+	/** A esta distancia de la ultima posicion con campo se acaba el que llega a un hueco del terreno, y lo rapido que lo hace. */
+	private static final float GAP = 1.45f, GAP_SLOPE = 8;
+	/** Distancia a la posicion con campo mas cercana, de las que ha mirado energyAt la ultima vez. */
+	private float nearest;
 	/** Lo ya calculado en la ultima posicion: sus trozos comparten casi todas las esquinas. */
 	private final Map<DomeMesh.Vertex, Sample> samples = new HashMap<>();
 	private long sampled = Long.MIN_VALUE;
@@ -107,10 +111,22 @@ final class DomeFade {
 		}
 		if (cells.isEmpty())
 			return NONE;
+		// Y los bloques solidos de al lado: su trozo puede asomar por un hueco sin campo.
+		for (long cell : cells.toLongArray()) {
+			for (int side = 0; side < 27; side++) {
+				long near = BlockPos.offset(cell, side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1);
+				if (reach.isSolid(near) && mesh.byCell.containsKey(near))
+					cells.add(near);
+			}
+		}
 		DomeFade fade = new DomeFade(cells, new ArrayList<>(), mesh, energy, border);
+		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome.center());
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (long cell : cells) {
-			float surface = DomeCrossings.surfaceAt(level, pos.set(cell)) - mesh.dome.center().getY() - 0.5f;
+			float surface = DomeCrossings.surfaceAt(level, pos.set(cell));
+			if (Float.isNaN(surface))
+				surface = DomeCrossings.surfaceBeside(level, pos.set(cell));
+			surface -= mesh.dome.center().getY() + 0.5f;
 			boolean whole = DomeRenderer.isWhole(reach, cell);
 			for (DomeMesh.Patch patch : mesh.byCell.get(cell)) {
 				if (patch.shape().size() == 4 && patch.shape().get(0) == patch.corners()[0]) {
@@ -122,16 +138,16 @@ final class DomeFade {
 						DomeMesh.Vertex middle = DomeRenderer.point(patch, u + 0.25f, v + 0.25f);
 						Vector3f at = new Vector3f(middle.x(), middle.y(), middle.z());
 						for (List<DomeMesh.Vertex> shape : DomeRenderer.shown(mesh, reach, quarter, whole, true))
-							fade.add(level, cell, surface, shape, atEdge ? new Detail(at, false) : null);
+							fade.add(water, cell, surface, shape, atEdge ? new Detail(at, false) : null);
 						for (int j = 0; atEdge && j < EDGE_PARTS * EDGE_PARTS; j++) {
 							List<DomeMesh.Vertex> square = square(patch, u + j % EDGE_PARTS * 0.5f / EDGE_PARTS, v + j / EDGE_PARTS * 0.5f / EDGE_PARTS, 0.5f / EDGE_PARTS);
 							for (List<DomeMesh.Vertex> shape : DomeRenderer.shown(mesh, reach, square, whole, true))
-								fade.add(level, cell, surface, shape, new Detail(at, true));
+								fade.add(water, cell, surface, shape, new Detail(at, true));
 						}
 					}
 				} else {
 					for (List<DomeMesh.Vertex> shape : DomeRenderer.shown(mesh, reach, patch.shape(), whole, true))
-						fade.add(level, cell, surface, shape, null);
+						fade.add(water, cell, surface, shape, null);
 				}
 			}
 		}
@@ -154,16 +170,16 @@ final class DomeFade {
 	}
 
 	/** Lo que asoma del agua y lo que queda debajo van por separado: solo una de las dos partes se ve a traves de ella. */
-	private void add(ClientLevel level, long cell, float surface, List<DomeMesh.Vertex> shape, @Nullable Detail detail) {
+	private void add(DomeCrossings.Water water, long cell, float surface, List<DomeMesh.Vertex> shape, @Nullable Detail detail) {
 		if (Float.isNaN(surface) || !DomeCrossings.crosses(shape, surface)) {
-			add(level, cell, shape, detail);
+			add(water, cell, shape, detail);
 			return;
 		}
-		add(level, cell, DomeMesh.clip(shape, new DomeMesh.Cut(0, -1, 0, -surface)), detail);
-		add(level, cell, DomeMesh.clip(shape, new DomeMesh.Cut(0, 1, 0, surface)), detail);
+		add(water, cell, DomeMesh.clip(shape, new DomeMesh.Cut(0, -1, 0, -surface)), detail);
+		add(water, cell, DomeMesh.clip(shape, new DomeMesh.Cut(0, 1, 0, surface)), detail);
 	}
 
-	private void add(ClientLevel level, long cell, List<DomeMesh.Vertex> shape, @Nullable Detail detail) {
+	private void add(DomeCrossings.Water water, long cell, List<DomeMesh.Vertex> shape, @Nullable Detail detail) {
 		if (shape.size() < 3)
 			return;
 		Point[] points = new Point[shape.size()];
@@ -177,7 +193,7 @@ final class DomeFade {
 			middle.add(vertex.x(), vertex.y(), vertex.z());
 		}
 		if (strongest > LEAST)
-			pieces.add(new Piece(points, middle.div(points.length), weakest, DomeRenderer.isWet(level, mesh.dome.center(), middle), detail));
+			pieces.add(new Piece(points, middle.div(points.length), weakest, water.covers(middle), detail));
 	}
 
 	/** Los valores de un mapa hasta tres posiciones alrededor de una; las coordenadas son relativas al centro del domo. */
@@ -225,6 +241,10 @@ final class DomeFade {
 		}
 		return samples.computeIfAbsent(vertex, key -> {
 			float side = border.at(mesh.dome.center(), distances, key), strength = energyAt(energies, key, 1);
+			if (Float.isNaN(side)) {
+				// Un hueco entre bloques solidos, sin campo al lado: ahi no hay barrera, aunque la cupula pase por el.
+				side = Math.clamp((GAP - nearest) * GAP_SLOPE, -DomeBorder.MAX, DomeBorder.MAX);
+			}
 			// Mas alla de donde llega la onda da igual la fuerza que haya.
 			if (Float.isNaN(strength))
 				strength = side < -SWAY - SURGE ? LENGTH : energyAt(energies, key, 2);
@@ -260,9 +280,10 @@ final class DomeFade {
 	}
 
 	/** Fuerza en un punto: la media de las posiciones que la tienen hasta esa distancia, o NaN si no hay ninguna. */
-	private static float energyAt(Around energies, DomeMesh.Vertex vertex, int range) {
+	private float energyAt(Around energies, DomeMesh.Vertex vertex, int range) {
 		int x = Math.round(vertex.x()), y = Math.round(vertex.y()), z = Math.round(vertex.z());
 		float sum = 0, total = 0;
+		nearest = Float.MAX_VALUE;
 		int size = 2 * range + 1;
 		for (int side = 0; side < size * size * size; side++) {
 			int cx = x + side % size - range, cy = y + side / size % size - range, cz = z + side / (size * size) - range;
@@ -270,7 +291,8 @@ final class DomeFade {
 			// El campo entero que haya al otro lado de un techo no cuenta.
 			if (strength < DomeReach.FLOOR || strength == DomeReach.FULL && Math.abs(cy - energies.y) > 1)
 				continue;
-			float weight = range + 0.6f - (float) Math.sqrt((cx - vertex.x()) * (cx - vertex.x()) + (cy - vertex.y()) * (cy - vertex.y()) + (cz - vertex.z()) * (cz - vertex.z()));
+			float distance = (float) Math.sqrt((cx - vertex.x()) * (cx - vertex.x()) + (cy - vertex.y()) * (cy - vertex.y()) + (cz - vertex.z()) * (cz - vertex.z())), weight = range + 0.6f - distance;
+			nearest = Math.min(nearest, distance);
 			if (weight > 0) {
 				sum += Math.min(strength, LENGTH) * weight;
 				total += weight;
@@ -331,7 +353,7 @@ final class DomeFade {
 		if (shapes.isEmpty())
 			return;
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
-		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
+		LightSheets.submitSurface(context, pose, afterWater, (p, buffer) -> {
 			for (Point[] shape : shapes)
 				quads(shape, point -> surface(p, buffer, sprite, point, opacity));
 		});

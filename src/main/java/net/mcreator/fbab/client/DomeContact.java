@@ -61,24 +61,47 @@ final class DomeContact {
 				if (reach.holds(cell) || fade.reaches(cell))
 					near.add(cell);
 			}
-			if (!near.isEmpty()) {
-				cells.addAll(near);
-				cells.add(solid);
+			if (near.isEmpty())
+				continue;
+			cells.addAll(near);
+			cells.add(solid);
+			// A dos bloques, solo los trozos que asoman hasta quedar a la altura del brillo.
+			for (int side = 0; side < 125; side++) {
+				int dx = side % 5 - 2, dy = side / 5 % 5 - 2, dz = side / 25 - 2;
+				if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) < 2)
+					continue;
+				long cell = BlockPos.asLong(x + dx, y + dy, z + dz);
+				if (!cells.contains(cell) && (reach.holds(cell) || fade.reaches(cell)) && reachesGlow(mesh, cell, x, y, z))
+					cells.add(cell);
 			}
 		}
+		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome.center());
 		List<Piece> pieces = new ArrayList<>();
 		for (long cell : cells) {
 			List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
 			if (patches == null)
 				continue;
 			boolean whole = DomeRenderer.isWhole(reach, cell);
-			Target target = new Target(level, mesh, reach, fade.cells.contains(cell) ? fade : null, cell, pieces, solidsNear(mesh.dome.center(), reach, cell), new HashMap<>());
+			List<Vector3i> around = solidsNear(mesh.dome.center(), reach, cell), solids = new ArrayList<>();
+			Target target = new Target(water, mesh, reach, fade.cells.contains(cell) ? fade : null, cell, pieces, solids, new HashMap<>());
 			for (DomeMesh.Patch patch : patches) {
+				solids.clear();
+				for (Vector3i solid : around) {
+					if (isAtGlow(patch, solid.x, solid.y, solid.z))
+						solids.add(solid);
+				}
+				target.toSolid.clear();
+				if (solids.isEmpty())
+					continue;
 				if (patch.shape().size() == 4 && patch.shape().get(0) == patch.corners()[0]) {
 					float step = 1f / DIVISIONS;
+					int row = DIVISIONS + 1;
+					DomeMesh.Vertex[] points = new DomeMesh.Vertex[row * row];
+					for (int i = 0; i < points.length; i++)
+						points[i] = DomeRenderer.point(patch, i % row * step, i / row * step);
 					for (int i = 0; i < DIVISIONS * DIVISIONS; i++) {
-						float u = i % DIVISIONS * step, v = i / DIVISIONS * step;
-						target.add(List.of(DomeRenderer.point(patch, u, v), DomeRenderer.point(patch, u, v + step), DomeRenderer.point(patch, u + step, v + step), DomeRenderer.point(patch, u + step, v)), whole);
+						int first = i / DIVISIONS * row + i % DIVISIONS;
+						target.add(List.of(points[first], points[first + row], points[first + row + 1], points[first + 1]), whole);
 					}
 				} else {
 					target.add(patch.shape(), whole);
@@ -88,8 +111,38 @@ final class DomeContact {
 		return pieces.isEmpty() ? NONE : new DomeContact(pieces);
 	}
 
+	/** Si algun trozo de esa posicion queda a la altura del brillo que sale de un bloque solido. */
+	private static boolean reachesGlow(DomeMesh mesh, long cell, int x, int y, int z) {
+		List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
+		if (patches == null)
+			return false;
+		x -= mesh.dome.center().getX();
+		y -= mesh.dome.center().getY();
+		z -= mesh.dome.center().getZ();
+		for (DomeMesh.Patch patch : patches) {
+			if (isAtGlow(patch, x, y, z))
+				return true;
+		}
+		return false;
+	}
+
+	/** Si la caja que ocupa un trozo queda a la altura del brillo de ese bloque, relativo al centro. */
+	private static boolean isAtGlow(DomeMesh.Patch patch, int x, int y, int z) {
+		float x0 = Float.MAX_VALUE, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
+		for (DomeMesh.Vertex p : patch.shape()) {
+			x0 = Math.min(x0, p.x());
+			y0 = Math.min(y0, p.y());
+			z0 = Math.min(z0, p.z());
+			x1 = Math.max(x1, p.x());
+			y1 = Math.max(y1, p.y());
+			z1 = Math.max(z1, p.z());
+		}
+		float reach = 0.5f + HEIGHT + SWAY + CREST / 2;
+		return x0 < x + reach && x1 > x - reach && y0 < y + reach && y1 > y - reach && z0 < z + reach && z1 > z - reach;
+	}
+
 	/** @param fade si esa posicion se dibuja debilitada; si no, null */
-	private record Target(ClientLevel level, DomeMesh mesh, DomeReach reach, @Nullable DomeFade fade, long cell, List<Piece> pieces, List<Vector3i> solids, Map<DomeMesh.Vertex, Float> toSolid) {
+	private record Target(DomeCrossings.Water water, DomeMesh mesh, DomeReach reach, @Nullable DomeFade fade, long cell, List<Piece> pieces, List<Vector3i> solids, Map<DomeMesh.Vertex, Float> toSolid) {
 		private void add(List<DomeMesh.Vertex> shape, boolean whole) {
 			for (List<DomeMesh.Vertex> part : DomeRenderer.shown(mesh, reach, shape, whole, fade != null))
 				DomeRenderer.quads(part, false, this::addQuad);
@@ -115,7 +168,7 @@ final class DomeContact {
 				most = Math.max(most, left[i]);
 			}
 			if (left == null || most > DomeFade.LEAST)
-				pieces.add(new Piece(corners, distances, left, power, middle, DomeRenderer.isWet(level, mesh.dome.center(), middle)));
+				pieces.add(new Piece(corners, distances, left, power, middle, water.covers(middle)));
 		}
 	}
 

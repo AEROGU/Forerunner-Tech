@@ -7,6 +7,7 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.api.EnvType;
@@ -130,6 +131,52 @@ final class DomeCrossings {
 		return level.getFluidState(pos.move(0, 1, 0)).isEmpty() ? y + fluid.getOwnHeight() : Float.NaN;
 	}
 
+	/** Hasta donde llega el agua en cada posicion, para preguntarlo una sola vez por cada una. */
+	static final class Water {
+		private final ClientLevel level;
+		private final BlockPos center;
+		private final Long2FloatOpenHashMap surfaces = new Long2FloatOpenHashMap();
+		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+		Water(ClientLevel level, BlockPos center) {
+			this.level = level;
+			this.center = center;
+			surfaces.defaultReturnValue(Float.NaN);
+		}
+
+		/** Si un punto, relativo al centro del domo, esta dentro del agua. */
+		boolean covers(Vector3f point) {
+			long cell = pos.set(center.getX() + Math.round(point.x), center.getY() + Math.round(point.y), center.getZ() + Math.round(point.z)).asLong();
+			float surface = surfaces.get(cell);
+			if (Float.isNaN(surface)) {
+				FluidState fluid = level.getFluidState(pos);
+				// Pegado al terreno, el bloque mas cercano es el suelo: vale el agua que tenga al lado.
+				surface = fluid.isEmpty() ? surfaceBeside(level, pos) : pos.getY() + fluid.getHeight(level, pos);
+				if (Float.isNaN(surface))
+					surface = Float.NEGATIVE_INFINITY;
+				surfaces.put(cell, surface);
+			}
+			return center.getY() + 0.5f + point.y < surface;
+		}
+	}
+
+	/** Altura hasta la que llega el agua que toca un bloque por los lados o por encima, contando las esquinas, o NaN si no es solido o no la hay. */
+	static float surfaceBeside(ClientLevel level, BlockPos.MutableBlockPos pos) {
+		if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty())
+			return Float.NaN;
+		int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+		float highest = Float.NaN;
+		for (int side = 0; side < 18; side++) {
+			int at = y + side / 9;
+			FluidState fluid = level.getFluidState(pos.set(x + side % 3 - 1, at, z + side / 3 % 3 - 1));
+			if (!fluid.isEmpty()) {
+				float height = level.getFluidState(pos.move(0, 1, 0)).isEmpty() ? at + fluid.getOwnHeight() : at + 1;
+				highest = Float.isNaN(highest) ? height : Math.max(highest, height);
+			}
+		}
+		return highest;
+	}
+
 	static boolean crosses(List<DomeMesh.Vertex> shape, float surface) {
 		boolean above = false, below = false;
 		for (DomeMesh.Vertex p : shape) {
@@ -157,7 +204,7 @@ final class DomeCrossings {
 		if (pieces.isEmpty())
 			return;
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
-		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
+		LightSheets.submitSurface(context, pose, afterWater, (p, buffer) -> {
 			for (Piece piece : pieces)
 				DomeRenderer.quads(piece.shape, DomeRenderer.seenFromInside(piece.middle, eye), (a, b, c, d) -> DomeRenderer.surface(p, buffer, sprite, 255, a, b, c, d));
 		});

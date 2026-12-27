@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,9 +23,16 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -97,6 +105,17 @@ public final class LightSheets {
 	 */
 	static final RenderType SURFACE = RenderType.create("forerunner_light_surface", RenderSetup.builder(stage -> RenderPipelines.beaconBeam(new RenderPipelines.BeaconBeamParameters(true, stage)))
 			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, true)).sortOnUpload().createRenderSetup());
+	/**
+	 * Solo guarda la profundidad de esas superficies, cuando ya se han dibujado: es lo que hace el juego con los
+	 * bloques translucidos. Sin ella, Distant Horizons dibuja encima los arboles y el agua lejanos que hay detras.
+	 */
+	private static final RenderType DEPTH = RenderType.create("forerunner_light_depth", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+			.withLocation(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "pipeline/light_depth")).withVertexShader("core/rendertype_beacon_beam").withFragmentShader("core/rendertype_beacon_beam").withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+			.withVertexBinding(0, DefaultVertexFormat.BLOCK).withPrimitiveTopology(PrimitiveTopology.QUADS).withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
+			.withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE)).build())
+			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
+	/** Despues de todo lo demas de este mod, para no tapar lo que se ve a traves de la luz. */
+	private static final int DEPTH_ORDER = 9;
 	static final Identifier GLOW_TEXTURE = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
 
 	/** Bloques que no se deben dibujar. Lo consultan los hilos que construyen los chunks. */
@@ -425,6 +444,13 @@ public final class LightSheets {
 	 * @param afterWater se dibuja despues de lo translucido del mundo: encima del agua que haya detras,
 	 *                   pero no se ve a traves de lo que haya delante. Si no, se dibuja antes, y al reves.
 	 */
+	/** Una superficie que se ve sin nada translucido delante, o la que hay detras. */
+	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+		submit(context, pose, SURFACE, 0, afterWater, renderer);
+		if (afterWater)
+			submit(context, pose, DEPTH, DEPTH_ORDER, true, renderer);
+	}
+
 	static void submit(LevelSubmitContext context, PoseStack pose, RenderType type, int order, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
 		if (afterWater && context.submitNodeCollector().order(order) instanceof SubmitNodeCollection nodes) {
 			nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), type, renderer));
