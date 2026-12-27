@@ -16,8 +16,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -35,6 +38,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * El movimiento lo decide quien manda sobre cada entidad: el cliente de cada jugador sobre el suyo
  * y el servidor sobre las criaturas. Asi no hay tirones ni correcciones por el retraso de la red.
+ *
+ * Los objetos sueltos suben igual y salen hacia donde los tiraron. Los proyectiles que cruzan el
+ * haz solo se desvian un poco hacia arriba. De unos y otros se encarga el servidor.
  */
 public class LiftBlockEntity extends BlockEntity {
 	public static final int MIN_HEIGHT = 2, MAX_HEIGHT = 64, DEFAULT_HEIGHT = 10;
@@ -52,13 +58,26 @@ public class LiftBlockEntity extends BlockEntity {
 	private static final double FLAT_HOP = 0.1, FIT_STEP = 0.2, FIT_RANGE = 1.8;
 	/** Lo que debe tener libre delante para salir del haz. */
 	private static final double WAY_OUT = 1.1;
+	/** Salto de un objeto, que cae mas despacio, para volver a la misma altura en el mismo tiempo. */
+	private static final double ITEM_HOP = 0.2;
+	/** Lo que sube un proyectil que cruza el haz por el centro, por cada bloque que avanza: unos 14 grados. */
+	private static final double DEFLECTION = 0.25;
+	/** Lo que puede avanzar en un tick el proyectil mas rapido que se tiene en cuenta. */
+	private static final double FASTEST = 6;
+	/** Ticks entre los sonidos de objetos, para que tirar muchos no haga ruido. */
+	private static final int ITEM_SOUND_TICKS = 6;
 
 	private int height = DEFAULT_HEIGHT, forward = DEFAULT_FORWARD;
 	/** Bloques libres sobre la base, como mucho hasta donde llega el haz. */
 	private double clearance;
 	private long nextScan;
-	private final Set<LivingEntity> riders = new HashSet<>();
-	private final Map<LivingEntity, Flight> flights = new HashMap<>();
+	private final Set<Entity> riders = new HashSet<>();
+	private final Map<Entity, Flight> flights = new HashMap<>();
+	/** Hacia donde tiraron cada objeto que esta subiendo. */
+	private final Map<Entity, Vec3> thrown = new HashMap<>();
+	/** Hacia donde salio lo ultimo que subio, para los objetos que caen a plomo. */
+	private Vec3 lastWay = new Vec3(0, 0, 1);
+	private long nextItemSound;
 	/** Jugadores que ya han soltado saltar dentro del haz: entrar saltando no cuenta como querer salir. */
 	private final Set<LivingEntity> canLeave = new HashSet<>();
 	/** Jugadores que ya han pedido salir y esperan a tener por donde. */
@@ -143,14 +162,17 @@ public class LiftBlockEntity extends BlockEntity {
 		fly(level);
 		if (!isActive()) {
 			riders.clear();
+			thrown.clear();
 			canLeave.clear();
 			leaving.clear();
 			return;
 		}
 		double x = worldPosition.getX() + 0.5, z = worldPosition.getZ() + 0.5;
 		AABB beam = new AABB(x - 1.5, worldPosition.getY(), z - 1.5, x + 1.5, worldPosition.getY() + beamLength(), z + 1.5);
-		Set<LivingEntity> inside = new HashSet<>();
-		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, beam, LiftBlockEntity::canRide)) {
+		if (!level.isClientSide())
+			deflect(level, x, z);
+		Set<Entity> inside = new HashSet<>();
+		for (Entity entity : level.getEntitiesOfClass(Entity.class, beam, LiftBlockEntity::canRide)) {
 			double exit = exitFor(entity), distance = Math.hypot(x - entity.getX(), z - entity.getZ());
 			if (exit < worldPosition.getY() + 1 || distance > GRAB_RADIUS + entity.getBbWidth() / 4 || entity.getY() > exit + 0.5 || entity.getY() < worldPosition.getY() - 0.5)
 				continue;
@@ -165,13 +187,15 @@ public class LiftBlockEntity extends BlockEntity {
 				play(level, entity, LiftContent.RIDE);
 				canLeave.remove(entity);
 				leaving.remove(entity);
+				if (entity instanceof ItemEntity item)
+					thrown.put(item, wayOf(item));
 			}
 			if (entity.isLocalInstanceAuthoritative())
 				carry(level, entity, x, z, exit, distance);
 		}
 		if (!level.isClientSide()) {
 			// A los jugadores los lanza su cliente: aqui solo se ve que ya no estan en el haz.
-			for (LivingEntity entity : riders) {
+			for (Entity entity : riders) {
 				if (!inside.contains(entity) && !entity.isLocalInstanceAuthoritative() && canRide(entity) && entity.level() == level)
 					play(level, entity, LiftContent.LAUNCH);
 			}
@@ -180,22 +204,76 @@ public class LiftBlockEntity extends BlockEntity {
 		riders.addAll(inside);
 		canLeave.retainAll(inside);
 		leaving.retainAll(inside);
+		thrown.keySet().retainAll(inside);
 	}
 
-	private static boolean canRide(LivingEntity entity) {
-		return entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && !(entity instanceof Player player && player.getAbilities().flying);
+	/**
+	 * Tuerce hacia arriba los proyectiles que van a cruzar el haz en su proximo paso, en proporcion
+	 * a lo que recorren dentro. Se mira el paso entero porque los rapidos lo cruzan de un salto, y
+	 * no se les da velocidad: hacen el mismo dano.
+	 */
+	private void deflect(Level level, double x, double z) {
+		double bottom = worldPosition.getY(), top = bottom + beamLength();
+		for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, new AABB(x, bottom, z, x, top, z).inflate(FASTEST), other -> other.isAlive() && !other.noPhysics)) {
+			Vec3 step = projectile.getDeltaMovement();
+			double speed = step.length(), inside = crossing(projectile.position(), step, x, z, bottom, top) * speed;
+			if (inside < 1e-3)
+				continue;
+			Vec3 bent = step.add(0, speed * DEFLECTION * Math.min(1, inside / (2 * BEAM_RADIUS)), 0);
+			projectile.setDeltaMovement(bent.length() > speed ? bent.normalize().scale(speed) : bent);
+			projectile.needsSync = true;
+		}
+	}
+
+	/** Que parte de ese paso, de 0 a 1, cae dentro del haz. */
+	private static double crossing(Vec3 from, Vec3 step, double x, double z, double bottom, double top) {
+		double enter = 0, leave = 1, dx = from.x - x, dz = from.z - z;
+		double a = step.x * step.x + step.z * step.z, b = dx * step.x + dz * step.z, c = dx * dx + dz * dz - BEAM_RADIUS * BEAM_RADIUS;
+		if (a < 1e-9) {
+			if (c > 0)
+				return 0;
+		} else {
+			double root = b * b - a * c;
+			if (root <= 0)
+				return 0;
+			enter = Math.max(enter, (-b - Math.sqrt(root)) / a);
+			leave = Math.min(leave, (-b + Math.sqrt(root)) / a);
+		}
+		if (Math.abs(step.y) < 1e-9) {
+			if (from.y < bottom || from.y > top)
+				return 0;
+		} else {
+			double low = (bottom - from.y) / step.y, high = (top - from.y) / step.y;
+			enter = Math.max(enter, Math.min(low, high));
+			leave = Math.min(leave, Math.max(low, high));
+		}
+		return Math.max(0, leave - enter);
+	}
+
+	/** Hacia donde saldra un objeto: hacia donde lo tiraron o, si cae a plomo, hacia donde mira quien lo solto. */
+	private Vec3 wayOf(ItemEntity item) {
+		Vec3 way = item.getDeltaMovement().horizontal();
+		if (way.length() > 0.03)
+			return way.normalize();
+		return item.getOwner() instanceof LivingEntity owner && owner.distanceToSqr(item) < 64 ? Vec3.directionFromRotation(0, owner.getYHeadRot()) : lastWay;
+	}
+
+	private static boolean canRide(Entity entity) {
+		if (entity instanceof ItemEntity)
+			return entity.isAlive() && !entity.level().isClientSide();
+		return entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator() && !entity.isPassenger() && !(entity instanceof Player player && player.getAbilities().flying);
 	}
 
 	/** Altura a la que deben llegar los pies: la elegida, o la que permita el techo. */
-	private double exitFor(LivingEntity entity) {
+	private double exitFor(Entity entity) {
 		double free = clearance >= height + 3 ? height : Math.min(height, clearance - entity.getBbHeight() - 0.1);
 		return worldPosition.getY() + free;
 	}
 
-	private void carry(Level level, LivingEntity entity, double x, double z, double exit, double distance) {
+	private void carry(Level level, Entity entity, double x, double z, double exit, double distance) {
 		double left = exit + 0.05 - entity.getY();
 		if (left <= 0) {
-			launch(level, entity, HOP, 0);
+			launch(level, entity, entity instanceof ItemEntity ? ITEM_HOP : HOP, 0);
 			return;
 		}
 		// Si ahora mismo no cabe por ningun lado, sigue subiendo y sale en cuanto pueda.
@@ -205,21 +283,29 @@ public class LiftBlockEntity extends BlockEntity {
 		double centered = Math.clamp(1.2 - distance / 0.7, 0.12, 1);
 		double pull = distance < 1e-3 ? 0 : Math.min(PULL, distance * PULL) / distance;
 		double up = Math.min(left + 0.01, Mth.lerp(0.3, entity.getDeltaMovement().y, RISE * centered));
-		entity.setDeltaMovement((x - entity.getX()) * pull, up, (z - entity.getZ()) * pull);
+		move(entity, (x - entity.getX()) * pull, up, (z - entity.getZ()) * pull);
 	}
 
-	private boolean wantsToLeave(LivingEntity entity) {
-		if (!(entity instanceof Player))
+	/** A los objetos la gravedad les resta antes de moverse, y sus clientes solo se enteran si se les avisa. */
+	private static void move(Entity entity, double x, double y, double z) {
+		boolean item = entity instanceof ItemEntity;
+		entity.setDeltaMovement(x, item ? y + entity.getGravity() : y, z);
+		if (item)
+			entity.needsSync = true;
+	}
+
+	private boolean wantsToLeave(Entity entity) {
+		if (!(entity instanceof Player player))
 			return false;
-		if (!entity.isJumping())
-			canLeave.add(entity);
-		else if (canLeave.contains(entity))
-			leaving.add(entity);
-		return leaving.contains(entity);
+		if (!player.isJumping())
+			canLeave.add(player);
+		else if (canLeave.contains(player))
+			leaving.add(player);
+		return leaving.contains(player);
 	}
 
 	/** Busca la salida mas cercana, un poco por encima o por debajo si a esta altura hay un piso en medio. */
-	private boolean leave(Level level, LivingEntity entity) {
+	private boolean leave(Level level, Entity entity) {
 		Vec3 step = step(entity);
 		for (double fit = 0; fit <= FIT_RANGE; fit += FIT_STEP) {
 			for (double up : fit == 0 ? new double[]{0} : new double[]{fit, -fit}) {
@@ -235,7 +321,7 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	/** Recorre el salto como lo haria el juego: primero en vertical y luego hacia delante. */
-	private static boolean isWayOut(Level level, LivingEntity entity, double up, double hop, Vec3 step) {
+	private static boolean isWayOut(Level level, Entity entity, double up, double hop, Vec3 step) {
 		AABB box = entity.getBoundingBox().deflate(1e-3).move(0, up, 0);
 		double speed = hop, length = step.horizontalDistance();
 		if (!level.noCollision(entity, box))
@@ -258,14 +344,28 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	/** Lo que avanza por tick quien sale lanzado, hacia donde mira. */
-	private Vec3 step(LivingEntity entity) {
-		LivingEntity pilot = entity.getControllingPassenger() == null ? entity : entity.getControllingPassenger();
+	private Vec3 step(Entity entity) {
 		// Algo mas de un bloque: justo a uno volveria a tocar el haz.
-		return Vec3.directionFromRotation(0, pilot.getYHeadRot()).scale((forward + 0.15) / HOP_TICKS);
+		double length = (forward + 0.15) / HOP_TICKS;
+		if (entity instanceof ItemEntity)
+			return freeWay(entity, thrown.getOrDefault(entity, lastWay).scale(length));
+		Entity pilot = entity.getControllingPassenger() == null ? entity : entity.getControllingPassenger();
+		return Vec3.directionFromRotation(0, pilot.getYHeadRot()).scale(length);
 	}
 
-	private void launch(Level level, LivingEntity entity, double hop, double up) {
+	/** Un objeto no puede girarse: si por ahi hay una pared, sale por el lado que este libre. */
+	private Vec3 freeWay(Entity entity, Vec3 step) {
+		for (float turn : new float[]{0, 90, -90, 180}) {
+			Vec3 way = step.yRot((float) Math.toRadians(turn));
+			if (isWayOut(entity.level(), entity, 0, ITEM_HOP, way))
+				return way;
+		}
+		return step;
+	}
+
+	private void launch(Level level, Entity entity, double hop, double up) {
 		Vec3 step = step(entity);
+		lastWay = step.normalize();
 		Flight flight = new Flight(step.x, step.z, hop, entity.getY() + up);
 		flights.put(entity, flight);
 		push(entity, flight);
@@ -273,28 +373,32 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	/** El siguiente paso de un lanzado: primero a la altura de la salida, y de ahi hacia delante. */
-	private static void push(LivingEntity entity, Flight flight) {
+	private static void push(Entity entity, Flight flight) {
 		double up = flight.from - entity.getY();
 		if (flight.launched) {
 			entity.setDeltaMovement(flight.x, entity.getDeltaMovement().y, flight.z);
 		} else if (Math.abs(up) > 0.02) {
-			entity.setDeltaMovement(0, Math.clamp(up, -0.45, 0.45), 0);
+			move(entity, 0, Math.clamp(up, -0.45, 0.45), 0);
 		} else {
 			flight.launched = true;
 			entity.setDeltaMovement(flight.x, flight.hop, flight.z);
 		}
+		if (entity instanceof ItemEntity)
+			entity.needsSync = true;
 	}
 
 	/** Lleva a los lanzados justo a la distancia elegida, sin que la frene el aire. */
 	private void fly(Level level) {
-		for (Iterator<Map.Entry<LivingEntity, Flight>> it = flights.entrySet().iterator(); it.hasNext();) {
-			Map.Entry<LivingEntity, Flight> entry = it.next();
-			LivingEntity entity = entry.getKey();
+		for (Iterator<Map.Entry<Entity, Flight>> it = flights.entrySet().iterator(); it.hasNext();) {
+			Map.Entry<Entity, Flight> entry = it.next();
+			Entity entity = entry.getKey();
 			Flight flight = entry.getValue();
 			boolean over = flight.launched ? --flight.left <= 0 || entity.horizontalCollision : --flight.wait <= 0;
 			if (over || entity.isRemoved() || entity.level() != level) {
 				it.remove();
 				entity.setDeltaMovement(0, entity.getDeltaMovement().y, 0);
+				if (entity instanceof ItemEntity)
+					entity.needsSync = true;
 				continue;
 			}
 			push(entity, flight);
@@ -302,8 +406,14 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	/** Lo oyen todos, y quien viaja lo oye desde su propio cliente, sin esperar al servidor. */
-	private static void play(Level level, LivingEntity entity, SoundEvent sound) {
-		level.playSound(entity instanceof Player player ? player : null, entity.getX(), entity.getY(), entity.getZ(), sound, SoundSource.BLOCKS, 0.8f, 1);
+	private void play(Level level, Entity entity, SoundEvent sound) {
+		boolean item = entity instanceof ItemEntity;
+		if (item) {
+			if (level.getGameTime() < nextItemSound && nextItemSound - level.getGameTime() <= ITEM_SOUND_TICKS)
+				return;
+			nextItemSound = level.getGameTime() + ITEM_SOUND_TICKS;
+		}
+		level.playSound(entity instanceof Player player ? player : null, entity.getX(), entity.getY(), entity.getZ(), sound, SoundSource.BLOCKS, item ? 0.3f : 0.8f, item ? 1.25f : 1);
 	}
 
 	@Override
