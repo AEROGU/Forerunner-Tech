@@ -105,6 +105,7 @@ lift_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
+light_transparency=75
 projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 ```
 
@@ -116,11 +117,12 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
 - `heal_seconds`: seconds without a hit before a light heals.
 - `recharge_seconds`: seconds an overloaded emitter stays off.
+- `light_transparency`: how see-through bridges, barriers, soft light and domes look, in percent, from 45 (more solid) to 90 (barely there). It is personal: it only changes what you see.
 - `projectile_damage`: how much specific projectiles hurt the lights, separated by commas. `mod:projectile=x2` doubles their normal damage and `mod:projectile=12` makes it always 12.
 
 You can change everything except `projectile_damage` inside the game, with no restart: use the settings button in [Mod Menu](https://modrinth.com/mod/modmenu) (optional) or the `/forerunner_config` command. The file itself is read once at startup, so restart the game or the server if you edit it by hand.
 
-On a server, the server's own settings are the ones that count. The settings screen shows them, and only operators can change them.
+On a server, the server's own settings are the ones that count. The settings screen shows them, and only operators can change them. The exception is `light_transparency`, which every player chooses for themselves.
 
 Longer beams are not free. Each activation places one block per step in a single tick, and a beam that reaches past the loaded chunks forces those chunks to load, or to be generated.
 

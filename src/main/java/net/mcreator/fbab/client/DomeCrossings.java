@@ -156,7 +156,7 @@ final class DomeCrossings {
 	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Piece> pieces, boolean afterWater) {
 		if (pieces.isEmpty())
 			return;
-		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
 			for (Piece piece : pieces)
 				DomeRenderer.quads(piece.shape, DomeRenderer.seenFromInside(piece.middle, eye), (a, b, c, d) -> DomeRenderer.surface(p, buffer, sprite, 255, a, b, c, d));

@@ -105,6 +105,7 @@ lift_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
+light_transparency=75
 projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 ```
 
@@ -116,11 +117,12 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `explosion_damage`: cuánto dañan las explosiones a las luces, en porcentaje. Con 0 no las dañan.
 - `heal_seconds`: segundos sin golpes hasta que una luz se cura.
 - `recharge_seconds`: segundos que un emisor sobrecargado sigue apagado.
+- `light_transparency`: lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos, en porcentaje, de 45 (más sólidos) a 90 (apenas se ven). Es personal: solo cambia lo que ves tú.
 - `projectile_damage`: cuánto dañan a las luces algunos proyectiles, separados por comas. `mod:proyectil=x2` duplica su daño normal y `mod:proyectil=12` hace que siempre sea 12.
 
 Todo menos `projectile_damage` se puede cambiar dentro del juego y sin reiniciar: con el botón de configuración de [Mod Menu](https://modrinth.com/mod/modmenu) (opcional) o con el comando `/forerunner_config`. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor si lo editas a mano.
 
-En un servidor manda la configuración del servidor. La pantalla la muestra, y solo los operadores pueden cambiarla.
+En un servidor manda la configuración del servidor. La pantalla la muestra, y solo los operadores pueden cambiarla. La excepción es `light_transparency`, que cada jugador elige para sí.
 
 Los haces largos no salen gratis. Cada activación coloca un bloque por paso dentro de un mismo tick, y un haz que llega más allá de los chunks cargados obliga a cargarlos, o a generarlos.
 

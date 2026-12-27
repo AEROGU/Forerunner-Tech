@@ -36,11 +36,11 @@ final class DomeFieldModel implements BlockStateModel {
 	}
 
 	private void emit(QuadEmitter emitter, DomeMesh mesh, DomeMesh.Patch patch, BlockPos pos, boolean inside) {
-		TextureAtlasSprite sprite = model.particleMaterial().sprite();
+		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		BlockPos center = mesh.dome.center();
 		float x = center.getX() - pos.getX() + 0.5f, y = center.getY() - pos.getY() + 0.5f, z = center.getZ() - pos.getZ() + 0.5f;
 		Direction face = Direction.getApproximateNearest(patch.middle().x, patch.middle().y, patch.middle().z);
-		int color = DomeRenderer.SHADE << 16 | DomeRenderer.SHADE << 8 | DomeRenderer.SHADE | 0xFF000000;
+		int color = DomeRenderer.SHADE << 16 | DomeRenderer.SHADE << 8 | DomeRenderer.SHADE | Math.round(255 * LightLook.alpha()) << 24;
 		DomeRenderer.quads(patch.shape(), inside, (a, b, c, d) -> {
 			DomeMesh.Vertex[] corners = {a, b, c, d};
 			for (int i = 0; i < 4; i++) {

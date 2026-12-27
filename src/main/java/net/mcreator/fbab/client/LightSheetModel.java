@@ -38,7 +38,9 @@ final class LightSheetModel implements BlockStateModel {
 				Direction facing = state.getValue(DirectionalBlock.FACING);
 				emitter.pushTransform(quad -> fade(quad, fade, facing));
 			}
+			emitter.pushTransform(LightLook::apply);
 			model.emitQuads(emitter, level, pos, state, random, cullTest);
+			emitter.popTransform();
 			if (fade != null)
 				emitter.popTransform();
 		}

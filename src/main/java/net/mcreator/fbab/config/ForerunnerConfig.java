@@ -79,7 +79,12 @@ public final class ForerunnerConfig {
 				Segundos sin recibir golpes tras los que una luz se recupera de todo el dano."""), //
 		RECHARGE_SECONDS(10, 1, 3600, """
 				seconds an overloaded emitter stays off before it turns on again.
-				Segundos que un emisor sobrecargado sigue apagado antes de volver a encenderse.""");
+				Segundos que un emisor sobrecargado sigue apagado antes de volver a encenderse."""), //
+		LIGHT_TRANSPARENCY(75, 45, 90, """
+				how see-through bridges, barriers, soft light and domes look, in percent. It only
+				changes what this player sees; a server does not use it.
+				Lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos, en
+				porcentaje. Solo cambia lo que ve este jugador; un servidor no lo usa.""");
 
 		public final int byDefault, min, max;
 		private final String about;
@@ -93,6 +98,11 @@ public final class ForerunnerConfig {
 
 		public String key() {
 			return name().toLowerCase(Locale.ROOT);
+		}
+
+		/** Si es cosa de cada jugador y no del servidor. */
+		public boolean isPersonal() {
+			return this == LIGHT_TRANSPARENCY;
 		}
 
 		public int clamp(int value) {

@@ -101,14 +101,14 @@ public final class DomeRenderer {
 		volatile boolean shown;
 		volatile double finished = -1;
 		/** Cuando se construyo la malla de cada posicion, para relevar a la animacion. */
-		final Map<Long, Long> redrawn = new ConcurrentHashMap<>();
+		final Map<Long, MeshSwap> redrawn = new ConcurrentHashMap<>();
 		List<DomeMesh.Patch> visible = List.of();
 		/** A punto de caer: la cupula deja las mallas de los chunks para poder parpadear. */
 		volatile boolean loose;
 		@Nullable
 		LightSparks.Unrest unrest;
 		/** Cuando dejo de dibujarla la malla de cada posicion. */
-		final Map<Long, Long> released = new ConcurrentHashMap<>();
+		final Map<Long, MeshSwap> released = new ConcurrentHashMap<>();
 		/** Vuelve a los chunks sin destello, porque no acaba de cerrarse. */
 		boolean quiet;
 		final Map<Integer, Lit> lit = new HashMap<>();
@@ -245,7 +245,7 @@ public final class DomeRenderer {
 				// Aun no habia vuelto del todo a los chunks.
 				for (DomeMesh.Patch patch : view.visible) {
 					if (!view.redrawn.containsKey(patch.cell()))
-						view.released.put(patch.cell(), System.nanoTime() - LightSheets.HANDOVER_NANOS);
+						view.released.put(patch.cell(), MeshSwap.DONE);
 				}
 			}
 			view.finished = -1;
@@ -287,6 +287,21 @@ public final class DomeRenderer {
 		redraw(level, view.dome);
 	}
 
+	/**
+	 * Los bloques del campo pueden desaparecer entre dos ticks, a la vez que se apaga su emisor. Si la animacion
+	 * esperara al tick siguiente, mientras tanto se verian los huecos.
+	 */
+	private static void turnOffStale(ClientLevel level) {
+		for (int i = VIEWS.size() - 1; i >= 0; i--) {
+			View view = VIEWS.get(i);
+			BlockPos center = view.dome.center();
+			if (!level.hasChunk(SectionPos.blockToSectionCoord(center.getX()), SectionPos.blockToSectionCoord(center.getZ())))
+				continue;
+			if (!(level.getBlockEntity(center) instanceof DomeEmitterBlockEntity emitter) || !emitter.getBlockState().getValue(DomeEmitterBlock.POWERED) || emitter.radius() != view.dome.radius())
+				turnOff(level, view, true);
+		}
+	}
+
 	private static void turnOff(ClientLevel level, View view, boolean animate) {
 		VIEWS.remove(view);
 		changed = true;
@@ -301,6 +316,8 @@ public final class DomeRenderer {
 				patches.add(patch);
 		}
 		GHOSTS.add(new Ghost(view.mesh, patches, ticks, view.beam(ticks), view.beamGrowth(ticks)));
+		if (view.shown)
+			redraw(level, patches);
 		reclipNeighbors(level, view, false);
 	}
 
@@ -584,6 +601,15 @@ public final class DomeRenderer {
 		return alpha.get(hit.distance(p.x(), p.y(), p.z()));
 	}
 
+	/** Vuelve a dibujar solo las secciones donde estan esos trozos, sin esperar a que el servidor quite sus bloques. */
+	private static void redraw(ClientLevel level, List<DomeMesh.Patch> patches) {
+		Set<SectionPos> sections = new HashSet<>();
+		for (DomeMesh.Patch patch : patches)
+			sections.add(SectionPos.of(BlockPos.of(patch.cell())));
+		for (SectionPos section : sections)
+			level.setSectionRangeDirty(section.x(), section.y(), section.z(), section.x(), section.y(), section.z());
+	}
+
 	private static void redraw(ClientLevel level, Dome dome) {
 		BlockPos center = dome.center();
 		int reach = dome.radius() + 2;
@@ -597,11 +623,11 @@ public final class DomeRenderer {
 			DomeMesh mesh = view.mesh;
 			if (!view.shown || mesh == null)
 				continue;
-			drawCell(view, mesh, pos.asLong(), action);
+			drawCell(view, mesh, pos, pos.asLong(), action);
 			for (BlockPos near : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
 				long cell = near.asLong();
 				if (mesh.byCell.containsKey(cell) && !takesField(level.getBlockState(near)) && pos.equals(substitute(level, near.immutable())))
-					drawCell(view, mesh, cell, (own, patch) -> {
+					drawCell(view, mesh, pos, cell, (own, patch) -> {
 						DomeMesh.Patch above = aboveGround(own, view.reach, patch);
 						if (above != null)
 							action.accept(own, above);
@@ -610,18 +636,27 @@ public final class DomeRenderer {
 		}
 	}
 
-	private static void drawCell(View view, DomeMesh mesh, long cell, BiConsumer<DomeMesh, DomeMesh.Patch> action) {
+	private static void drawCell(View view, DomeMesh mesh, BlockPos pos, long cell, BiConsumer<DomeMesh, DomeMesh.Patch> action) {
 		List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
 		if (patches == null || view.fade.cells.contains(cell) || view.crossings.cells.contains(cell))
 			return;
 		if (view.loose) {
-			view.released.putIfAbsent(cell, System.nanoTime());
+			view.released.computeIfAbsent(cell, key -> MeshSwap.at(pos));
 			return;
 		}
 		for (DomeMesh.Patch patch : patches)
 			action.accept(mesh, patch);
 		if (view.finished >= 0)
-			view.redrawn.putIfAbsent(cell, System.nanoTime());
+			view.redrawn.computeIfAbsent(cell, key -> MeshSwap.at(pos));
+	}
+
+	private static boolean isSwapped(Map<Long, MeshSwap> swaps, long cell) {
+		MeshSwap swap = swaps.get(cell);
+		if (swap == null || !swap.isDone())
+			return false;
+		if (swap != MeshSwap.DONE)
+			swaps.put(cell, MeshSwap.DONE);
+		return true;
 	}
 
 	/** El bloque de campo mas cercano a una posicion que no lo tiene. */
@@ -640,8 +675,10 @@ public final class DomeRenderer {
 	}
 
 	private static void render(LevelSubmitContext context) {
-		if (Minecraft.getInstance().level == null)
+		ClientLevel level = Minecraft.getInstance().level;
+		if (level == null)
 			return;
+		turnOffStale(level);
 		double now = ticks + context.levelState().worldPartialTicks;
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		for (View view : VIEWS) {
@@ -800,18 +837,15 @@ public final class DomeRenderer {
 		}
 		float height = closed ? -radius - 1 : (float) (radius * Math.cos(angle)), front = (float) angle * radius;
 		float flash = closed && !view.loose && !view.quiet ? (float) Math.max(0, 1 - (now - view.finished) / LightSheets.FLASH_TICKS) : 0;
-		long nanos = System.nanoTime();
 		List<DomeMesh.Patch> drawn = new ArrayList<>();
 		List<List<DomeMesh.Vertex>> shapes = new ArrayList<>();
 		DomeMesh.Cut above = new DomeMesh.Cut(0, -1, 0, -height);
 		for (DomeMesh.Patch patch : view.visible) {
 			boolean handedOver;
 			if (view.loose) {
-				Long time = view.released.get(patch.cell());
-				handedOver = !view.crossings.cells.contains(patch.cell()) && (time == null || nanos - time < LightSheets.HANDOVER_NANOS);
+				handedOver = !view.crossings.cells.contains(patch.cell()) && !isSwapped(view.released, patch.cell());
 			} else {
-				Long time = closed ? view.redrawn.get(patch.cell()) : null;
-				handedOver = time != null && nanos - time >= LightSheets.HANDOVER_NANOS;
+				handedOver = closed && isSwapped(view.redrawn, patch.cell());
 			}
 			if (handedOver && flash <= 0 || patch.middle().y < height - 1.5f)
 				continue;
@@ -821,7 +855,7 @@ public final class DomeRenderer {
 			drawn.add(patch);
 			shapes.add(handedOver ? null : shape);
 		}
-		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		int opacity = view.loose ? Math.round(255 * view.unrest.opacity(now)) : 255;
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
 			for (int i = 0; i < drawn.size(); i++) {
@@ -862,7 +896,7 @@ public final class DomeRenderer {
 		if (ghost.beam != null)
 			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0, clear && eye.length() < ghost.mesh.dome.radius());
 		int opacity = Math.round(255 * (1 - 0.5f * age));
-		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : ghost.patches)
 				scan(ghost.mesh, patch, eye, gone, 2, (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
@@ -934,8 +968,9 @@ public final class DomeRenderer {
 	}
 
 	static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int opacity, DomeMesh.Vertex... corners) {
+		int alpha = Math.round(opacity * LightLook.alpha());
 		for (DomeMesh.Vertex p : corners)
-			buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(SHADE, SHADE, SHADE, opacity).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+			buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(SHADE, SHADE, SHADE, alpha).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
 	/** El brillo va un poco por delante de la superficie, hacia quien mira. */

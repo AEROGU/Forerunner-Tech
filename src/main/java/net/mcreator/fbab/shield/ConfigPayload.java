@@ -31,7 +31,7 @@ public record ConfigPayload(Map<ForerunnerConfig.Value, Integer> values, boolean
 	}, ByteBufCodecs.BOOL, ConfigPayload::editable, (names, editable) -> {
 		Map<ForerunnerConfig.Value, Integer> values = new EnumMap<>(ForerunnerConfig.Value.class);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			if (names.get(value.key()) != null)
+			if (!value.isPersonal() && names.get(value.key()) != null)
 				values.put(value, names.get(value.key()));
 		}
 		return new ConfigPayload(values, editable);
@@ -39,8 +39,10 @@ public record ConfigPayload(Map<ForerunnerConfig.Value, Integer> values, boolean
 
 	public static ConfigPayload current(boolean editable) {
 		Map<ForerunnerConfig.Value, Integer> values = new EnumMap<>(ForerunnerConfig.Value.class);
-		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values())
-			values.put(value, ForerunnerConfig.get(value));
+		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
+			if (!value.isPersonal())
+				values.put(value, ForerunnerConfig.get(value));
+		}
 		return new ConfigPayload(values, editable);
 	}
 

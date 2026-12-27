@@ -26,29 +26,33 @@ import net.mcreator.fbab.shield.ConfigPayload;
  * Pantalla de configuracion. Se abre desde Mod Menu o con /forerunner_config.
  *
  * Dentro de una partida muestra y cambia la configuracion del servidor, que es la que vale; fuera,
- * la del archivo de este equipo. Con Escape no cambia nada.
+ * la del archivo de este equipo. Lo que es cosa de cada jugador se guarda siempre en su equipo.
+ * Con Escape no cambia nada.
  */
 @Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.config.";
-	private static final int WIDTH = 300, ROW = 18, BOX = 60;
+	private static final int WIDTH = 300, BOX = 60;
 
 	@Nullable
 	private final Screen parent;
 	private final Map<ForerunnerConfig.Value, EditBox> boxes = new EnumMap<>(ForerunnerConfig.Value.class);
 	/** Lo escrito, para que no se pierda al cambiar el tamano de la ventana. */
 	private final Map<ForerunnerConfig.Value, String> texts = new EnumMap<>(ForerunnerConfig.Value.class);
-	private Map<ForerunnerConfig.Value, Integer> original;
+	private final Map<ForerunnerConfig.Value, Integer> original = new EnumMap<>(ForerunnerConfig.Value.class);
 	private final boolean remote;
 	private boolean editable;
-	private Button done, reset;
+	private Button done;
 
 	public ConfigScreen(@Nullable Screen parent) {
 		super(Component.translatable(KEY + "title"));
 		this.parent = parent;
 		remote = Minecraft.getInstance().level != null && ClientPlayNetworking.canSend(ConfigPayload.TYPE);
 		editable = !remote;
-		fill(ConfigPayload.current(true).values());
+		Map<ForerunnerConfig.Value, Integer> values = new EnumMap<>(ForerunnerConfig.Value.class);
+		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values())
+			values.put(value, ForerunnerConfig.get(value));
+		fill(values);
 		if (remote)
 			ClientPlayNetworking.send(new ConfigPayload(Map.of(), false));
 	}
@@ -73,40 +77,51 @@ public final class ConfigScreen extends Screen {
 	}
 
 	private void fill(Map<ForerunnerConfig.Value, Integer> values) {
-		original = values;
+		original.putAll(values);
 		values.forEach((value, number) -> texts.put(value, number.toString()));
 	}
 
 	@Override
 	protected void init() {
 		boxes.clear();
-		int left = (width - WIDTH) / 2, top = top();
+		int left = (width - WIDTH) / 2, top = top(), row = row();
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			EditBox box = new EditBox(font, left + WIDTH - BOX, top, BOX, 16, name(value));
+			EditBox box = new EditBox(font, left + WIDTH - BOX, top, BOX, row - 2, name(value));
 			box.setMaxLength(6);
 			box.setValue(texts.get(value));
-			box.setEditable(editable);
+			box.setEditable(canEdit(value));
 			box.setTooltip(Tooltip.create(Component.translatable(KEY + value.key() + ".about").append("\n").append(Component.translatable(KEY + "range", value.min, value.max, value.byDefault))));
 			box.setResponder(text -> {
 				texts.put(value, text);
 				check();
 			});
 			boxes.put(value, addRenderableWidget(box));
-			top += ROW;
+			top += row;
 		}
 		int third = (WIDTH - 8) / 3;
 		top += 6;
 		done = addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> accept()).bounds(left, top, third, 20).build());
-		reset = addRenderableWidget(Button.builder(Component.translatable(KEY + "reset"), button -> {
-			for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values())
-				boxes.get(value).setValue(Integer.toString(value.byDefault));
+		addRenderableWidget(Button.builder(Component.translatable(KEY + "reset"), button -> {
+			for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
+				if (canEdit(value))
+					boxes.get(value).setValue(Integer.toString(value.byDefault));
+			}
 		}).bounds(left + third + 4, top, third, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).bounds(left + 2 * third + 8, top, third, 20).build());
 		check();
 	}
 
 	private int top() {
-		return Math.max(24, (height - ROW * ForerunnerConfig.Value.values().length - 26) / 2);
+		return Math.max(24, (height - row() * ForerunnerConfig.Value.values().length - 26) / 2);
+	}
+
+	/** Alto de cada fila: se aprieta si no caben con los botones. */
+	private int row() {
+		return Math.clamp((height - 54) / ForerunnerConfig.Value.values().length, 12, 18);
+	}
+
+	private boolean canEdit(ForerunnerConfig.Value value) {
+		return editable || value.isPersonal();
 	}
 
 	private static Component name(ForerunnerConfig.Value value) {
@@ -129,27 +144,24 @@ public final class ConfigScreen extends Screen {
 		for (Map.Entry<ForerunnerConfig.Value, EditBox> entry : boxes.entrySet()) {
 			boolean good = number(entry.getKey()) != null;
 			entry.getValue().setTextColor(good ? 0xFFE0E0E0 : 0xFFFF5555);
-			valid &= good;
+			valid &= good || !canEdit(entry.getKey());
 		}
-		if (done != null) {
-			done.active = editable && valid;
-			reset.active = editable;
-		}
+		if (done != null)
+			done.active = valid;
 	}
 
 	private void accept() {
-		Map<ForerunnerConfig.Value, Integer> changes = new EnumMap<>(ForerunnerConfig.Value.class);
+		Map<ForerunnerConfig.Value, Integer> local = new EnumMap<>(ForerunnerConfig.Value.class), shared = new EnumMap<>(ForerunnerConfig.Value.class);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
 			Integer number = number(value);
-			if (number != null && !number.equals(original.get(value)))
-				changes.put(value, number);
+			if (canEdit(value) && number != null && !number.equals(original.get(value)))
+				(remote && !value.isPersonal() ? shared : local).put(value, number);
 		}
-		if (!changes.isEmpty()) {
-			if (remote) {
-				ClientPlayNetworking.send(new ConfigPayload(changes, true));
-			} else {
-				ForerunnerConfig.set(changes);
-			}
+		if (!shared.isEmpty())
+			ClientPlayNetworking.send(new ConfigPayload(shared, true));
+		if (!local.isEmpty()) {
+			ForerunnerConfig.set(local);
+			LightLook.update();
 		}
 		onClose();
 	}
@@ -162,11 +174,11 @@ public final class ConfigScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		super.extractRenderState(graphics);
-		int left = (width - WIDTH) / 2, top = top();
+		int left = (width - WIDTH) / 2, top = top(), row = row();
 		graphics.centeredText(font, title, width / 2, top - 18, 0xFFFFFFFF);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			graphics.text(font, name(value), left, top + 4, 0xFFE0E0E0);
-			top += ROW;
+			graphics.text(font, name(value), left, top + (row - 10) / 2, 0xFFE0E0E0);
+			top += row;
 		}
 		if (!editable)
 			graphics.centeredText(font, Component.translatable(KEY + "locked"), width / 2, top + 30, 0xFFFFAA55);

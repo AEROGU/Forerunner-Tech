@@ -47,6 +47,11 @@ public final class DomeFields extends SavedData {
 
 	private final Map<BlockPos, Dome> domes = new HashMap<>();
 	private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
+	/**
+	 * Lo que deja de ser campo espera un tick. Los clientes reciben cada chunk por separado: si se quitara a la vez
+	 * que cambia el emisor, algunos verian los huecos antes de saber que se ha apagado.
+	 */
+	private final LongArrayFIFOQueue leaving = new LongArrayFIFOQueue();
 	/** Hasta donde llega el campo de cada domo; los que forman uno solo comparten el mismo. Falta hasta que se carga su emisor. */
 	private final Map<BlockPos, DomeReach> reaches = new HashMap<>();
 	private final Deque<Rise> rises = new ArrayDeque<>();
@@ -157,7 +162,7 @@ public final class DomeFields extends SavedData {
 		}
 		if (now == null)
 			added.forEach(pending::enqueue);
-		removed.forEach(pending::enqueue);
+		removed.forEach(leaving::enqueue);
 	}
 
 	/** El campo, tal como es ahora, de ese domo y de los que toca. */
@@ -197,6 +202,8 @@ public final class DomeFields extends SavedData {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int i = 0; i < CHANGES_PER_TICK && !pending.isEmpty(); i++)
 			refresh(level, pos.set(pending.dequeueLong()));
+		while (!leaving.isEmpty())
+			pending.enqueue(leaving.dequeueLong());
 		for (Iterator<Rise> it = rises.iterator(); it.hasNext();) {
 			Rise rise = it.next();
 			rise.age++;

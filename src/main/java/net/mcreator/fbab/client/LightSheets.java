@@ -86,8 +86,6 @@ public final class LightSheets {
 	static final double FLASH_TICKS = 6;
 	/** Espera maxima a que el juego vuelva a dibujar los bloques (los que no se ven no se dibujan). */
 	private static final double HANDOVER_TICKS = 20;
-	/** Margen para que la malla nueva del chunk llegue a la pantalla antes de quitar la lamina. */
-	static final long HANDOVER_NANOS = 50_000_000L;
 
 	static final int FULL_BRIGHT = 0xF000F0;
 	static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
@@ -104,10 +102,10 @@ public final class LightSheets {
 	/** Bloques que no se deben dibujar. Lo consultan los hilos que construyen los chunks. */
 	private static final Set<Long> HIDDEN = ConcurrentHashMap.newKeySet();
 	/** Bloques que vuelven a dibujarse: momento en que se construyo su malla, o 0 si aun no. */
-	private static final Map<Long, Long> REDRAWN = new ConcurrentHashMap<>();
+	private static final Map<Long, MeshSwap> REDRAWN = new ConcurrentHashMap<>();
 
 	/** Bloques de luces a punto de caer, que se dibujan aqui para que parpadeen: momento en que los dejo su chunk, o 0 si aun no. */
-	private static final Map<Long, Long> LOOSE = new ConcurrentHashMap<>();
+	private static final Map<Long, MeshSwap> LOOSE = new ConcurrentHashMap<>();
 	/** Laminas de esas luces, por emisor. */
 	private static final Map<BlockPos, Sheet> UNSTEADY = new HashMap<>();
 
@@ -120,6 +118,7 @@ public final class LightSheets {
 	}
 
 	public static void register() {
+		LightLook.register();
 		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> LightShape.of(context.state()) != null ? new LightSheetModel(model) : model));
 		ClientTickEvents.END_LEVEL_TICK.register(LightSheets::tick);
 		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
@@ -172,9 +171,9 @@ public final class LightSheets {
 	/** Lo llaman los hilos que construyen los chunks. */
 	static boolean shouldDrawBlock(BlockPos pos) {
 		long key = pos.asLong();
-		if (HIDDEN.contains(key) || LOOSE.computeIfPresent(key, (k, time) -> time == 0 ? System.nanoTime() : time) != null)
+		if (HIDDEN.contains(key) || LOOSE.computeIfPresent(key, (k, swap) -> swap == MeshSwap.PENDING ? MeshSwap.at(pos) : swap) != null)
 			return false;
-		REDRAWN.computeIfPresent(key, (k, time) -> time == 0 ? System.nanoTime() : time);
+		REDRAWN.computeIfPresent(key, (k, swap) -> swap == MeshSwap.PENDING ? MeshSwap.at(pos) : swap);
 		return true;
 	}
 
@@ -229,7 +228,7 @@ public final class LightSheets {
 				sheet = new Sheet(new Run(beam.shape, beam.facing, beam.emitter.relative(beam.facing, 1 - first), first, last), true, last + 1, ticks);
 				UNSTEADY.put(emitter, sheet);
 				for (int along = first; along <= last; along++)
-					LOOSE.putIfAbsent(sheet.cell(along).asLong(), 0L);
+					LOOSE.putIfAbsent(sheet.cell(along).asLong(), MeshSwap.PENDING);
 				redraw(level, sheet);
 				if (old != null) {
 					// Ha cambiado de largo: lo que ya no es suyo vuelve a su chunk.
@@ -252,7 +251,7 @@ public final class LightSheets {
 		for (int along = sheet.first; along <= sheet.last; along++) {
 			long key = sheet.cell(along).asLong();
 			if (LOOSE.remove(key) != null)
-				REDRAWN.put(key, 0L);
+				REDRAWN.put(key, MeshSwap.PENDING);
 		}
 		if (last < sheet.first)
 			return;
@@ -336,7 +335,7 @@ public final class LightSheets {
 		sheet.finished = ticks;
 		for (int along = sheet.first; along <= sheet.last; along++) {
 			long key = sheet.cell(along).asLong();
-			REDRAWN.put(key, 0L);
+			REDRAWN.put(key, MeshSwap.PENDING);
 			HIDDEN.remove(key);
 		}
 		redraw(level, sheet);
@@ -382,7 +381,6 @@ public final class LightSheets {
 		applyChanges(level, now);
 		if (SHEETS.isEmpty() && UNSTEADY.isEmpty())
 			return;
-		long nanos = System.nanoTime();
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		PoseStack pose = context.poseStack();
 		List<Sheet> sheets = new ArrayList<>(SHEETS);
@@ -409,7 +407,7 @@ public final class LightSheets {
 			List<Side> sides = sheet.sides;
 			boolean clear = !isVeiled(level, camera, Vec3.atCenterOf(sheet.cell((sheet.first + sheet.last) / 2)), null);
 			if (sheet.forming) {
-				submitForming(context, pose, level, sheet, rotation, sides, start, front, now, nanos, clear);
+				submitForming(context, pose, level, sheet, rotation, sides, start, front, now, clear);
 			} else {
 				submitDissolving(context, pose, sheet, rotation, sides, start, front, now, camera, clear);
 			}
@@ -435,9 +433,9 @@ public final class LightSheets {
 		}
 	}
 
-	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, long nanos, boolean clear) {
+	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, boolean clear) {
 		LightShape shape = sheet.shape;
-		boolean[] drawn = sheet.cellsToDraw(nanos);
+		boolean[] drawn = sheet.cellsToDraw();
 		float opacity = sheet.unrest == null ? 1 : sheet.unrest.opacity(now);
 		int last = drawn.length - 1;
 		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level.getBlockState(sheet.cell(sheet.last + 1)), sheet.facing)));
@@ -577,7 +575,7 @@ public final class LightSheets {
 	}
 
 	static TextureAtlasSprite spriteOf(LightShape.Plane plane) {
-		return sprite(switch (plane.side()) {
+		return LightLook.sprite(switch (plane.side()) {
 			case UP -> "light_section_animated";
 			case DOWN -> "light_section_down_animated";
 			case WEST -> "light_section_left_animated";
@@ -613,7 +611,7 @@ public final class LightSheets {
 		for (int i = 0; i < 4; i++) {
 			int corner = flip ? 3 - i : i;
 			float z = corner == 0 || corner == 3 ? z0 : z1;
-			surfaceVertex(pose, buffer, side.plane, side.sprite, shade, cell, corner < 2 ? s0 : s1, z, fade == null ? alpha : alpha * fade.alpha(z));
+			surfaceVertex(pose, buffer, side.plane, side.sprite, shade, cell, corner < 2 ? s0 : s1, z, LightLook.alpha() * (fade == null ? alpha : alpha * fade.alpha(z)));
 		}
 	}
 
@@ -655,11 +653,11 @@ public final class LightSheets {
 
 	/** Cara delantera de la barrera blanda. */
 	private static void cap(PoseStack.Pose pose, VertexConsumer buffer, Quaternionf rotation, float z, float alpha) {
-		TextureAtlasSprite sprite = sprite("lightsectionbasecolor");
+		TextureAtlasSprite sprite = LightLook.sprite("lightsectionbasecolor");
 		int shade = Math.round(255 * shade(rotation, Direction.NORTH));
 		for (int i = 0; i < 4; i++) {
 			float x = i < 2 ? 1 : 0, y = i == 0 || i == 3 ? 1 : 0;
-			buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, Math.round(255 * alpha)).setUv(sprite.getU(1 - x), sprite.getV(1 - y)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, -1);
+			buffer.addVertex(pose, x, y, z).setColor(shade, shade, shade, Math.round(255 * alpha * LightLook.alpha())).setUv(sprite.getU(1 - x), sprite.getV(1 - y)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL_BRIGHT).setNormal(pose, 0, 0, -1);
 		}
 	}
 
@@ -783,16 +781,16 @@ public final class LightSheets {
 		}
 
 		/** Las celdas cuyos bloques ya se ven dejan de dibujarse como lamina. */
-		boolean[] cellsToDraw(long nanos) {
+		boolean[] cellsToDraw() {
 			boolean[] draw = new boolean[last - first + 1];
 			for (int i = 0; i < draw.length; i++) {
 				if (unrest != null) {
-					Long loose = LOOSE.get(cell(first + i).asLong());
-					draw[i] = loose != null && loose != 0 && nanos - loose >= HANDOVER_NANOS;
+					MeshSwap loose = LOOSE.get(cell(first + i).asLong());
+					draw[i] = loose != null && loose.isDone();
 					continue;
 				}
-				Long redrawn = finished < 0 ? null : REDRAWN.get(cell(first + i).asLong());
-				draw[i] = redrawn == null || redrawn == 0 || nanos - redrawn < HANDOVER_NANOS;
+				MeshSwap redrawn = finished < 0 ? null : REDRAWN.get(cell(first + i).asLong());
+				draw[i] = redrawn == null || !redrawn.isDone();
 			}
 			return draw;
 		}

@@ -176,7 +176,7 @@ final class DomeFade {
 	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, double now, float opacity) {
 		if (shapes.isEmpty())
 			return;
-		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
 			for (Point[] shape : shapes)
 				quads(shape, point -> surface(p, buffer, sprite, point, opacity));
@@ -224,7 +224,7 @@ final class DomeFade {
 
 	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Point point, float opacity) {
 		DomeMesh.Vertex p = point.vertex;
-		int alpha = Math.round(255 * opacity * Math.clamp(MIN_ALPHA + (1 - MIN_ALPHA) * point.energy / (LENGTH - 1), 0, 1));
+		int alpha = Math.round(255 * LightLook.alpha() * opacity * Math.clamp(MIN_ALPHA + (1 - MIN_ALPHA) * point.energy / (LENGTH - 1), 0, 1));
 		buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(DomeRenderer.SHADE, DomeRenderer.SHADE, DomeRenderer.SHADE, alpha).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
