@@ -32,7 +32,7 @@ A dome is strong, but it is not a safe room. If you play PVP, keep this in mind.
 **Any light can be brought down.** Bridges, barriers, soft light and domes take 300 damage and then overload: they break apart, and their emitters throw sparks for 10 seconds before switching back on.
 
 - Damage from every attacker adds up, so a group brings a light down much faster than one player.
-- Up close, it takes 8 TNT or 4 end crystals. With Halo Weapons installed, 4 charged plasma pistol shots.
+- Up close, it takes 8 TNT or 4 end crystals. With Halo Weapons, a separate mod coming soon, 4 charged plasma pistol shots.
 - After 6 seconds without a hit, the light heals completely. Keep up the pressure.
 - When it is about to fall, it flickers and its emitter sounds an alarm. Both sides will know.
 
@@ -46,4 +46,4 @@ A dome is strong, but it is not a safe room. If you play PVP, keep this in mind.
 
 **Everything can be changed.** Server owners can set how much damage each light, emitter and lift takes, how much explosions hurt, and how long lights take to heal and recharge. Set a light's strength to 0 and it can't be destroyed. Use `/forerunner_config`, or [Mod Menu](https://modrinth.com/mod/modmenu) if you have it.
 
-*Halo Weapons and Mod Menu are both optional.*
+*Halo Weapons is a separate mod by the same author, coming soon. The plasma weapons in the pictures and videos belong to it and are not included here. This mod works on its own; Mod Menu is optional too.*

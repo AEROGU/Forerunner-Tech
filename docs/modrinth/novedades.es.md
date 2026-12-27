@@ -32,7 +32,7 @@ Un domo es fuerte, pero no es un refugio perfecto. Si juegas PVP, ten esto en cu
 **Cualquier luz se puede derribar.** Los puentes, las barreras, la luz blanda y los domos aguantan 300 de daño y luego se sobrecargan: se deshacen, y sus emisores sueltan chispas durante 10 segundos antes de volver a encenderse.
 
 - El daño de todos los atacantes se suma, así que un grupo derriba una luz mucho más rápido que un solo jugador.
-- De cerca hacen falta 8 TNT o 4 cristales del End. Con Halo Weapons instalado, 4 disparos cargados de la pistola de plasma.
+- De cerca hacen falta 8 TNT o 4 cristales del End. Con Halo Weapons, otro mod que estará disponible próximamente, 4 disparos cargados de la pistola de plasma.
 - Tras 6 segundos sin golpes, la luz se cura del todo. No dejes de atacar.
 - Cuando está a punto de caer, parpadea y su emisor hace sonar una alarma. Los dos bandos lo sabrán.
 
@@ -46,4 +46,4 @@ Un domo es fuerte, pero no es un refugio perfecto. Si juegas PVP, ten esto en cu
 
 **Todo se puede ajustar.** Quien administra el servidor decide cuánto daño aguanta cada luz, emisor y elevador, cuánto dañan las explosiones y cuánto tardan las luces en curarse y recargarse. Con una resistencia de 0, una luz es indestructible. Usa `/forerunner_config`, o [Mod Menu](https://modrinth.com/mod/modmenu) si lo tienes.
 
-*Halo Weapons y Mod Menu son opcionales.*
+*Halo Weapons es otro mod del mismo autor y estará disponible próximamente. Las armas de plasma de las imágenes y los videos son de ese mod y no vienen incluidas aquí. Este mod funciona por sí solo; Mod Menu también es opcional.*
