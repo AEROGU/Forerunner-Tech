@@ -5,6 +5,9 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -26,9 +29,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Base del elevador gravitatorio. Funciona siempre, como los de Halo; una senal de redstone lo apaga. */
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
+import net.mcreator.fbab.shield.LightShields;
+
+/** Base del elevador gravitatorio. Se enciende con redstone, como los emisores, y los golpes a la base lo apagan un rato. */
 public class LiftBlock extends Block implements EntityBlock {
-	/** Con senal: el elevador esta apagado. */
+	/** Con senal y sin sobrecargar: el elevador esta encendido. */
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final VoxelShape SHAPE = box(0, 0, 0, 16, 4, 16);
 
@@ -37,7 +43,7 @@ public class LiftBlock extends Block implements EntityBlock {
 	};
 
 	public LiftBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 0 : 12).isRedstoneConductor((state, level, pos) -> false));
+		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : 0).isRedstoneConductor((state, level, pos) -> false));
 		registerDefaultState(stateDefinition.any().setValue(POWERED, false));
 	}
 
@@ -64,11 +70,32 @@ public class LiftBlock extends Block implements EntityBlock {
 	}
 
 	@Override
+	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+		super.onPlace(state, level, pos, oldState, moving);
+		// Puesto con un comando o una estructura, nadie le ha dicho si ya tiene senal.
+		if (!oldState.is(this))
+			level.scheduleTick(pos, this, 2);
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		checkSignal(state, level, pos);
+	}
+
+	@Override
 	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation, boolean moving) {
 		super.neighborChanged(state, level, pos, neighbor, orientation, moving);
-		boolean powered = level.hasNeighborSignal(pos);
-		if (!level.isClientSide() && powered != state.getValue(POWERED))
-			level.setBlock(pos, state.setValue(POWERED, powered), UPDATE_CLIENTS);
+		if (level instanceof ServerLevel server)
+			checkSignal(state, server, pos);
+	}
+
+	/** Lo enciende o lo apaga segun su senal. Sobrecargado, sigue apagado aunque la tenga. */
+	public static void checkSignal(BlockState state, ServerLevel level, BlockPos pos) {
+		boolean powered = level.hasNeighborSignal(pos) && !LightShields.get(level).isOverloaded(pos);
+		if (powered == state.getValue(POWERED))
+			return;
+		level.setBlock(pos, state.setValue(POWERED, powered), UPDATE_CLIENTS);
+		level.playSound(null, pos, powered ? ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_ACTIVATION : ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_DEACTIVATION, SoundSource.BLOCKS, 1, 1.1f);
 	}
 
 	@Override

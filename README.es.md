@@ -50,10 +50,12 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 - Clic derecho en la base para elegir la altura (de 2 a 64 bloques) y a cuántos bloques te deja (de 1 a 5).
 - La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
 - Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
-- Funciona siempre; una señal de redstone lo apaga.
+- Se enciende con una señal de redstone y se apaga cuando la señal se corta, como los emisores.
+- Un bloque sólido en el camino corta el haz: sales justo debajo, aunque hayas elegido más altura.
 - También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
 - También sube los objetos que tires dentro y los deja donde dejaría a un jugador, hacia el lado al que los tiraste. Si ahí hay una pared, salen por un lado libre.
-- Las flechas, los disparos de plasma y cualquier otro proyectil que cruce el haz se desvían un poco hacia arriba, sin perder daño.
+- Las flechas, los disparos de plasma y cualquier otro proyectil que cruce el haz se desvían un poco hacia arriba, sin perder daño, salvo los que van directos a la base.
+- **La base es su punto débil.** Un solo disparo cargado de la pistola de plasma, o 60 de daño, la deja a punto de fallar: el haz parpadea y suena la alarma. El siguiente golpe que haga daño la apaga 10 segundos, y quien esté subiendo se cae. Se cura tras 6 segundos sin golpes.
 - Un bloque sólido en medio corta el haz.
 
 ## Sobrecargar la luz
@@ -90,6 +92,7 @@ barrier_health=300
 soft_barrier_health=300
 dome_health=300
 emitter_health=60
+lift_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -100,6 +103,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 
 - `bridge_health`, `barrier_health`, `soft_barrier_health` y `dome_health`: daño que aguanta cada luz antes de sobrecargarse. Con 0 no se puede sobrecargar.
 - `emitter_health`: daño que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a punto de caer. Con 0 es como golpear su luz.
+- `lift_health`: daño que aguanta la base de un elevador gravitatorio antes de quedar a punto de fallar. Con 0 nunca falla.
 - `explosion_damage`: cuánto dañan las explosiones a las luces, en porcentaje. Con 0 no las dañan.
 - `heal_seconds`: segundos sin golpes hasta que una luz se cura.
 - `recharge_seconds`: segundos que un emisor sobrecargado sigue apagado.

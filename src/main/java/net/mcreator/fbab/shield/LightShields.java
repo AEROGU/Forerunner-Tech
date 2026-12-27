@@ -48,6 +48,7 @@ import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeEmitterBlock;
 import net.mcreator.fbab.dome.DomeFields;
 import net.mcreator.fbab.emitter.EmitterGroup;
+import net.mcreator.fbab.lift.LiftBlock;
 
 /**
  * Dano de las luces de una dimension.
@@ -133,6 +134,9 @@ public final class LightShields extends SavedData {
 
 	/** Lo que se multiplica el dano que recibe un emisor de lleno: mucho menos que su luz le basta para quedar a punto de caer. */
 	static float weakness(LightKind kind) {
+		// Del elevador solo se puede golpear la base, que ya tiene su propia resistencia.
+		if (kind == LightKind.LIFT)
+			return 1;
 		int emitter = ForerunnerConfig.get(ForerunnerConfig.Value.EMITTER_HEALTH);
 		return emitter == 0 ? 1 : Math.max(1, kind.health() / (float) emitter);
 	}
@@ -209,7 +213,7 @@ public final class LightShields extends SavedData {
 
 	/** Los emisores que comparten el dano con ese, incluido el mismo. */
 	static List<BlockPos> groupOf(ServerLevel level, LightKind kind, BlockPos emitter) {
-		return kind == LightKind.DOME ? List.of(emitter) : EmitterGroup.group(level, emitter, kind.emitter(true), kind.emitter(false));
+		return kind == LightKind.DOME || kind == LightKind.LIFT ? List.of(emitter) : EmitterGroup.group(level, emitter, kind.emitter(true), kind.emitter(false));
 	}
 
 	/** El dano del grupo de ese emisor. Si han cambiado los emisores que se tocan, junta el que llevaba cada parte. */
@@ -307,6 +311,8 @@ public final class LightShields extends SavedData {
 			LightKind kind = LightKind.ofEmitter(state);
 			if (kind == LightKind.DOME) {
 				DomeEmitterBlock.checkSignal(state, level, pos);
+			} else if (kind == LightKind.LIFT) {
+				LiftBlock.checkSignal(state, level, pos);
 			} else if (kind != null) {
 				EmitterGroup.refresh(level, pos, kind.emitter(true), kind.emitter(false));
 				done.addAll(EmitterGroup.group(level, pos, kind.emitter(true), kind.emitter(false)));

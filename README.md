@@ -50,10 +50,12 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 - Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
 - The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
 - Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
-- It is always on; a redstone signal turns it off.
+- A redstone signal turns it on, and it turns off when the signal stops, just like the emitters.
+- A solid block in the way cuts the beam: you get off right below it, even if you chose a greater height.
 - It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
 - Dropped items ride it too, and land where a player would, on the side they were thrown towards. If a wall is in the way, they come out on a free side.
-- Arrows, plasma bolts and any other projectile that crosses the beam bend slightly upwards, without losing damage.
+- Arrows, plasma bolts and any other projectile that crosses the beam bend slightly upwards, without losing damage, except those heading straight for the pad.
+- **The pad is its weak spot.** A single charged plasma pistol shot, or 60 damage, leaves it about to fail: the beam flickers and the alarm sounds. The next hit that does any damage turns it off for 10 seconds, and whoever is riding falls. It heals after 6 seconds without hits.
 - A solid block in the way cuts the beam.
 
 ## Overloading the light
@@ -90,6 +92,7 @@ barrier_health=300
 soft_barrier_health=300
 dome_health=300
 emitter_health=60
+lift_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -100,6 +103,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 
 - `bridge_health`, `barrier_health`, `soft_barrier_health` and `dome_health`: damage each light takes before it overloads. With 0 it can't be overloaded.
 - `emitter_health`: damage a lit emitter takes when hit directly before its light is about to fall. With 0, hitting it is like hitting its light.
+- `lift_health`: damage the pad of a gravity lift takes before it is about to fail. With 0 it never fails.
 - `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
 - `heal_seconds`: seconds without a hit before a light heals.
 - `recharge_seconds`: seconds an overloaded emitter stays off.

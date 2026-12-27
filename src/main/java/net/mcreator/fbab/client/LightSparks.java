@@ -35,6 +35,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import net.mcreator.fbab.dome.DomeContent;
+import net.mcreator.fbab.lift.LiftBlockEntity;
+import net.mcreator.fbab.lift.LiftContent;
 import net.mcreator.fbab.shield.LightKind;
 import net.mcreator.fbab.shield.LightStressPayload;
 import net.mcreator.fbab.shield.ShieldContent;
@@ -198,7 +200,7 @@ public final class LightSparks {
 			return;
 		AABB box = state.getShape(level, pos).bounds();
 		Vector3f way = direction();
-		if (state.is(DomeContent.EMITTER))
+		if (state.is(DomeContent.EMITTER) || state.is(LiftContent.LIFT))
 			way.y = Math.abs(way.y);
 		double edge = Math.min(box.getXsize() / 2 / Math.max(1e-3, Math.abs(way.x)), Math.min(box.getYsize() / 2 / Math.max(1e-3, Math.abs(way.y)), box.getZsize() / 2 / Math.max(1e-3, Math.abs(way.z))));
 		Vec3 from = box.getCenter().add(pos.getX() + way.x * edge, pos.getY() + way.y * edge, pos.getZ() + way.z * edge);
@@ -216,6 +218,15 @@ public final class LightSparks {
 			Vec3 from = DomeRenderer.pointOn(level, emitter, RANDOM, RANDOM.nextBoolean() ? lastHit : null);
 			if (from != null && !isFar(from))
 				add(from, direction().mul(0.8f + 1.4f * RANDOM.nextFloat()), 1.1f, null, Vec3.atCenterOf(emitter));
+			return;
+		}
+		if (level.getBlockEntity(emitter) instanceof LiftBlockEntity lift) {
+			// Trepan por la superficie del haz.
+			float angle = RANDOM.nextFloat() * Mth.TWO_PI, length = 0.8f + 1.4f * RANDOM.nextFloat(), turn = RANDOM.nextFloat() - 0.5f, radius = (float) LiftBlockEntity.BEAM_RADIUS;
+			double height = 0.4 + RANDOM.nextFloat() * Math.max(0, lift.beamLength() - length - 1);
+			Vec3 from = new Vec3(emitter.getX() + 0.5 + Mth.cos(angle) * radius, emitter.getY() + height, emitter.getZ() + 0.5 + Mth.sin(angle) * radius);
+			if (!isFar(from))
+				add(from, new Vector3f((Mth.cos(angle + turn) - Mth.cos(angle)) * radius, length, (Mth.sin(angle + turn) - Mth.sin(angle)) * radius), 1, null, null);
 			return;
 		}
 		LightPulses.Beam beam = LightPulses.beam(emitter);

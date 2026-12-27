@@ -14,10 +14,12 @@ import net.mcreator.fbab.config.ForerunnerConfig;
 import net.mcreator.fbab.dome.DomeContent;
 import net.mcreator.fbab.dome.DomeEmitterBlock;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
+import net.mcreator.fbab.lift.LiftBlock;
+import net.mcreator.fbab.lift.LiftContent;
 
-/** Las luces que se pueden atacar. */
+/** Las luces que se pueden atacar. En el elevador gravitatorio, solo su base. */
 public enum LightKind {
-	BRIDGE(ForerunnerConfig.Value.BRIDGE_HEALTH), BARRIER(ForerunnerConfig.Value.BARRIER_HEALTH), SOFT_BARRIER(ForerunnerConfig.Value.SOFT_BARRIER_HEALTH), DOME(ForerunnerConfig.Value.DOME_HEALTH);
+	BRIDGE(ForerunnerConfig.Value.BRIDGE_HEALTH), BARRIER(ForerunnerConfig.Value.BARRIER_HEALTH), SOFT_BARRIER(ForerunnerConfig.Value.SOFT_BARRIER_HEALTH), DOME(ForerunnerConfig.Value.DOME_HEALTH), LIFT(ForerunnerConfig.Value.LIFT_HEALTH);
 
 	private final ForerunnerConfig.Value health;
 
@@ -36,16 +38,18 @@ public enum LightKind {
 			case BARRIER -> ForerunnerBridgesAndBarriersModBlocks.LIGHT_BARRIER;
 			case SOFT_BARRIER -> ForerunnerBridgesAndBarriersModBlocks.FLUID_BARRIER;
 			case DOME -> DomeContent.FIELD;
+			case LIFT -> LiftContent.LIFT;
 		};
 	}
 
-	/** El emisor encendido y el apagado. En el domo son el mismo bloque. */
+	/** El emisor encendido y el apagado. En el domo y en el elevador son el mismo bloque. */
 	Block emitter(boolean on) {
 		return switch (this) {
 			case BRIDGE -> on ? ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE_EMITTER_ON : ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE_EMITTER;
 			case BARRIER -> on ? ForerunnerBridgesAndBarriersModBlocks.LIGHT_BARRIER_EMITTER_ON : ForerunnerBridgesAndBarriersModBlocks.LIGHT_BARRIER_EMITTER;
 			case SOFT_BARRIER -> on ? ForerunnerBridgesAndBarriersModBlocks.LIGHT_FLUID_BARRIER_EMITTER_ON : ForerunnerBridgesAndBarriersModBlocks.LIGHT_FLUID_BARRIER_EMITTER;
 			case DOME -> DomeContent.EMITTER;
+			case LIFT -> LiftContent.LIFT;
 		};
 	}
 
@@ -60,7 +64,7 @@ public enum LightKind {
 	@Nullable
 	public static LightKind struck(BlockState state) {
 		for (LightKind kind : values()) {
-			if (state.is(kind.light()) || (kind == BRIDGE || kind == BARRIER) && state.is(kind.emitter(true)))
+			if (kind != LIFT && state.is(kind.light()) || (kind == BRIDGE || kind == BARRIER) && state.is(kind.emitter(true)))
 				return kind;
 		}
 		return null;
@@ -70,7 +74,15 @@ public enum LightKind {
 	@Nullable
 	static LightKind ofLitEmitter(BlockState state) {
 		LightKind kind = ofEmitter(state);
-		return kind != null && (kind == DOME ? state.getValue(DomeEmitterBlock.POWERED) : state.is(kind.emitter(true))) ? kind : null;
+		return kind != null && kind.isLit(state) ? kind : null;
+	}
+
+	private boolean isLit(BlockState state) {
+		return switch (this) {
+			case DOME -> state.getValue(DomeEmitterBlock.POWERED);
+			case LIFT -> state.getValue(LiftBlock.POWERED);
+			default -> state.is(emitter(true));
+		};
 	}
 
 	/** Si un golpe en ese bloque dana alguna luz: en ella misma o en su emisor. */

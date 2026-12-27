@@ -64,6 +64,11 @@ public final class ForerunnerConfig {
 				other hit then overloads it. 0: hitting the emitter is like hitting its light.
 				Dano que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a
 				punto de caer. Cualquier otro golpe la sobrecarga. 0: es como golpear su luz."""), //
+		LIFT_HEALTH(60, 0, 100000, """
+				damage the pad of a gravity lift takes before it is about to fail. Any other hit then
+				turns it off for a while. 0: it never fails.
+				Dano que aguanta la base de un elevador gravitatorio antes de quedar a punto de fallar.
+				Cualquier otro golpe la apaga un rato. 0: nunca falla."""), //
 		EXPLOSION_DAMAGE(100, 0, 10000, """
 				how much explosions hurt the lights, in percent. Up close a creeper deals 22,
 				TNT 40 and an end crystal 90. 0: explosions do not hurt them.

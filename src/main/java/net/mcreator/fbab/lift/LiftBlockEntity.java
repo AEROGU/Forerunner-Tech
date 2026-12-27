@@ -40,7 +40,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * y el servidor sobre las criaturas. Asi no hay tirones ni correcciones por el retraso de la red.
  *
  * Los objetos sueltos suben igual y salen hacia donde los tiraron. Los proyectiles que cruzan el
- * haz solo se desvian un poco hacia arriba. De unos y otros se encarga el servidor.
+ * haz solo se desvian un poco hacia arriba, menos los que van directos a la base, que es su punto
+ * debil. De unos y otros se encarga el servidor.
  */
 public class LiftBlockEntity extends BlockEntity {
 	public static final int MIN_HEIGHT = 2, MAX_HEIGHT = 64, DEFAULT_HEIGHT = 10;
@@ -64,6 +65,8 @@ public class LiftBlockEntity extends BlockEntity {
 	private static final double DEFLECTION = 0.25;
 	/** Lo que puede avanzar en un tick el proyectil mas rapido que se tiene en cuenta. */
 	private static final double FASTEST = 6;
+	/** Ticks que se adelanta el vuelo de un proyectil para saber si va a la base. */
+	private static final int AIM_TICKS = 60;
 	/** Ticks entre los sonidos de objetos, para que tirar muchos no haga ruido. */
 	private static final int ITEM_SOUND_TICKS = 6;
 
@@ -111,7 +114,7 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	public boolean isActive() {
-		return !getBlockState().getValue(LiftBlock.POWERED);
+		return getBlockState().getValue(LiftBlock.POWERED);
 	}
 
 	/** Hasta donde se ve el haz: algo por encima de la salida, o hasta el techo. */
@@ -217,12 +220,27 @@ public class LiftBlockEntity extends BlockEntity {
 		for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, new AABB(x, bottom, z, x, top, z).inflate(FASTEST), other -> other.isAlive() && !other.noPhysics)) {
 			Vec3 step = projectile.getDeltaMovement();
 			double speed = step.length(), inside = crossing(projectile.position(), step, x, z, bottom, top) * speed;
-			if (inside < 1e-3)
+			if (inside < 1e-3 || isAimedAtBase(projectile, step))
 				continue;
 			Vec3 bent = step.add(0, speed * DEFLECTION * Math.min(1, inside / (2 * BEAM_RADIUS)), 0);
 			projectile.setDeltaMovement(bent.length() > speed ? bent.normalize().scale(speed) : bent);
 			projectile.needsSync = true;
 		}
+	}
+
+	/** Si, sin desviarlo, acabaria dando en la base. */
+	private boolean isAimedAtBase(Projectile projectile, Vec3 step) {
+		AABB base = getBlockState().getShape(level, worldPosition).bounds().move(worldPosition);
+		Vec3 at = projectile.position();
+		double gravity = projectile.getGravity();
+		for (int i = 0; i < AIM_TICKS && (at.y >= base.minY || step.y > 0); i++) {
+			Vec3 next = at.add(step);
+			if (base.contains(at) || base.clip(at, next).isPresent())
+				return true;
+			at = next;
+			step = step.add(0, -gravity, 0);
+		}
+		return false;
 	}
 
 	/** Que parte de ese paso, de 0 a 1, cae dentro del haz. */

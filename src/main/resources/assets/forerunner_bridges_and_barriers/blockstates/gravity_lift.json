@@ -1,10 +1,10 @@
 {
   "variants": {
     "powered=false": {
-      "model": "forerunner_bridges_and_barriers:block/gravity_lift"
+      "model": "forerunner_bridges_and_barriers:block/gravity_lift_off"
     },
     "powered=true": {
-      "model": "forerunner_bridges_and_barriers:block/gravity_lift_off"
+      "model": "forerunner_bridges_and_barriers:block/gravity_lift"
     }
   }
 }

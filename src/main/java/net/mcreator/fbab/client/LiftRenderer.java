@@ -143,8 +143,10 @@ public final class LiftRenderer {
 			double x = pos.getX() + 0.5 - camera.x, y = pos.getY() + BASE - camera.y, z = pos.getZ() + 0.5 - camera.z, far = Math.hypot(x, z);
 			if (power <= 0 || full <= 0.2f || far > MAX_DISTANCE)
 				continue;
+			// A punto de fallar, parpadea.
+			LightSparks.Unrest unrest = LightSparks.unsteady().get(pos);
 			// Al encenderse sube desde la base; al apagarse solo se desvanece.
-			float eased = 1 - Mth.square(1 - power), tip = entry.getKey().isActive() ? full * eased : full, strength = Math.min(1, power * 1.6f);
+			float eased = 1 - Mth.square(1 - power), tip = entry.getKey().isActive() ? full * eased : full, strength = Math.min(1, power * 1.6f) * (unrest == null ? 1 : unrest.opacity(now));
 			PoseStack pose = new PoseStack();
 			pose.translate(x, y, z);
 			Vector3f eye = new Vector3f((float) -x, (float) -y, (float) -z);

@@ -31,7 +31,7 @@ import net.mcreator.fbab.shield.ConfigPayload;
 @Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.config.";
-	private static final int WIDTH = 300, ROW = 20, BOX = 60;
+	private static final int WIDTH = 300, ROW = 18, BOX = 60;
 
 	@Nullable
 	private final Screen parent;
@@ -82,7 +82,7 @@ public final class ConfigScreen extends Screen {
 		boxes.clear();
 		int left = (width - WIDTH) / 2, top = top();
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			EditBox box = new EditBox(font, left + WIDTH - BOX, top, BOX, 18, name(value));
+			EditBox box = new EditBox(font, left + WIDTH - BOX, top, BOX, 16, name(value));
 			box.setMaxLength(6);
 			box.setValue(texts.get(value));
 			box.setEditable(editable);
@@ -165,7 +165,7 @@ public final class ConfigScreen extends Screen {
 		int left = (width - WIDTH) / 2, top = top();
 		graphics.centeredText(font, title, width / 2, top - 18, 0xFFFFFFFF);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			graphics.text(font, name(value), left, top + 5, 0xFFE0E0E0);
+			graphics.text(font, name(value), left, top + 4, 0xFFE0E0E0);
 			top += ROW;
 		}
 		if (!editable)
