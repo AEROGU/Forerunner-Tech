@@ -35,6 +35,9 @@ public final class ForerunnerConfig {
 	/** Valor por defecto, el historico del mod. */
 	public static final int DEFAULT_MAX_LIGHT_LENGTH = 40;
 
+	/** Lo mas rapido que puede subir un elevador gravitatorio, en bloques por segundo. */
+	public static final int MAX_LIFT_SPEED = 40;
+
 	private static final String FILE_NAME = "forerunner_bridges_and_barriers.properties";
 	private static final String KEY_DAMAGE = "projectile_damage";
 	private static final String DEFAULT_DAMAGE = "halo_weapons:plasma_pistol_charged_bolt=x2";
@@ -69,6 +72,13 @@ public final class ForerunnerConfig {
 				turns it off for a while. 0: it never fails.
 				Dano que aguanta la base de un elevador gravitatorio antes de quedar a punto de fallar.
 				Cualquier otro golpe la apaga un rato. 0: nunca falla."""), //
+		LIFT_SPEED(0, 0, MAX_LIFT_SPEED, """
+				how fast every gravity lift carries players up, in blocks per second. Once set,
+				players cannot change it, so everyone plays by the same rules. 0: each lift has its
+				own speed, chosen in its screen (7 if nobody changes it).
+				A cuantos bloques por segundo suben todos los elevadores gravitatorios. Si se fija,
+				los jugadores no la pueden cambiar, para que sea igual para todos. 0: cada elevador
+				tiene la suya, que se elige en su interfaz (7 si nadie la cambia)."""), //
 		EXPLOSION_DAMAGE(100, 0, 10000, """
 				how much explosions hurt the lights, in percent. Up close a creeper deals 22,
 				TNT 40 and an end crystal 90. 0: explosions do not hurt them.
@@ -125,6 +135,11 @@ public final class ForerunnerConfig {
 	 */
 	public static int maxLightLength() {
 		return get(Value.MAX_LIGHT_LENGTH);
+	}
+
+	/** Velocidad impuesta a todos los elevadores, en bloques por segundo, o 0 si cada uno tiene la suya. */
+	public static int liftSpeed() {
+		return get(Value.LIFT_SPEED);
 	}
 
 	public static int get(Value value) {

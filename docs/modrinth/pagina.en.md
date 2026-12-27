@@ -45,7 +45,7 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 
 A purple, Covenant-style pad with a beam that carries you up. Just brush against the beam: it pulls you to the center, lifts you and, at the top, throws you the way you are looking.
 
-- Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
+- Right-click the pad to choose the height (2 to 64 blocks), how many blocks ahead it drops you off (1 to 5) and how fast it carries you up (1 to 40 blocks per second, 7 by default). A server can set one speed for everyone.
 - The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
 - If a block is in the way you are looking, you come out on the free side closest to it, preferably one with a floor.
 - Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
@@ -123,6 +123,7 @@ soft_barrier_health=300
 dome_health=300
 emitter_health=60
 lift_health=60
+lift_speed=0
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -135,6 +136,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `bridge_health`, `barrier_health`, `soft_barrier_health` and `dome_health`: damage each light takes before it overloads. With 0 it can't be overloaded.
 - `emitter_health`: damage a lit emitter takes when hit directly before its light is about to fall. With 0, hitting it is like hitting its light.
 - `lift_health`: damage the pad of a gravity lift takes before it is about to fail. With 0 it never fails.
+- `lift_speed`: blocks per second at which every gravity lift carries players up, from 1 to 40. Once set, players can't change it in the lift's screen, so everyone in a PVP match rises at the same speed. With 0, each lift uses the speed chosen in its screen.
 - `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
 - `heal_seconds`: seconds without a hit before a light heals.
 - `recharge_seconds`: seconds an overloaded emitter stays off.

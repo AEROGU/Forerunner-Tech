@@ -47,7 +47,7 @@ Cemento gris Forerunner, pensado para construir los pilares que sostienen tus em
 
 Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el haz: te lleva al centro, te eleva y, al llegar arriba, te lanza hacia donde estés mirando.
 
-- Clic derecho en la base para elegir la altura (de 2 a 64 bloques) y a cuántos bloques te deja (de 1 a 5).
+- Clic derecho en la base para elegir la altura (de 2 a 64 bloques), a cuántos bloques te deja (de 1 a 5) y a qué velocidad te sube (de 1 a 40 bloques por segundo; 7 por defecto). Un servidor puede fijar la misma velocidad para todos.
 - La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
 - Si un bloque tapa hacia donde miras, sales por el lado libre más cercano a tu mirada, mejor si tiene suelo.
 - Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
@@ -102,6 +102,7 @@ soft_barrier_health=300
 dome_health=300
 emitter_health=60
 lift_health=60
+lift_speed=0
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -114,6 +115,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `bridge_health`, `barrier_health`, `soft_barrier_health` y `dome_health`: daño que aguanta cada luz antes de sobrecargarse. Con 0 no se puede sobrecargar.
 - `emitter_health`: daño que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a punto de caer. Con 0 es como golpear su luz.
 - `lift_health`: daño que aguanta la base de un elevador gravitatorio antes de quedar a punto de fallar. Con 0 nunca falla.
+- `lift_speed`: bloques por segundo a los que suben todos los elevadores gravitatorios, de 1 a 40. Si se fija, los jugadores no la pueden cambiar en la interfaz del elevador, así que en un PVP todos suben a la misma velocidad. Con 0, cada elevador usa la elegida en su interfaz.
 - `explosion_damage`: cuánto dañan las explosiones a las luces, en porcentaje. Con 0 no las dañan.
 - `heal_seconds`: segundos sin golpes hasta que una luz se cura.
 - `recharge_seconds`: segundos que un emisor sobrecargado sigue apagado.

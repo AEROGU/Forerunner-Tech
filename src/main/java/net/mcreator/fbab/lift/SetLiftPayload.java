@@ -10,11 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 
-/** El jugador ha elegido otra altura o distancia en la interfaz de un elevador. */
-public record SetLiftPayload(BlockPos pos, int height, int forward) implements CustomPacketPayload {
-	public static final Type<SetLiftPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "set_gravity_lift"));
+/** El jugador ha elegido otra altura, distancia o velocidad en la interfaz de un elevador. La 3.0.0 usaba "set_gravity_lift", sin velocidad. */
+public record SetLiftPayload(BlockPos pos, int height, int forward, int speed) implements CustomPacketPayload {
+	public static final Type<SetLiftPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "configure_gravity_lift"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, SetLiftPayload> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, SetLiftPayload::pos, ByteBufCodecs.VAR_INT, SetLiftPayload::height, ByteBufCodecs.VAR_INT, SetLiftPayload::forward,
-			SetLiftPayload::new);
+			ByteBufCodecs.VAR_INT, SetLiftPayload::speed, SetLiftPayload::new);
 
 	@Override
 	public Type<SetLiftPayload> type() {
@@ -24,6 +24,6 @@ public record SetLiftPayload(BlockPos pos, int height, int forward) implements C
 	/** El cliente puede enviar cualquier cosa: solo vale si el jugador llega al elevador y puede construir. */
 	void handle(ServerPlayer player) {
 		if (player.mayBuild() && player.level().isLoaded(pos) && player.isWithinBlockInteractionRange(pos, 4) && player.level().getBlockEntity(pos) instanceof LiftBlockEntity lift)
-			lift.configure(height, forward);
+			lift.configure(height, forward, speed);
 	}
 }

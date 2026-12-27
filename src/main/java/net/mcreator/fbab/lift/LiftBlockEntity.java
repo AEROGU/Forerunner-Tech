@@ -37,6 +37,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import net.mcreator.fbab.config.ForerunnerConfig;
+
 /**
  * Elevador gravitatorio: atrae hacia su centro a quien toca el haz, lo sube y, al llegar arriba, lo
  * lanza hacia donde mira para dejarlo unos bloques mas alla, o hacia el lado libre mas cercano si ahi
@@ -57,25 +59,31 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class LiftBlockEntity extends BlockEntity {
 	public static final int MIN_HEIGHT = 2, MAX_HEIGHT = 64, DEFAULT_HEIGHT = 10;
 	public static final int MIN_FORWARD = 1, MAX_FORWARD = 5, DEFAULT_FORWARD = 2;
+	/** Velocidad a la que se sube, en bloques por segundo. */
+	public static final int MIN_SPEED = 1, MAX_SPEED = ForerunnerConfig.MAX_LIFT_SPEED, DEFAULT_SPEED = 7;
 
 	/** Radio del haz, y a que distancia del centro atrapa a alguien del ancho de un jugador. */
 	public static final double BEAM_RADIUS = 0.72;
 	private static final double GRAB_RADIUS = 0.75;
 	/** Velocidades, en bloques por tick. */
-	private static final double RISE = 0.55, PULL = 0.35, HOP = 0.36;
+	private static final double PULL = 0.35, HOP = 0.36;
+	/** Lo que se baja, como mucho, mientras se esta en el borde del haz y todavia no en el centro. */
+	private static final double SINK = 0.35;
+	/** Parte de la diferencia que se gana en cada tick hasta alcanzar la velocidad de subida. */
+	private static final double GAIN = 0.3;
 	/** Lo que tarda ese salto en volver a la altura de la que salio. */
 	private static final int HOP_TICKS = 9;
 	private static final int SCAN_INTERVAL = 10;
 	/** Al salir antes de llegar arriba: salto minimo si el techo esta cerca, y cuanto se sube o se baja para caber por el piso. */
-	private static final double FLAT_HOP = 0.1, FIT_STEP = 0.2, FIT_RANGE = 1.8;
+	private static final double FLAT_HOP = 0.1, FIT_STEP = 0.25, FIT_RANGE = 1.8;
 	/** Lo que debe tener libre delante para salir del haz. */
 	private static final double WAY_OUT = 1.1;
 	/** Si no se cabe por donde se mira: cada cuantos grados se prueba, y hasta cuanto mas abajo debe haber suelo para preferir ese lado. */
 	private static final int TURN_STEP = 15;
 	private static final double LANDING_DROP = 3;
-	/** Cada cuantos ticks se buscan otros lados mientras se sube queriendo salir, y cada cuanta altura. */
+	/** Cada cuantos ticks, como mucho, se buscan otros lados mientras se sube queriendo salir, y cada cuanta altura. */
 	private static final int TURN_TICKS = 3;
-	private static final double TURN_FIT_STEP = 0.6;
+	private static final double TURN_FIT_STEP = 0.5;
 	/** Salto de un objeto, que cae mas despacio, para volver a la misma altura en el mismo tiempo. */
 	private static final double ITEM_HOP = 0.2;
 	/** Lo que sube un proyectil que cruza el haz por el centro, por cada bloque que avanza: unos 14 grados. */
@@ -85,7 +93,7 @@ public class LiftBlockEntity extends BlockEntity {
 	/** Ticks que se adelanta el vuelo de un proyectil para saber si va a la base. */
 	private static final int AIM_TICKS = 60;
 	/** En los haces largos de techo acelera a partir de estos bloques, tanto por bloque, hasta este extra. */
-	private static final double SPEED_UP_AFTER = 8, SPEED_UP = 0.03, MOST_EXTRA = 0.95;
+	private static final double SPEED_UP_AFTER = 8, SPEED_UP = 0.029, MOST_EXTRA = 0.9;
 	/** Lo que separa la cabeza de la base del techo al salir. */
 	private static final double HANGING_GAP = 0.1;
 	/** Freno de emergencia: desde que altura, a que velocidad se llega al suelo y cuanto mas por cada bloque que falta. */
@@ -96,7 +104,9 @@ public class LiftBlockEntity extends BlockEntity {
 	/** Ticks entre los sonidos de objetos, para que tirar muchos no haga ruido. */
 	private static final int ITEM_SOUND_TICKS = 6;
 
-	private int height = DEFAULT_HEIGHT, forward = DEFAULT_FORWARD;
+	private int height = DEFAULT_HEIGHT, forward = DEFAULT_FORWARD, speed = DEFAULT_SPEED;
+	/** La velocidad que impone el servidor a todos los elevadores, o 0 si cada uno tiene la suya. El cliente solo sabe la que le manda. */
+	private int fixedSpeed;
 	/** Bloques libres sobre la base, como mucho hasta donde llega el haz. */
 	private double clearance;
 	private long nextScan;
@@ -106,6 +116,8 @@ public class LiftBlockEntity extends BlockEntity {
 	/** Tick en el que freno la ultima caida. */
 	private long cushioned = Long.MIN_VALUE / 2;
 	private final Set<Entity> riders = new HashSet<>();
+	/** A que velocidad sube ahora cada uno, en bloques por tick. */
+	private final Map<Entity, Double> rising = new HashMap<>();
 	private final Map<Entity, Flight> flights = new HashMap<>();
 	/** Hacia donde tiraron cada objeto que esta subiendo. */
 	private final Map<Entity, Vec3> thrown = new HashMap<>();
@@ -142,6 +154,16 @@ public class LiftBlockEntity extends BlockEntity {
 
 	public int forward() {
 		return forward;
+	}
+
+	/** Bloques por segundo a los que sube: los que impone el servidor o, si no, los elegidos en su interfaz. */
+	public int speed() {
+		return fixedSpeed > 0 ? fixedSpeed : speed;
+	}
+
+	/** Si la velocidad la impone el servidor y no se puede elegir. */
+	public boolean isSpeedFixed() {
+		return fixedSpeed > 0;
 	}
 
 	public boolean isActive() {
@@ -183,12 +205,15 @@ public class LiftBlockEntity extends BlockEntity {
 		return riders.contains(entity);
 	}
 
-	void configure(int newHeight, int newForward) {
+	void configure(int newHeight, int newForward, int newSpeed) {
 		int h = Math.clamp(newHeight, MIN_HEIGHT, MAX_HEIGHT), f = Math.clamp(newForward, MIN_FORWARD, MAX_FORWARD);
-		if (h == height && f == forward)
+		// Con la velocidad impuesta da igual lo que pida el cliente: se conserva la que tenia.
+		int s = ForerunnerConfig.liftSpeed() > 0 ? speed : Math.clamp(newSpeed, MIN_SPEED, MAX_SPEED);
+		if (h == height && f == forward && s == speed)
 			return;
 		height = h;
 		forward = f;
+		speed = s;
 		nextScan = 0;
 		setChanged();
 		if (level != null)
@@ -249,12 +274,17 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	void tick(Level level) {
+		if (!level.isClientSide() && fixedSpeed != ForerunnerConfig.liftSpeed()) {
+			fixedSpeed = ForerunnerConfig.liftSpeed();
+			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+		}
 		scan(level);
 		fly(level);
 		if (isReserve())
 			brake(level);
 		if (!isActive()) {
 			riders.clear();
+			rising.clear();
 			thrown.clear();
 			canLeave.clear();
 			leaving.clear();
@@ -296,6 +326,7 @@ public class LiftBlockEntity extends BlockEntity {
 		}
 		riders.clear();
 		riders.addAll(inside);
+		rising.keySet().retainAll(inside);
 		canLeave.retainAll(inside);
 		leaving.retainAll(inside);
 		thrown.keySet().retainAll(inside);
@@ -393,12 +424,19 @@ public class LiftBlockEntity extends BlockEntity {
 		// Primero al centro y luego arriba: cuanto mas lejos del centro, mas despacio sube.
 		double centered = Math.clamp(1.2 - distance / 0.7, 0.12, 1);
 		double pull = distance < 1e-3 ? 0 : Math.min(PULL, distance * PULL) / distance;
-		double up = Math.min(left + 0.01, Mth.lerp(0.3, entity.getDeltaMovement().y, riseSpeed(entity, left) * centered));
+		double part = 1.5 * centered - 0.5, wanted = part < 0 ? part * SINK : part * riseSpeed(entity, left);
+		// Se recuerda la velocidad en vez de leersela: la gravedad ya se la ha cambiado.
+		double reached = Mth.lerp(GAIN, rising.getOrDefault(entity, entity.getDeltaMovement().y), wanted), up = Math.min(left + 0.01, reached);
+		rising.put(entity, reached);
 		move(entity, (x - entity.getX()) * pull, up, (z - entity.getZ()) * pull);
 	}
 
+	/** En bloques por tick. Los de techo aceleran en los haces largos, pero nunca por encima de lo que impone el servidor ni del maximo. */
 	private double riseSpeed(Entity entity, double left) {
-		return isHanging() ? RISE + Math.clamp((Math.min(entity.getY() - beamBottom(), left) - SPEED_UP_AFTER) * SPEED_UP, 0, MOST_EXTRA) : RISE;
+		double rise = speed() / 20.0;
+		if (!isHanging() || isSpeedFixed())
+			return rise;
+		return Math.min(MAX_SPEED / 20.0, rise + Math.clamp((Math.min(entity.getY() - beamBottom(), left) - SPEED_UP_AFTER) * SPEED_UP, 0, MOST_EXTRA));
 	}
 
 	/** Derribado pero con senal: frena a quien cae encima o a un bloque, para que no se haga dano. */
@@ -476,13 +514,11 @@ public class LiftBlockEntity extends BlockEntity {
 	private boolean leave(Level level, Entity entity) {
 		Vec3 step = step(entity);
 		// Primero hacia donde mira, donde haya suelo, moviendolo un poco si hace falta.
-		for (double fit = 0; fit <= FIT_RANGE; fit += FIT_STEP) {
-			for (double up : fit == 0 ? new double[]{0} : new double[]{fit, -fit}) {
-				for (double hop : new double[]{HOP, FLAT_HOP}) {
-					if (isWayOut(level, entity, up, hop, step) && isLanding(level, entity, up, step)) {
-						launch(level, entity, hop, up, step);
-						return true;
-					}
+		for (double up : fits(entity, FIT_STEP)) {
+			for (double hop : new double[]{HOP, FLAT_HOP}) {
+				if (isWayOut(level, entity, up, hop, step) && isLanding(level, entity, up, step)) {
+					launch(level, entity, hop, up, step);
+					return true;
 				}
 			}
 		}
@@ -494,22 +530,31 @@ public class LiftBlockEntity extends BlockEntity {
 			}
 		}
 		// Algo lo tapa. Por otro lado, solo si hay suelo: si no, mejor esperar al siguiente piso que sacarlo por debajo de este.
-		if (level.getGameTime() % TURN_TICKS != 0)
+		// Cuanto mas rapido sube, mas a menudo se mira, para no pasar de largo un piso.
+		int wait = Math.clamp((long) (FIT_RANGE / Math.max(0.1, rising.getOrDefault(entity, 0.0))), 1, TURN_TICKS);
+		if (level.getGameTime() % wait != 0)
 			return false;
 		List<Vec3> ways = turned(step);
-		for (double fit = 0; fit <= FIT_RANGE; fit += TURN_FIT_STEP) {
-			for (double up : fit == 0 ? new double[]{0} : new double[]{fit, -fit}) {
-				if (!level.noCollision(entity, entity.getBoundingBox().deflate(1e-3).move(0, up, 0)))
-					continue;
-				for (Vec3 way : ways) {
-					if (isWayOut(level, entity, up, FLAT_HOP, way) && isLanding(level, entity, up, way)) {
-						launch(level, entity, FLAT_HOP, up, way);
-						return true;
-					}
+		for (double up : fits(entity, TURN_FIT_STEP)) {
+			if (!level.noCollision(entity, entity.getBoundingBox().deflate(1e-3).move(0, up, 0)))
+				continue;
+			for (Vec3 way : ways) {
+				if (isWayOut(level, entity, up, FLAT_HOP, way) && isLanding(level, entity, up, way)) {
+					launch(level, entity, FLAT_HOP, up, way);
+					return true;
 				}
 			}
 		}
 		return false;
+	}
+
+	/** Lo que se prueba a subirlo o bajarlo para salir, de menos a mas: tal cual, o con los pies justo a la altura de un piso o de una losa. */
+	private static List<Double> fits(Entity entity, double step) {
+		List<Double> fits = new ArrayList<>(List.of(0.0));
+		for (double feet = Math.ceil((entity.getY() - FIT_RANGE) / step) * step; feet <= entity.getY() + FIT_RANGE; feet += step)
+			fits.add(feet - entity.getY());
+		fits.sort(Comparator.comparingDouble(Math::abs));
+		return fits;
 	}
 
 	/** Hacia donde sale al llegar arriba: hacia donde mira o, si algo lo tapa, el lado libre mas cercano, mejor si tiene suelo. */
@@ -656,6 +701,8 @@ public class LiftBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		height = Math.clamp(input.getIntOr("height", DEFAULT_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);
 		forward = Math.clamp(input.getIntOr("forward", DEFAULT_FORWARD), MIN_FORWARD, MAX_FORWARD);
+		speed = Math.clamp(input.getIntOr("speed", DEFAULT_SPEED), MIN_SPEED, MAX_SPEED);
+		fixedSpeed = input.getIntOr("fixed_speed", 0);
 		nextScan = 0;
 	}
 
@@ -664,11 +711,15 @@ public class LiftBlockEntity extends BlockEntity {
 		super.saveAdditional(output);
 		output.putInt("height", height);
 		output.putInt("forward", forward);
+		output.putInt("speed", speed);
 	}
 
 	@Override
 	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
-		return saveCustomOnly(registries);
+		CompoundTag tag = saveCustomOnly(registries);
+		// No se guarda en el mundo: es de la configuracion del servidor.
+		tag.putInt("fixed_speed", ForerunnerConfig.liftSpeed());
+		return tag;
 	}
 
 	@Override
