@@ -2,6 +2,13 @@
 
 [English](README.md) | **Español**
 
+> [!IMPORTANT]
+> **La versión más reciente es la 3.0.0, para Fabric y Minecraft 26.4.** Añade domos de luz dura, elevadores gravitatorios, bloques conductores Forerunner y luces que se pueden derribar.
+>
+> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Descargar en GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.0.0-fabric-26.4) · [Ver el video](https://youtu.be/qCDqswS6bDY) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
+>
+> El resto de esta página describe la versión para NeoForge y Minecraft 26.1.2, que no incluye esas novedades.
+
 > Tecnología de luz dura inspirada en Halo para Minecraft: puentes de luz controlados con redstone, barreras que detienen el agua pero no a ti, y haces de luz que transportan señales de redstone, incluso bajo el agua.
 
 [![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail.jpg)](https://youtu.be/Lltk6a5zWJw)
