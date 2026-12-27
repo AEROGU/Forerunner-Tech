@@ -46,7 +46,7 @@ import net.mcreator.fbab.shield.ShieldContent;
 @Environment(EnvType.CLIENT)
 public final class LightSparks {
 	/** Dano, de 0 a 1, a partir del que salen rayos. */
-	private static final float WARNING = 0.65f;
+	private static final float WARNING = LightStressPayload.WARNING;
 	/** Rayos por tick: al empezar a avisar y justo antes de caer, en el emisor y en la luz. */
 	private static final float EMITTER_FIRST = 0.04f, EMITTER_LAST = 0.16f, LIGHT_FIRST = 0.07f, LIGHT_LAST = 0.3f;
 	/** Rayos por tick de cada emisor sobrecargado, y en total. */

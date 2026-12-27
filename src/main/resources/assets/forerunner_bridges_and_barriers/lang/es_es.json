@@ -79,6 +79,8 @@
   "gui.forerunner_bridges_and_barriers.config.soft_barrier_health.about": "Daño que aguanta una barrera de luz blanda antes de sobrecargarse. Con 0 es indestructible.",
   "gui.forerunner_bridges_and_barriers.config.dome_health": "Resistencia de los domos",
   "gui.forerunner_bridges_and_barriers.config.dome_health.about": "Daño que aguanta un domo antes de sobrecargarse. Con 0 es indestructible.",
+  "gui.forerunner_bridges_and_barriers.config.emitter_health": "Resistencia de los emisores",
+  "gui.forerunner_bridges_and_barriers.config.emitter_health.about": "Daño que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a punto de caer. Después, cualquier otro golpe la sobrecarga. Con 0 es como golpear su luz.",
   "gui.forerunner_bridges_and_barriers.config.explosion_damage": "Daño de las explosiones (%)",
   "gui.forerunner_bridges_and_barriers.config.explosion_damage.about": "Cuánto dañan las explosiones a las luces. Con 100, de cerca un creeper hace 22, la TNT 40 y un cristal del End 90. Con 0 no las dañan.",
   "gui.forerunner_bridges_and_barriers.config.heal_seconds": "Segundos para curarse",

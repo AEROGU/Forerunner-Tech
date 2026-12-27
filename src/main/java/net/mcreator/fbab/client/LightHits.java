@@ -25,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -189,7 +190,7 @@ public final class LightHits {
 		LevelRenderEvents.COLLECT_SUBMITS.register(LightHits::render);
 		// Un clic es un golpe. Se avisa aparte porque el juego no lo hace en modo aventura ni en creativo.
 		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-			if (clicks > 0 && !player.isSpectator() && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && LightKind.struck(player.level().getBlockState(hit.getBlockPos())) != null && ClientPlayNetworking.canSend(StrikeLightPayload.TYPE))
+			if (clicks > 0 && !player.isSpectator() && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && LightKind.isTarget(player.level().getBlockState(hit.getBlockPos())) && ClientPlayNetworking.canSend(StrikeLightPayload.TYPE))
 				ClientPlayNetworking.send(new StrikeLightPayload(hit));
 			return false;
 		});
@@ -201,6 +202,10 @@ public final class LightHits {
 			return;
 		LightSparks.onHit(hit.point());
 		BlockState state = level.getBlockState(hit.pos());
+		if (LightKind.struckEmitter(level, state, hit.pos(), hit.point()) != null) {
+			for (int i = 0; i < 6 + 10 * hit.strength(); i++)
+				level.addParticle(ParticleTypes.ELECTRIC_SPARK, hit.point().x, hit.point().y, hit.point().z, level.getRandom().nextGaussian() * 0.6, level.getRandom().nextGaussian() * 0.6, level.getRandom().nextGaussian() * 0.6);
+		}
 		if (state.is(DomeContent.FIELD)) {
 			push(new Ripple(level, hit, null, Direction.NORTH));
 			return;

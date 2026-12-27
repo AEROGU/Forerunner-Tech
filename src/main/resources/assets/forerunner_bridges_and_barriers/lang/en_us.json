@@ -79,6 +79,8 @@
   "gui.forerunner_bridges_and_barriers.config.soft_barrier_health.about": "Damage a soft light barrier takes before it overloads. With 0 it is indestructible.",
   "gui.forerunner_bridges_and_barriers.config.dome_health": "Dome strength",
   "gui.forerunner_bridges_and_barriers.config.dome_health.about": "Damage a dome takes before it overloads. With 0 it is indestructible.",
+  "gui.forerunner_bridges_and_barriers.config.emitter_health": "Emitter strength",
+  "gui.forerunner_bridges_and_barriers.config.emitter_health.about": "Damage a lit emitter takes when hit directly before its light is about to fall. Any other hit then overloads it. With 0, hitting the emitter is like hitting its light.",
   "gui.forerunner_bridges_and_barriers.config.explosion_damage": "Explosion damage (%)",
   "gui.forerunner_bridges_and_barriers.config.explosion_damage.about": "How much explosions hurt the lights. With 100, up close a creeper deals 22, TNT 40 and an end crystal 90. With 0 they do not hurt them.",
   "gui.forerunner_bridges_and_barriers.config.heal_seconds": "Seconds to heal",

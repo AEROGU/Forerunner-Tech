@@ -108,7 +108,7 @@ public final class LightShields extends SavedData {
 
 	/** Lo llama ProjectileMixin cuando un proyectil da en un bloque. */
 	public static void onProjectileHit(Projectile projectile, BlockHitResult hit) {
-		if (projectile.level() instanceof ServerLevel level && LightKind.struck(level.getBlockState(hit.getBlockPos())) != null) {
+		if (projectile.level() instanceof ServerLevel level && LightKind.isTarget(level.getBlockState(hit.getBlockPos()))) {
 			String id = BuiltInRegistries.ENTITY_TYPE.getKey(projectile.getType()).toString();
 			get(level).hit(level, hit, ForerunnerConfig.projectileDamage(id, damageOf(projectile)));
 		}
@@ -131,23 +131,43 @@ public final class LightShields extends SavedData {
 		};
 	}
 
-	/** Un golpe en una luz. Aunque no haga dano, se ve. */
+	/** Lo que se multiplica el dano que recibe un emisor de lleno: mucho menos que su luz le basta para quedar a punto de caer. */
+	static float weakness(LightKind kind) {
+		int emitter = ForerunnerConfig.get(ForerunnerConfig.Value.EMITTER_HEALTH);
+		return emitter == 0 ? 1 : Math.max(1, kind.health() / (float) emitter);
+	}
+
+	/**
+	 * Un golpe en una luz o en su emisor. Aunque no haga dano, se ve.
+	 *
+	 * Uno solo en el emisor, por fuerte que sea, deja la luz a punto de caer pero no la derriba. En
+	 * ese estado cae con cualquier otro golpe que haga dano, en el emisor o en la luz.
+	 */
 	void hit(ServerLevel level, BlockHitResult hit, float damage) {
 		BlockPos pos = hit.getBlockPos();
+		hit(level, hit, damage, LightKind.struckEmitter(level, level.getBlockState(pos), pos, hit.getLocation()) != null);
+	}
+
+	/** @param direct si le da de lleno al emisor, y no a su luz */
+	void hit(ServerLevel level, BlockHitResult hit, float damage, boolean direct) {
+		BlockPos pos = hit.getBlockPos();
 		BlockState state = level.getBlockState(pos);
-		LightKind kind = LightKind.struck(state);
+		LightKind kind = direct ? LightKind.ofLitEmitter(state) : LightKind.struck(state);
 		if (kind == null)
 			return;
 		send(level, hit.getLocation(), HIT_RANGE, new LightHitPayload(pos, hit.getDirection(), hit.getLocation(), Math.clamp(damage / STRONG_HIT, 0, 1)));
 		int health = kind.health();
-		BlockPos emitter = damage > 0 && health > 0 ? emitterOf(level, kind, state, pos, hit.getLocation()) : null;
+		BlockPos emitter = damage > 0 && health > 0 ? direct ? pos : emitterOf(level, kind, state, pos, hit.getLocation()) : null;
 		if (emitter == null || isOverloaded(emitter))
 			return;
 		Shield shield = shield(level, kind, emitter);
 		long now = level.getGameTime();
 		if (now - shield.lastHit >= ForerunnerConfig.get(ForerunnerConfig.Value.HEAL_SECONDS) * 20L)
 			shield.damage = 0;
-		shield.damage += damage;
+		boolean holds = direct && shield.damage < health * LightStressPayload.WARNING;
+		shield.damage += direct ? damage * weakness(kind) : damage;
+		if (holds)
+			shield.damage = Math.min(shield.damage, Math.nextDown((float) health));
 		shield.lastHit = now;
 		if (shield.damage >= health) {
 			shield.until = now + ForerunnerConfig.get(ForerunnerConfig.Value.RECHARGE_SECONDS) * 20L;

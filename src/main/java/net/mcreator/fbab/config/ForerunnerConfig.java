@@ -59,6 +59,11 @@ public final class ForerunnerConfig {
 		DOME_HEALTH(300, 0, 100000, """
 				the same for domes.
 				Lo mismo para los domos."""), //
+		EMITTER_HEALTH(60, 0, 100000, """
+				damage a lit emitter takes when hit directly before its light is about to fall. Any
+				other hit then overloads it. 0: hitting the emitter is like hitting its light.
+				Dano que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a
+				punto de caer. Cualquier otro golpe la sobrecarga. 0: es como golpear su luz."""), //
 		EXPLOSION_DAMAGE(100, 0, 10000, """
 				how much explosions hurt the lights, in percent. Up close a creeper deals 22,
 				TNT 40 and an end crystal 90. 0: explosions do not hurt them.

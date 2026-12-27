@@ -22,6 +22,8 @@ public record LightStressPayload(List<BlockPos> emitters, float stress) implemen
 	public static final StreamCodec<RegistryFriendlyByteBuf, LightStressPayload> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), LightStressPayload::emitters, ByteBufCodecs.FLOAT, LightStressPayload::stress,
 			LightStressPayload::new);
 	public static final float OVERLOADED = 2;
+	/** A partir de que parte del limite esta a punto de caer. */
+	public static final float WARNING = 0.65f;
 
 	@Override
 	public Type<LightStressPayload> type() {

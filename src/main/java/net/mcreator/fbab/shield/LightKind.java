@@ -2,11 +2,17 @@ package net.mcreator.fbab.shield;
 
 import org.jetbrains.annotations.Nullable;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import net.mcreator.fbab.config.ForerunnerConfig;
 import net.mcreator.fbab.dome.DomeContent;
+import net.mcreator.fbab.dome.DomeEmitterBlock;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 /** Las luces que se pueden atacar. */
@@ -58,6 +64,31 @@ public enum LightKind {
 				return kind;
 		}
 		return null;
+	}
+
+	/** El tipo de un emisor con la luz encendida, o null. */
+	@Nullable
+	static LightKind ofLitEmitter(BlockState state) {
+		LightKind kind = ofEmitter(state);
+		return kind != null && (kind == DOME ? state.getValue(DomeEmitterBlock.POWERED) : state.is(kind.emitter(true))) ? kind : null;
+	}
+
+	/** Si un golpe en ese bloque dana alguna luz: en ella misma o en su emisor. */
+	public static boolean isTarget(BlockState state) {
+		return struck(state) != null || ofLitEmitter(state) != null;
+	}
+
+	/** El tipo del emisor encendido al que se da de lleno en ese punto, y no a la luz que sale de el, o null. */
+	@Nullable
+	public static LightKind struckEmitter(BlockGetter level, BlockState state, BlockPos pos, Vec3 point) {
+		LightKind kind = ofLitEmitter(state);
+		return kind != null && body(level, kind, state, pos).inflate(0.01).contains(point) ? kind : null;
+	}
+
+	/** La caja de un emisor sin su luz. En los de puente y de barrera dura es la del emisor apagado. */
+	static AABB body(BlockGetter level, LightKind kind, BlockState state, BlockPos pos) {
+		BlockState bare = kind == BRIDGE || kind == BARRIER ? kind.emitter(false).defaultBlockState().setValue(DirectionalBlock.FACING, state.getValue(DirectionalBlock.FACING)) : state;
+		return bare.getShape(level, pos).bounds().move(pos);
 	}
 
 	/** El tipo de un emisor, encendido o apagado, o null. */

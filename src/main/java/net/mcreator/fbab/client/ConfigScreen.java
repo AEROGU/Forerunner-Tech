@@ -31,7 +31,7 @@ import net.mcreator.fbab.shield.ConfigPayload;
 @Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.config.";
-	private static final int WIDTH = 300, ROW = 22, BOX = 60;
+	private static final int WIDTH = 300, ROW = 20, BOX = 60;
 
 	@Nullable
 	private final Screen parent;
