@@ -78,7 +78,7 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
-| Forerunner conduit block | 8 | 8 smooth stone, redstone |
+| Forerunner conduit block | 16 | 8 cobblestone, cobbled deepslate or blackstone, redstone dust |
 
 All emitters, the receiver and the conduit block are in the *Forerunner Tech* creative tab.
 

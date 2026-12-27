@@ -12,7 +12,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "forerunner_bridges_and_barriers:light_fluid_barrier_emitter_on"
+          "name": "forerunner_bridges_and_barriers:light_fluid_barrier_emitter"
         }
       ]
     }

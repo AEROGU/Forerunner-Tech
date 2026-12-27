@@ -28,6 +28,7 @@ import net.mcreator.fbab.procedures.LightFluidBarrierEmitterOnBlockUpdateProcedu
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 import java.util.function.Consumer;
+import net.minecraft.world.level.LevelReader;
 
 public class LightFluidBarrierEmitterOnBlock extends Block {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
@@ -48,7 +49,13 @@ public class LightFluidBarrierEmitterOnBlock extends Block {
 		BlockState state = super.getStateForPlacement(context);
 		if (state == null)
 			return null;
-		return state.setValue(FACING, context.getNearestLookingDirection().getOpposite());
+		// Se coloca apagado: encendido y sin senal, se apagaria al momento con su sonido.
+		return ForerunnerBridgesAndBarriersModBlocks.LIGHT_FLUID_BARRIER_EMITTER.defaultBlockState().setValue(FACING, context.getNearestLookingDirection().getOpposite());
+	}
+
+	@Override
+	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
+		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.LIGHT_FLUID_BARRIER_EMITTER);
 	}
 
 	public BlockState rotate(BlockState state, Rotation rot) {

@@ -78,7 +78,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
-| Bloque conductor Forerunner | 8 | 8 de piedra lisa, polvo de redstone |
+| Bloque conductor Forerunner | 16 | 8 de adoquín, adoquín de pizarra profunda o piedra negra, polvo de redstone |
 
 Todos los emisores, el receptor y el bloque conductor están en la pestaña creativa *Forerunner Tech*.
 

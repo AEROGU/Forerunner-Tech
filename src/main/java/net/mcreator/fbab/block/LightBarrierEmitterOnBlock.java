@@ -120,7 +120,7 @@ public class LightBarrierEmitterOnBlock extends Block implements SimpleWaterlogg
 
 	@Override
 	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
-		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.LIGHT_BRIDGE_EMITTER);
+		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.LIGHT_BARRIER_EMITTER);
 	}
 
 	@Override

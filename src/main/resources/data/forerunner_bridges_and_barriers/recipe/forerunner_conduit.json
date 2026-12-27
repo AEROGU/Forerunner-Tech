@@ -7,11 +7,11 @@
     "sss"
   ],
   "key": {
-    "s": "minecraft:smooth_stone",
+    "s": "#minecraft:stone_crafting_materials",
     "r": "minecraft:redstone"
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_conduit",
-    "count": 8
+    "count": 16
   }
 }

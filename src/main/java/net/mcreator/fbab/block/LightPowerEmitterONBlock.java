@@ -19,6 +19,9 @@ import net.minecraft.core.BlockPos;
 
 import net.mcreator.fbab.procedures.LightPowerEmitterOnRedstoneEventProcedure;
 import net.mcreator.fbab.procedures.LightPowerEmitterOnBlockUpdateProcedure;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.item.ItemStack;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 public class LightPowerEmitterONBlock extends Block {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
@@ -39,7 +42,13 @@ public class LightPowerEmitterONBlock extends Block {
 		BlockState state = super.getStateForPlacement(context);
 		if (state == null)
 			return null;
-		return state.setValue(FACING, context.getClickedFace());
+		// Se coloca apagado: encendido y sin senal, se apagaria al momento con su sonido.
+		return ForerunnerBridgesAndBarriersModBlocks.LIGHT_POWER_EMITTER.defaultBlockState().setValue(FACING, context.getClickedFace());
+	}
+
+	@Override
+	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
+		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.LIGHT_POWER_EMITTER);
 	}
 
 	public BlockState rotate(BlockState state, Rotation rot) {

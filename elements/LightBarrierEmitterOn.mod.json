@@ -81,7 +81,7 @@
     },
     "colorOnMap": "DEFAULT",
     "noteBlockInstrument": "harp",
-    "creativePickItem": "CUSTOM:LightBridgeEmitter",
+    "creativePickItem": "CUSTOM:LightBarrierEmitter",
     "offsetType": "NONE",
     "aiPathNodeType": "WALKABLE",
     "ignitedByLava": false,
