@@ -1,0 +1,165 @@
+package net.mcreator.fbab.client;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.material.FluidState;
+
+import net.mcreator.fbab.dome.Dome;
+import net.mcreator.fbab.dome.DomeReach;
+import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
+
+/**
+ * Los trozos de cupula que cruzan otra cosa translucida: la superficie del agua, un puente, una barrera
+ * o un haz de energia. En la malla del chunk cada uno iria entero delante o detras de ella, y quedarian
+ * muescas. Aqui se dibujan despues. En el agua, ademas, se parten por la superficie: lo que queda al
+ * otro lado se dibuja antes que ella.
+ */
+@Environment(EnvType.CLIENT)
+final class DomeCrossings {
+	static final DomeCrossings NONE = new DomeCrossings(LongSet.of(), LongSet.of(), List.of());
+
+	/** Posiciones cuyos trozos se dibujan aqui y no en los bloques. */
+	final LongSet cells;
+	/** Posiciones del borde ocupadas por otra luz. */
+	private final LongSet lights;
+	private final List<Piece> pieces;
+
+	/**
+	 * @param surface altura del agua, desde el centro del domo
+	 * @param side    1 si esta por encima del agua, -1 si esta por debajo y 0 si no la cruza
+	 */
+	private record Piece(List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side) {
+	}
+
+	private DomeCrossings(LongSet cells, LongSet lights, List<Piece> pieces) {
+		this.cells = cells;
+		this.lights = lights;
+		this.pieces = pieces;
+	}
+
+	/** @param skipped posiciones donde el campo ya se dibuja debilitado */
+	static DomeCrossings of(ClientLevel level, DomeMesh mesh, DomeReach reach, LongSet skipped) {
+		LongSet cells = new LongOpenHashSet(), lights = new LongOpenHashSet();
+		List<Piece> pieces = new ArrayList<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (long cell : reach.energy().keySet()) {
+			if (reach.holds(cell) && IsEmittedBlockProcedure.execute(level.getBlockState(pos.set(cell))))
+				lights.add(cell);
+		}
+		for (long light : lights) {
+			for (int side = 0; side < 27; side++) {
+				long cell = BlockPos.offset(light, side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1);
+				List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
+				if (patches != null && reach.holds(cell) && !skipped.contains(cell) && patches.stream().anyMatch(patch -> touches(mesh.dome.center(), patch.shape(), light)))
+					cells.add(cell);
+			}
+		}
+		mesh.byCell.forEach((key, patches) -> {
+			long cell = key;
+			if (!reach.holds(cell) || skipped.contains(cell))
+				return;
+			float surface = surfaceAt(level, pos.set(cell)) - mesh.dome.center().getY() - 0.5f;
+			if (Float.isNaN(surface) || patches.stream().noneMatch(patch -> crosses(patch.shape(), surface))) {
+				if (cells.contains(cell))
+					patches.forEach(patch -> add(pieces, patch.shape(), patch.middle(), 0, 0));
+				return;
+			}
+			cells.add(cell);
+			for (DomeMesh.Patch patch : patches) {
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), patch.middle(), surface, 1);
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), patch.middle(), surface, -1);
+			}
+		});
+		return cells.isEmpty() && lights.isEmpty() ? NONE : new DomeCrossings(cells, lights, pieces);
+	}
+
+	private static void add(List<Piece> pieces, List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side) {
+		if (shape.size() >= 3)
+			pieces.add(new Piece(shape, middle, surface, side));
+	}
+
+	/** Si se ha encendido o apagado otra luz en alguna de esas posiciones del borde, contadas desde una y dando la vuelta. */
+	boolean isStale(ClientLevel level, Dome dome, DomeReach reach, long from, int count) {
+		long[] shell = Dome.shell(dome.radius());
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (int i = 0; i < Math.min(count, shell.length); i++) {
+			long cell = pos.set(shell[(int) ((from + i) % shell.length)]).move(dome.center()).asLong();
+			if (reach.holds(cell) && level.isLoaded(pos) && IsEmittedBlockProcedure.execute(level.getBlockState(pos)) != lights.contains(cell))
+				return true;
+		}
+		return false;
+	}
+
+	/** Si un trozo entra en el bloque de una luz. */
+	private static boolean touches(BlockPos center, List<DomeMesh.Vertex> shape, long light) {
+		float x0 = Float.MAX_VALUE, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1;
+		for (DomeMesh.Vertex p : shape) {
+			x0 = Math.min(x0, p.x());
+			y0 = Math.min(y0, p.y());
+			z0 = Math.min(z0, p.z());
+			x1 = Math.max(x1, p.x());
+			y1 = Math.max(y1, p.y());
+			z1 = Math.max(z1, p.z());
+		}
+		int x = BlockPos.getX(light) - center.getX(), y = BlockPos.getY(light) - center.getY(), z = BlockPos.getZ(light) - center.getZ();
+		return x0 < x + 0.4f && x1 > x - 0.4f && y0 < y + 0.4f && y1 > y - 0.4f && z0 < z + 0.4f && z1 > z - 0.4f;
+	}
+
+	/** Altura de la superficie del agua en esa posicion o justo debajo, o NaN si no hay. */
+	private static float surfaceAt(ClientLevel level, BlockPos.MutableBlockPos pos) {
+		FluidState fluid = level.getFluidState(pos);
+		if (fluid.isEmpty()) {
+			pos.move(0, -1, 0);
+			fluid = level.getFluidState(pos);
+			return fluid.isEmpty() ? Float.NaN : pos.getY() + fluid.getOwnHeight();
+		}
+		int y = pos.getY();
+		return level.getFluidState(pos.move(0, 1, 0)).isEmpty() ? y + fluid.getOwnHeight() : Float.NaN;
+	}
+
+	private static boolean crosses(List<DomeMesh.Vertex> shape, float surface) {
+		boolean above = false, below = false;
+		for (DomeMesh.Vertex p : shape) {
+			above |= p.y() > surface;
+			below |= p.y() < surface;
+		}
+		return above && below;
+	}
+
+	/** @param veiled si hay algo translucido delante de todo el domo */
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled) {
+		if (pieces.isEmpty())
+			return;
+		boolean outside = eye.length() > radius;
+		List<Piece> behind = new ArrayList<>(), clear = new ArrayList<>();
+		for (Piece piece : pieces) {
+			boolean covered = veiled || outside && DomeRenderer.seenFromInside(piece.middle, eye) || piece.side != 0 && eye.y > piece.surface != piece.side > 0;
+			(covered ? behind : clear).add(piece);
+		}
+		submit(context, pose, eye, behind, false);
+		submit(context, pose, eye, clear, true);
+	}
+
+	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Piece> pieces, boolean afterWater) {
+		if (pieces.isEmpty())
+			return;
+		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
+			for (Piece piece : pieces)
+				DomeRenderer.quads(piece.shape, DomeRenderer.seenFromInside(piece.middle, eye), (a, b, c, d) -> DomeRenderer.surface(p, buffer, sprite, 255, a, b, c, d));
+		});
+	}
+}

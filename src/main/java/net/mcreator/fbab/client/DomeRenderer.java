@@ -89,11 +89,11 @@ public final class DomeRenderer {
 		final DomeBeam beam;
 		final DomeArcs.End end;
 		volatile DomeMesh mesh;
-		DomeReach reach;
+		volatile DomeReach reach;
 		/** La parte debilitada, que no dibujan los bloques. */
 		volatile DomeFade fade = DomeFade.NONE;
 		DomeContact contact = DomeContact.NONE;
-		volatile DomeWaterline waterline = DomeWaterline.NONE;
+		volatile DomeCrossings crossings = DomeCrossings.NONE;
 		/** Cerrado: lo dibujan los bloques. */
 		volatile boolean shown;
 		volatile double finished = -1;
@@ -214,6 +214,12 @@ public final class DomeRenderer {
 			}
 			if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK))
 				updateReach(level, view, true);
+			if (view.shown && view.crossings.isStale(level, view.dome, view.reach, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)) {
+				LongSet before = view.crossings.cells;
+				view.crossings = DomeCrossings.of(level, view.mesh, view.reach, view.fade.cells);
+				if (!before.equals(view.crossings.cells))
+					redraw(level, view.dome);
+			}
 		}
 	}
 
@@ -250,7 +256,7 @@ public final class DomeRenderer {
 		}
 		double height = view.dome.radius() * Math.cos(view.angle(ticks));
 		List<DomeMesh.Patch> patches = new ArrayList<>();
-		for (DomeMesh.Patch patch : lit(level, view.mesh, view.mesh.patches, view.reach::holds)) {
+		for (DomeMesh.Patch patch : lit(level, view.mesh, view.reach, view.mesh.patches, view.reach::holds)) {
 			if (patch.middle().y >= height)
 				patches.add(patch);
 		}
@@ -295,25 +301,25 @@ public final class DomeRenderer {
 				if (middle.distanceSquared(other.getX() - center.getX(), other.getY() - center.getY(), other.getZ() - center.getZ()) < radius * radius)
 					inside.add(patch);
 			}
-			GHOSTS.add(new Ghost(old, lit(level, old, inside, before::holds), ticks, null, 0));
+			GHOSTS.add(new Ghost(old, lit(level, old, before, inside, before::holds), ticks, null, 0));
 		}
 	}
 
 	/** Calcula hasta donde llega el campo: sus bloques pueden no haber llegado o no estar ya. */
 	private static void updateReach(ClientLevel level, View view, boolean redraw) {
-		LongSet before = view.fade.cells, wet = view.waterline.cells;
+		LongSet before = view.fade.cells, crossed = view.crossings.cells;
 		view.reach = new DomeReach(level, others(view), view.dome);
 		view.fade = DomeFade.of(view.mesh, view.reach);
 		view.contact = DomeContact.of(view.mesh, view.reach, view.fade.cells);
-		view.waterline = DomeWaterline.of(level, view.mesh, view.reach, view.fade.cells);
+		view.crossings = DomeCrossings.of(level, view.mesh, view.reach, view.fade.cells);
 		view.lit.clear();
-		if (redraw && !(before.equals(view.fade.cells) && wet.equals(view.waterline.cells)))
+		if (redraw && !(before.equals(view.fade.cells) && crossed.equals(view.crossings.cells)))
 			redraw(level, view.dome);
 	}
 
 	/** Los trozos con campo que no estan debilitados. */
 	private static List<DomeMesh.Patch> visible(ClientLevel level, View view) {
-		List<DomeMesh.Patch> visible = lit(level, view.mesh, view.mesh.patches, view.reach::holds);
+		List<DomeMesh.Patch> visible = lit(level, view.mesh, view.reach, view.mesh.patches, view.reach::holds);
 		visible.removeIf(patch -> view.fade.cells.contains(patch.cell()));
 		return visible;
 	}
@@ -325,7 +331,15 @@ public final class DomeRenderer {
 
 	/** El trozo de una posicion solida, sin lo que asomaria por debajo de ella en un tunel. */
 	@Nullable
-	private static DomeMesh.Patch aboveGround(DomeMesh mesh, DomeMesh.Patch patch) {
+	private static DomeMesh.Patch aboveGround(DomeMesh mesh, DomeReach reach, DomeMesh.Patch patch) {
+		if (reach.holds(patch.cell()))
+			return patch;
+		// Si debajo sigue habiendo campo, tampoco se corta: el bloque no es el suelo, sino algo suelto.
+		DomeMesh.Vertex lowest = patch.shape().get(0);
+		for (DomeMesh.Vertex p : patch.shape())
+			lowest = p.y() < lowest.y() ? p : lowest;
+		if (reach.holds(BlockPos.asLong(mesh.dome.center().getX() + Math.round(lowest.x()), mesh.dome.center().getY() + Math.round(lowest.y()), mesh.dome.center().getZ() + Math.round(lowest.z()))))
+			return patch;
 		float bottom = BlockPos.getY(patch.cell()) - mesh.dome.center().getY() - 0.5f;
 		List<DomeMesh.Vertex> shape = DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -bottom));
 		return shape.size() < 3 ? null : new DomeMesh.Patch(patch.corners(), shape, patch.middle(), patch.column(), patch.row(), patch.cell());
@@ -408,12 +422,12 @@ public final class DomeRenderer {
 	}
 
 	/** Los trozos con campo, segun lo diga field. */
-	private static List<DomeMesh.Patch> lit(ClientLevel level, DomeMesh mesh, List<DomeMesh.Patch> patches, LongPredicate field) {
+	private static List<DomeMesh.Patch> lit(ClientLevel level, DomeMesh mesh, DomeReach reach, List<DomeMesh.Patch> patches, LongPredicate field) {
 		List<DomeMesh.Patch> lit = new ArrayList<>();
 		for (DomeMesh.Patch patch : patches) {
 			if (!isLit(level, patch.cell(), field))
 				continue;
-			DomeMesh.Patch above = takesField(level.getBlockState(BlockPos.of(patch.cell()))) ? patch : aboveGround(mesh, patch);
+			DomeMesh.Patch above = takesField(level.getBlockState(BlockPos.of(patch.cell()))) ? patch : aboveGround(mesh, reach, patch);
 			if (above != null)
 				lit.add(above);
 		}
@@ -438,7 +452,7 @@ public final class DomeRenderer {
 		Lit lit = view.lit.get(ring);
 		if (lit == null || ticks - lit.time >= LIT_TICKS) {
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-			lit = new Lit(ticks, lit(level, mesh, mesh.rings.get(ring), cell -> !view.fade.cells.contains(cell) && level.getBlockState(pos.set(cell)).is(DomeContent.FIELD)));
+			lit = new Lit(ticks, lit(level, mesh, view.reach, mesh.rings.get(ring), cell -> !view.fade.cells.contains(cell) && level.getBlockState(pos.set(cell)).is(DomeContent.FIELD)));
 			view.lit.put(ring, lit);
 		}
 		return lit.patches;
@@ -462,7 +476,7 @@ public final class DomeRenderer {
 				long cell = near.asLong();
 				if (mesh.byCell.containsKey(cell) && !takesField(level.getBlockState(near)) && pos.equals(substitute(level, near.immutable())))
 					drawCell(view, mesh, cell, (own, patch) -> {
-						DomeMesh.Patch above = aboveGround(own, patch);
+						DomeMesh.Patch above = aboveGround(own, view.reach, patch);
 						if (above != null)
 							action.accept(own, above);
 					});
@@ -472,7 +486,7 @@ public final class DomeRenderer {
 
 	private static void drawCell(View view, DomeMesh mesh, long cell, BiConsumer<DomeMesh, DomeMesh.Patch> action) {
 		List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
-		if (patches == null || view.fade.cells.contains(cell) || view.waterline.cells.contains(cell))
+		if (patches == null || view.fade.cells.contains(cell) || view.crossings.cells.contains(cell))
 			return;
 		for (DomeMesh.Patch patch : patches)
 			action.accept(mesh, patch);
@@ -622,7 +636,7 @@ public final class DomeRenderer {
 
 	/** Donde el campo se acaba o toca el terreno. */
 	private static void renderEdges(LevelSubmitContext context, View view, double now, Vec3 camera) {
-		if (view.fade == DomeFade.NONE && view.contact == DomeContact.NONE && view.waterline == DomeWaterline.NONE)
+		if (view.fade == DomeFade.NONE && view.contact == DomeContact.NONE && view.crossings == DomeCrossings.NONE)
 			return;
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
@@ -630,9 +644,9 @@ public final class DomeRenderer {
 		int radius = view.dome.radius();
 		float height = view.shown ? -radius - 1 : (float) (radius * Math.cos(view.angle(now)));
 		boolean veiled = isVeiled(view.dome, camera);
-		// Mientras se forma, la orilla se dibuja con el resto de la cupula.
+		// Mientras se forma, los cruces se dibujan con el resto de la cupula.
 		if (view.shown && view.visible.isEmpty())
-			view.waterline.submit(context, pose, eye, radius, veiled);
+			view.crossings.submit(context, pose, eye, radius, veiled);
 		view.fade.submit(context, pose, eye, radius, veiled, height, now);
 		view.contact.submit(context, pose, eye, radius, veiled, height, now);
 		pose.popPose();
