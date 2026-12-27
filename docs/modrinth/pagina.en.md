@@ -199,6 +199,15 @@ Sounds from [Pixabay](https://pixabay.com/), adapted for the mod: the alarm of a
 
 Source code: [GitHub](https://github.com/AEROGU/Forerunner-Tech)
 
-All Rights Reserved.
+## License
+
+© 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
+
+- **You may** play with the mod, use it on servers and include it, unmodified, in modpacks. You may also show it in videos, streams and posts.
+- **You may modify it:** change the source code, use parts of it in your projects and distribute your own modified version for free, under a different name.
+- **Give credit:** modpacks, modified versions, videos and posts must mention the mod, its author (AEROGU) and a link to its page on [Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) or [GitHub](https://github.com/AEROGU/Forerunner-Tech).
+- **You may not** upload the original mod to other download sites, or sell it, without permission. Modrinth and GitHub are its only official download pages.
+
+The full terms are in the [LICENSE](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/LICENSE).
 
 *Halo is a trademark of Microsoft. This mod is not affiliated with or endorsed by Microsoft or Halo Studios. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.*
