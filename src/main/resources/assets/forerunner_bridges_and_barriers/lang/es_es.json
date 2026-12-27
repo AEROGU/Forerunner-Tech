@@ -56,6 +56,7 @@
   "gui.forerunner_bridges_and_barriers.gravity_lift.height": "Altura: %s bloques",
   "gui.forerunner_bridges_and_barriers.gravity_lift.forward": "Te deja: %s bloques adelante",
   "gui.forerunner_bridges_and_barriers.gravity_lift.hint": "Te lanza hacia donde estés mirando",
+  "gui.forerunner_bridges_and_barriers.gravity_lift.leave": "Salta para salir en cualquier piso",
   "subtitles.gravity_lift_hum": "Zumba un elevador gravitatorio",
   "subtitles.gravity_lift_ride": "Un elevador gravitatorio atrae",
   "subtitles.gravity_lift_launch": "Un elevador gravitatorio lanza",

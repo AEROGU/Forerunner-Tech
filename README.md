@@ -49,6 +49,7 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 
 - Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
 - The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
+- Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
 - It is always on; a redstone signal turns it off.
 - It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
 - A solid block in the way cuts the beam.

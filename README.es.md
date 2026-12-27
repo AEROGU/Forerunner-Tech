@@ -49,6 +49,7 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 
 - Clic derecho en la base para elegir la altura (de 2 a 64 bloques) y a cuántos bloques te deja (de 1 a 5).
 - La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
+- Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
 - Funciona siempre; una señal de redstone lo apaga.
 - También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
 - Un bloque sólido en medio corta el haz.

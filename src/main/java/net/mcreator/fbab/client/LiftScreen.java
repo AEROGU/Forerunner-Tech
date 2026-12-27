@@ -38,8 +38,8 @@ final class LiftScreen extends Screen {
 		int left = (width - WIDTH) / 2, top = height / 2 - 32;
 		row(left, top, "height", liftHeight, LiftBlockEntity.MIN_HEIGHT, LiftBlockEntity.MAX_HEIGHT, value -> liftHeight = value);
 		row(left, top + 26, "forward", forward, LiftBlockEntity.MIN_FORWARD, LiftBlockEntity.MAX_FORWARD, value -> forward = value);
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> accept()).bounds(left, top + 72, WIDTH / 2 - 2, 20).build());
-		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).bounds(left + WIDTH / 2 + 2, top + 72, WIDTH / 2 - 2, 20).build());
+		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> accept()).bounds(left, top + 84, WIDTH / 2 - 2, 20).build());
+		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).bounds(left + WIDTH / 2 + 2, top + 84, WIDTH / 2 - 2, 20).build());
 	}
 
 	private void row(int left, int top, String name, int value, int min, int max, IntConsumer changed) {
@@ -60,6 +60,7 @@ final class LiftScreen extends Screen {
 		super.extractRenderState(graphics);
 		graphics.centeredText(font, title, width / 2, height / 2 - 54, 0xFFFFFFFF);
 		graphics.centeredText(font, Component.translatable(KEY + "hint"), width / 2, height / 2 + 22, 0xFFC8B4FF);
+		graphics.centeredText(font, Component.translatable(KEY + "leave"), width / 2, height / 2 + 34, 0xFFC8B4FF);
 	}
 
 	@Override
