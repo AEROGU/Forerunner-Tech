@@ -11,7 +11,7 @@
 
 > Halo-inspired hard light technology for Minecraft: redstone-controlled light bridges, barriers that stop water but not you, and beams of light that carry redstone signals, even underwater.
 
-[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/Lltk6a5zWJw)
+[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/wz0dehych3M)
 
 *▶ Click the image to watch the showcase on YouTube.*
 
@@ -74,11 +74,13 @@ All emitters and the receiver are in the *Forerunner Tech* creative tab.
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.1.2 | NeoForge | Current version |
+| 26.4 | Fabric | Current version (3.0.0) |
+| 26.2 | Fabric | Earlier release |
+| 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |
 | 1.18.2 | Forge | Earlier release |
 
-The 1.19.2 release can also use IC2 Classic's *industrial diamonds* in recipes. IC2 Classic is only available up to Minecraft 1.19.2, so that compatibility is not part of the 26.1.2 port; it will come back if IC2 Classic is updated.
+The 1.19.2 release can also use IC2 Classic's *industrial diamonds* in recipes. IC2 Classic is only available up to Minecraft 1.19.2, so that compatibility is not part of the versions for 26.1.2 and later; it will come back if IC2 Classic is updated.
 
 Languages: English and Spanish (Spain, Mexico and Argentina).
 

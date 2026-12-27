@@ -11,7 +11,7 @@
 
 > Tecnología de luz dura inspirada en Halo para Minecraft: puentes de luz controlados con redstone, barreras que detienen el agua pero no a ti, y haces de luz que transportan señales de redstone, incluso bajo el agua.
 
-[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail.jpg)](https://youtu.be/Lltk6a5zWJw)
+[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail-es.jpg)](https://youtu.be/qCDqswS6bDY)
 
 *▶ Haz clic en la imagen para ver la presentación en YouTube.*
 
@@ -74,11 +74,13 @@ Todos los emisores y el receptor están en la pestaña creativa *Forerunner Tech
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.1.2 | NeoForge | Versión actual |
+| 26.4 | Fabric | Versión actual (3.0.0) |
+| 26.2 | Fabric | Versión anterior |
+| 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
 | 1.18.2 | Forge | Versión anterior |
 
-La versión para 1.19.2 también permite usar los *diamantes industriales* de IC2 Classic en las recetas. IC2 Classic solo está disponible hasta Minecraft 1.19.2, así que esa compatibilidad no forma parte del port a 26.1.2; volverá si IC2 Classic se actualiza.
+La versión para 1.19.2 también permite usar los *diamantes industriales* de IC2 Classic en las recetas. IC2 Classic solo está disponible hasta Minecraft 1.19.2, así que esa compatibilidad no forma parte de las versiones para 26.1.2 y posteriores; volverá si IC2 Classic se actualiza.
 
 Idiomas: inglés y español (España, México y Argentina).
 
