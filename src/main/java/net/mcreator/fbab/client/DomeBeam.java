@@ -75,19 +75,21 @@ final class DomeBeam {
 	 * @param strength 1 encendido; al bajar a 0 se afina y se apaga
 	 * @param pulse    distancia a la que va la onda de energia, o negativo si no hay
 	 * @param front    brillo de la punta mientras avanza, de 0 a 1
+	 * @param clear    si no hay nada translucido delante
 	 */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front) {
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front, boolean clear) {
 		if (tip <= 0 || strength <= 0)
 			return;
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
 		// Antes que la cupula, para que se vea a traves de ella, y sin escribir profundidad, para no taparla.
-		context.submitNodeCollector().order(-2).submitCustomGeometry(pose, RenderTypes.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true),
+		// Si no tiene nada delante, despues de todo: si no, el agua que hay detras se pintaria encima.
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true), clear ? 2 : -2, clear,
 				(p, buffer) -> tube(p, buffer, sprite, eye, tip, strength, distance -> strength * (1 - Mth.square(opening(distance)))));
 		Alpha extra = distance -> {
 			float light = pulse < 0 ? 0 : 0.6f * Math.max(0, 1 - Math.abs(distance - pulse) / PULSE_LENGTH);
 			return Math.max(light, front * LightSheets.GLOW_ALPHA * Math.max(0, 1 - (tip - distance) / LightSheets.GLOW_LENGTH));
 		};
-		context.submitNodeCollector().order(-1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 			tube(p, buffer, null, eye, Math.min(tip, straight + (length - straight) * 0.4f), 0.4f * strength, distance -> strength * CORE_ALPHA * Math.max(0, 1 - opening(distance) * 2.5f));
 			tube(p, buffer, null, eye, tip, 1.9f * strength, distance -> {
 				float flicker = 0.75f + 0.25f * Mth.sin((float) (now * 0.35 % Mth.TWO_PI) - distance * 1.3f);

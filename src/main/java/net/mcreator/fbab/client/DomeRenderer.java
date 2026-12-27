@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.LongPredicate;
+import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -31,6 +32,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -55,6 +57,8 @@ import net.mcreator.fbab.dome.DomeReach;
 @Environment(EnvType.CLIENT)
 public final class DomeRenderer {
 	static final int SHADE = 225;
+	/** Lo que la cupula deja pasar: con esto, un brillo dibujado encima se ve igual que debajo de ella. */
+	private static final float OVER_DOME = 0.62f;
 	private static final float FLASH_ALPHA = 0.3f;
 	private static final double HANDOVER_TICKS = 20;
 	private static final int LIT_TICKS = 10;
@@ -89,6 +93,7 @@ public final class DomeRenderer {
 		/** La parte debilitada, que no dibujan los bloques. */
 		volatile DomeFade fade = DomeFade.NONE;
 		DomeContact contact = DomeContact.NONE;
+		volatile DomeWaterline waterline = DomeWaterline.NONE;
 		/** Cerrado: lo dibujan los bloques. */
 		volatile boolean shown;
 		volatile double finished = -1;
@@ -296,12 +301,13 @@ public final class DomeRenderer {
 
 	/** Calcula hasta donde llega el campo: sus bloques pueden no haber llegado o no estar ya. */
 	private static void updateReach(ClientLevel level, View view, boolean redraw) {
-		LongSet before = view.fade.cells;
+		LongSet before = view.fade.cells, wet = view.waterline.cells;
 		view.reach = new DomeReach(level, others(view), view.dome);
 		view.fade = DomeFade.of(view.mesh, view.reach);
 		view.contact = DomeContact.of(view.mesh, view.reach, view.fade.cells);
+		view.waterline = DomeWaterline.of(level, view.mesh, view.reach, view.fade.cells);
 		view.lit.clear();
-		if (redraw && !before.equals(view.fade.cells))
+		if (redraw && !(before.equals(view.fade.cells) && wet.equals(view.waterline.cells)))
 			redraw(level, view.dome);
 	}
 
@@ -466,7 +472,7 @@ public final class DomeRenderer {
 
 	private static void drawCell(View view, DomeMesh mesh, long cell, BiConsumer<DomeMesh, DomeMesh.Patch> action) {
 		List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
-		if (patches == null || view.fade.cells.contains(cell))
+		if (patches == null || view.fade.cells.contains(cell) || view.waterline.cells.contains(cell))
 			return;
 		for (DomeMesh.Patch patch : patches)
 			action.accept(mesh, patch);
@@ -509,11 +515,29 @@ public final class DomeRenderer {
 	/** Si los ojos y ese punto estan a distinto lado de algun domo ya formado. */
 	static boolean separates(Vec3 eye, Vec3 target, @Nullable Dome except) {
 		for (View view : VIEWS) {
-			double reach = view.dome.radius() * view.dome.radius();
-			if (view.shown && !view.dome.equals(except) && view.dome.center().distToCenterSqr(eye) < reach != view.dome.center().distToCenterSqr(target) < reach)
+			if (!view.shown || view.dome.equals(except))
+				continue;
+			// Donde la linea entre los dos corta la esfera. Dentro de otro domo unido no hay cupula.
+			Vec3 way = target.subtract(eye), from = eye.subtract(Vec3.atCenterOf(view.dome.center()));
+			double a = way.lengthSqr(), b = from.dot(way), root = b * b - a * (from.lengthSqr() - view.dome.radius() * view.dome.radius());
+			if (root <= 0 || a <= 0)
+				continue;
+			root = Math.sqrt(root);
+			if (isCrossing(view, eye, way, (-b - root) / a) || isCrossing(view, eye, way, (-b + root) / a))
 				return true;
 		}
 		return false;
+	}
+
+	private static boolean isCrossing(View view, Vec3 eye, Vec3 way, double at) {
+		if (at <= 0 || at >= 1)
+			return false;
+		Vec3 point = eye.add(way.scale(at));
+		for (View other : VIEWS) {
+			if (other != view && other.shown && other.dome.overlaps(view.dome) && other.dome.center().distToCenterSqr(point) < other.dome.radius() * other.dome.radius())
+				return false;
+		}
+		return true;
 	}
 
 	private static boolean isVeiled(Dome dome, Vec3 camera) {
@@ -527,11 +551,36 @@ public final class DomeRenderer {
 	}
 
 	private static boolean seenFromInside(DomeMesh.Patch patch, Vector3f eye) {
-		Vector3f middle = patch.middle();
+		return seenFromInside(patch.middle(), eye);
+	}
+
+	static boolean seenFromInside(Vector3f middle, Vector3f eye) {
 		return (eye.x - middle.x) * middle.x + (eye.y - middle.y) * middle.y + (eye.z - middle.z) * middle.z < 0;
 	}
 
 	/** El haz del emisor y, con el domo cerrado, una onda que sube por el y baja por toda la cupula. */
+	/** Dibuja el brillo de las caras vistas desde dentro, desde fuera, o de las dos. */
+	@FunctionalInterface
+	interface GlowPart {
+		void draw(PoseStack.Pose pose, VertexConsumer buffer, Predicate<Boolean> side, float strength);
+	}
+
+	/**
+	 * Un brillo pegado a la cupula. Lo que se ve sin nada delante va despues que el agua, para que la
+	 * que tiene detras no lo apague; lo que se ve a traves de la propia cupula, antes.
+	 */
+	static void submitGlow(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, GlowPart part) {
+		RenderType type = RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true);
+		if (veiled) {
+			LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, inside -> true, 1));
+		} else if (eye.length() < radius) {
+			LightSheets.submit(context, pose, type, 1, true, (p, buffer) -> part.draw(p, buffer, inside -> true, OVER_DOME));
+		} else {
+			LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, inside -> inside, 1));
+			LightSheets.submit(context, pose, type, 1, true, (p, buffer) -> part.draw(p, buffer, inside -> !inside, OVER_DOME));
+		}
+	}
+
 	private static void renderEnergy(LevelSubmitContext context, View view, double now, Vec3 camera) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
@@ -544,17 +593,20 @@ public final class DomeRenderer {
 			wave = (float) (age * (0.35 + radius / 50.0) % (view.beam.straight + reach + WAVE_LENGTH * 2));
 		}
 		DomeBeam beam = view.beam(now);
-		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), 1, wave, now, view.beamFront(now));
+		// Desde dentro del domo no hay nada delante del haz. Desde fuera se ve a traves de la cupula.
+		boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()).add(0, radius * 0.5, 0), null);
+		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), 1, wave, now, view.beamFront(now), clear);
 		float onDome = wave < 0 ? -1 : wave - view.beam.straight;
 		if (onDome > 0) {
 			DomeMesh mesh = view.mesh;
 			ClientLevel level = Minecraft.getInstance().level;
-			context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+			submitGlow(context, pose, eye, radius, isVeiled(view.dome, camera), (p, buffer, side, strength) -> {
 				int first = Math.max(0, (int) (onDome - WAVE_LENGTH) - 1), last = Math.min(mesh.rings.size() - 1, (int) (onDome + WAVE_LENGTH) + 1);
 				for (int ring = first; ring <= last; ring++) {
 					for (DomeMesh.Patch patch : litRing(level, view, mesh, ring)) {
 						boolean inside = seenFromInside(patch, eye);
-						quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, waveAt(mesh, a, onDome, reach), waveAt(mesh, b, onDome, reach), waveAt(mesh, c, onDome, reach), waveAt(mesh, d, onDome, reach), a, b, c, d));
+						if (side.test(inside))
+							quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, strength * waveAt(mesh, a, onDome, reach), strength * waveAt(mesh, b, onDome, reach), strength * waveAt(mesh, c, onDome, reach), strength * waveAt(mesh, d, onDome, reach), a, b, c, d));
 					}
 				}
 			});
@@ -570,15 +622,19 @@ public final class DomeRenderer {
 
 	/** Donde el campo se acaba o toca el terreno. */
 	private static void renderEdges(LevelSubmitContext context, View view, double now, Vec3 camera) {
-		if (view.fade == DomeFade.NONE && view.contact == DomeContact.NONE)
+		if (view.fade == DomeFade.NONE && view.contact == DomeContact.NONE && view.waterline == DomeWaterline.NONE)
 			return;
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
 		int radius = view.dome.radius();
 		float height = view.shown ? -radius - 1 : (float) (radius * Math.cos(view.angle(now)));
-		view.fade.submit(context, pose, eye, radius, isVeiled(view.dome, camera), height, now);
-		view.contact.submit(context, pose, eye, height, now);
+		boolean veiled = isVeiled(view.dome, camera);
+		// Mientras se forma, la orilla se dibuja con el resto de la cupula.
+		if (view.shown && view.visible.isEmpty())
+			view.waterline.submit(context, pose, eye, radius, veiled);
+		view.fade.submit(context, pose, eye, radius, veiled, height, now);
+		view.contact.submit(context, pose, eye, radius, veiled, height, now);
 		pose.popPose();
 	}
 
@@ -649,7 +705,7 @@ public final class DomeRenderer {
 		Vector3f eye = moveTo(pose, ghost.mesh.dome, camera);
 		boolean clear = !isVeiled(ghost.mesh.dome, camera);
 		if (ghost.beam != null)
-			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0);
+			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0, clear && eye.length() < ghost.mesh.dome.radius());
 		int opacity = Math.round(255 * (1 - 0.5f * age));
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
@@ -722,7 +778,7 @@ public final class DomeRenderer {
 		}
 	}
 
-	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int opacity, DomeMesh.Vertex... corners) {
+	static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int opacity, DomeMesh.Vertex... corners) {
 		for (DomeMesh.Vertex p : corners)
 			buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(SHADE, SHADE, SHADE, opacity).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}

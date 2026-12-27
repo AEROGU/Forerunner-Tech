@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -162,8 +163,10 @@ final class DomeArcs {
 			Vector3f eye = new Vector3f((float) -x, (float) -y, (float) -z);
 			pose.pushPose();
 			pose.translate(x, y, z);
-			// Como el haz: antes que la cupula, para que se vea a traves de ella.
-			context.submitNodeCollector().order(-1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+			// Como el haz: antes que la cupula, para que se vea a traves de ella, salvo desde dentro.
+			Vector3f top = arc.at(0.5f);
+			boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(origin).add(top.x, top.y, top.z), null);
+			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 				if (arc.mutual && grown < 1) {
 					draw(p, buffer, arc, eye, 0, grown / 2, grown / 2, strength, now);
 					draw(p, buffer, arc, eye, 1 - grown / 2, 1, 1 - grown / 2, strength, now);

@@ -22,7 +22,11 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.BeaconBeamBlock;
+import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import net.mcreator.fbab.lift.LiftBlock;
@@ -42,6 +46,9 @@ public final class LiftRenderer {
 	/** Tramo de arriba en el que se desvanece. */
 	private static final float FADE = 2.4f;
 	private static final float RING_GAP = 2.6f, RING_SPEED = 0.16f, RING_HALF = 0.22f;
+	/** Para saber que tiene delante: alto de cada tramo, cada cuantos ticks se mira y hasta que distancia. */
+	private static final int SPAN = 2, LOOK_TICKS = 5;
+	private static final double LOOK_DISTANCE = 64;
 	private static final double NEAR = 14, FAR = 40, MAX_DISTANCE = 192;
 
 	private static final Map<LiftBlockEntity, View> VIEWS = new HashMap<>();
@@ -51,6 +58,8 @@ public final class LiftRenderer {
 		/** De 0, apagado, a 1, encendido del todo. */
 		float power, lastPower, length, lastLength;
 		boolean fresh = true;
+		/** Por cada tramo de SPAN bloques, si tiene delante un bloque translucido. Se revisa cada pocos ticks. */
+		boolean[] screened = {};
 		LiftHum hum;
 	}
 
@@ -95,11 +104,30 @@ public final class LiftRenderer {
 			view.lastLength = view.fresh ? (float) lift.beamLength() : view.length;
 			view.length = view.fresh ? view.lastLength : Mth.lerp(0.3f, view.length, (float) lift.beamLength());
 			view.fresh = false;
+			if ((ticks + lift.getBlockPos().hashCode() % LOOK_TICKS) % LOOK_TICKS == 0)
+				view.screened = screened(level, minecraft.gameRenderer.mainCamera().position(), lift.getBlockPos(), view.length);
 			if (lift.isActive() && minecraft.player != null && (view.hum == null || view.hum.isStopped()) && LiftHum.distance(lift, minecraft.player) < LiftHum.RANGE) {
 				view.hum = new LiftHum(lift);
 				minecraft.getSoundManager().play(view.hum);
 			}
 		}
+	}
+
+	/** Que tramos del haz se ven a traves de cristal, agua u otra luz. */
+	private static boolean[] screened(ClientLevel level, Vec3 eye, BlockPos pos, float length) {
+		if (eye.distanceToSqr(pos.getX() + 0.5, eye.y, pos.getZ() + 0.5) > LOOK_DISTANCE * LOOK_DISTANCE)
+			return new boolean[0];
+		boolean wet = !level.getFluidState(BlockPos.containing(eye)).isEmpty();
+		boolean[] result = new boolean[Mth.ceil(length / SPAN)];
+		for (int i = 0; i < result.length; i++) {
+			Vec3 target = new Vec3(pos.getX() + 0.5, pos.getY() + (i + 0.5) * SPAN, pos.getZ() + 0.5);
+			result[i] = BlockGetter.traverseBlocks(eye, target, level, (world, at) -> isScreen(world.getBlockState(at), wet) ? true : null, world -> false);
+		}
+		return result;
+	}
+
+	private static boolean isScreen(BlockState state, boolean wet) {
+		return !state.isAir() && (LightShape.of(state) != null || state.getBlock() instanceof HalfTransparentBlock || state.getBlock() instanceof BeaconBeamBlock || state.getFluidState().isEmpty() == wet);
 	}
 
 	private static void render(LevelSubmitContext context) {
@@ -122,15 +150,31 @@ public final class LiftRenderer {
 			Vector3f eye = new Vector3f((float) -x, (float) -y, (float) -z);
 			int sides = far > FAR ? 8 : far > NEAR ? 12 : 20, seed = pos.hashCode();
 			boolean open = full > entry.getKey().height();
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, tip, open ? FADE : 0.3f, strength, now, sides, seed));
+			// Lo que se ve a traves de un domo, de agua o de cristal va antes que ellos, o lo taparian. El resto,
+			// despues, para que el agua que tiene detras no se pinte encima.
+			float step = sides < 12 ? 2.4f : sides < 20 ? 1.6f : 0.8f;
+			boolean[] veiled = new boolean[Mth.ceil(tip / step) + 1];
+			int count = 0;
+			for (int i = 0; i < veiled.length; i++) {
+				float middle = (i + 0.5f) * step;
+				int span = (int) ((middle + BASE) / SPAN);
+				veiled[i] = span < view.screened.length && view.screened[span] || DomeRenderer.separates(camera, new Vec3(pos.getX() + 0.5, pos.getY() + BASE + middle, pos.getZ() + 0.5), null);
+				if (veiled[i])
+					count++;
+			}
+			if (count > 0)
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, false, (p, buffer) -> draw(p, buffer, eye, tip, open ? FADE : 0.3f, strength, now, sides, seed, step, veiled, true));
+			if (count < veiled.length)
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, tip, open ? FADE : 0.3f, strength, now, sides, seed, step, veiled, false));
 		}
 	}
 
-	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float tip, float fade, float strength, double now, int sides, int seed) {
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float tip, float fade, float strength, double now, int sides, int seed, float step, boolean[] veiled, boolean behind) {
 		float turn = (float) (now * 0.06 % Mth.TWO_PI), climb = (float) (now * 0.22 % (Mth.TWO_PI * 10));
-		float step = sides < 12 ? 2.4f : sides < 20 ? 1.6f : 0.8f;
-		for (float from = 0; from < tip; from += step) {
-			float to = Math.min(tip, from + step);
+		for (int i = 0; i * step < tip; i++) {
+			if (veiled[i] != behind)
+				continue;
+			float from = i * step, to = Math.min(tip, from + step);
 			// Se abre un poco al salir de la base.
 			tube(pose, buffer, eye, from, to, flare(from), flare(to), sides, SHELL, (height, angle) -> {
 				float vein = 0.55f + 0.3f * Mth.sin(angle * 3 + turn - height * 0.9f) + 0.25f * Mth.sin(angle * 2 - turn * 2 + height * 1.7f - climb);
@@ -141,7 +185,7 @@ public final class LiftRenderer {
 		float offset = (float) (now * RING_SPEED % RING_GAP);
 		for (float height = offset; height < tip; height += RING_GAP) {
 			float middle = height, alpha = strength * RING_ALPHA * fadeOut(height, tip, fade) * Math.min(1, height * 2), radius = flare(height) * 1.03f;
-			if (alpha <= 0.01f)
+			if (alpha <= 0.01f || veiled[(int) (height / step)] != behind)
 				continue;
 			tube(pose, buffer, eye, height - RING_HALF, height, radius, radius, sides, RING, (h, angle) -> h < middle - RING_HALF / 2 ? 0 : alpha);
 			if (sides >= 12)
@@ -154,7 +198,7 @@ public final class LiftRenderer {
 			float height = (float) ((b * tip + now * (0.22 + 0.2 * a)) % tip), radius = RADIUS * (0.2f + 0.72f * b), angle = a * Mth.TWO_PI + turn * (0.5f + a);
 			float x = Mth.cos(angle) * radius, z = Mth.sin(angle) * radius, dx = eye.x - x, dz = eye.z - z, length = Math.max(1e-3f, Mth.sqrt(dx * dx + dz * dz));
 			float half = 0.018f, sideX = -dz / length * half, sideZ = dx / length * half, tall = 0.18f + 0.22f * a, alpha = strength * MOTE_ALPHA * fadeOut(height, tip, fade) * Math.min(1, height * 3);
-			if (alpha <= 0.01f)
+			if (alpha <= 0.01f || veiled[(int) (height / step)] != behind)
 				continue;
 			vertex(pose, buffer, x + sideX, height - tall, z + sideZ, MOTE, 0);
 			vertex(pose, buffer, x - sideX, height - tall, z - sideZ, MOTE, 0);

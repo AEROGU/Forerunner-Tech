@@ -13,7 +13,6 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 
 import net.mcreator.fbab.dome.DomeReach;
@@ -114,19 +113,20 @@ final class DomeContact {
 	}
 
 	/** @param height hasta donde ha bajado el campo que se esta formando */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float height, double now) {
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now) {
 		if (pieces.isEmpty())
 			return;
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+		DomeRenderer.submitGlow(context, pose, eye, radius, veiled, (p, buffer, side, strength) -> {
 			for (Piece piece : pieces) {
 				Vector3f middle = piece.middle;
-				if (middle.y < height)
+				boolean inside = DomeRenderer.seenFromInside(middle, eye);
+				if (middle.y < height || !side.test(inside))
 					continue;
-				float a = glowAt(piece, 0, now), b = glowAt(piece, 1, now), c = glowAt(piece, 2, now), d = glowAt(piece, 3, now);
+				float a = strength * glowAt(piece, 0, now), b = strength * glowAt(piece, 1, now), c = strength * glowAt(piece, 2, now), d = strength * glowAt(piece, 3, now);
 				if (a + b + c + d <= 0)
 					continue;
 				DomeMesh.Vertex[] v = piece.corners;
-				if ((eye.x - middle.x) * middle.x + (eye.y - middle.y) * middle.y + (eye.z - middle.z) * middle.z < 0) {
+				if (inside) {
 					DomeRenderer.glow(p, buffer, true, d, c, b, a, v[3], v[2], v[1], v[0]);
 				} else {
 					DomeRenderer.glow(p, buffer, false, a, b, c, d, v[0], v[1], v[2], v[3]);
