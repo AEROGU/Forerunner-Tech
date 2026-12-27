@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.dome.Dome;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -25,6 +26,10 @@ final class DomeBeam {
 	/** Parte del radio a la que empieza a abrirse. */
 	private static final float THROAT = 0.56f;
 	private static final float CORE_ALPHA = 0.7f, HALO_ALPHA = 0.16f, FUNNEL_ALPHA = 0.3f, PULSE_LENGTH = 1.5f;
+
+	/** Rayos que lo recorren cuando el domo esta a punto de caer, y cada cuantos ticks cambia cada uno de sitio. */
+	private static final int BOLTS = 5;
+	private static final float BOLT_TICKS = 8;
 
 	/** Longitud del tramo recto y de todo el recorrido. */
 	final float straight, length;
@@ -97,6 +102,46 @@ final class DomeBeam {
 				return Math.min(1, strength * ((HALO_ALPHA * flicker + funnel) * (1 - open) + extra.at(distance) * (1 - 0.6f * open)));
 			});
 		});
+	}
+
+	/** Rayos como los de los arcos entre domos, que suben por el haz y se abren con el embudo. */
+	void submitBolts(LevelSubmitContext context, PoseStack pose, Vector3f eye, LightSparks.Unrest unrest, double now, boolean clear) {
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
+			for (int bolt = 0; bolt < BOLTS; bolt++) {
+				int seed = unrest.seed() + bolt * 7919;
+				double turn = now / BOLT_TICKS + bolt * 0.37;
+				long place = (long) Math.floor(turn);
+				Vector3f chance = DomeArcs.noise(seed, -1, place);
+				// No estan todos a la vez, salvo cuando ya casi cae.
+				if (chance.y > 0.2f + 0.8f * unrest.amount())
+					continue;
+				float age = (float) (turn - place), light = Math.min(1, Math.min(age * 6, (1 - age) * 3));
+				bolt(p, buffer, eye, seed, chance.x * Mth.PI, light, 0.8f + 0.5f * unrest.amount(), now);
+			}
+		});
+	}
+
+	private void bolt(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, int seed, float angle, float light, float wild, double now) {
+		float scale = width / (BASE_WIDTH + Dome.DEFAULT_RADIUS * WIDTH_PER_BLOCK), distance = eye.distance(0, Math.clamp(eye.y, BASE, rimHeight), 0);
+		int pieces = Mth.ceil(length / (distance < 24 ? 0.4f : distance < 64 ? 0.7f : 1.2f));
+		Vector3f before = null;
+		float alphaBefore = 0;
+		for (int i = 0; i <= pieces; i++) {
+			float along = length * i / pieces, open = opening(along), radius = open > 0 ? radiusAt(along) : width * 0.8f;
+			Vector3f point = new Vector3f(Mth.cos(angle) * radius, heightAt(along), Mth.sin(angle) * radius);
+			point.add(DomeArcs.crackle(seed, i, now).mul(Math.min(1, along / 1.5f) * scale * wild * (1 + open)));
+			// Sin salirse de la cupula.
+			float limit = control;
+			if (point.length() > limit)
+				point.normalize(limit);
+			float alpha = light * (1 - open * open);
+			if (before != null) {
+				DomeArcs.ribbon(pose, buffer, eye, before, point, 0.15f * scale, 0.15f * scale, 0.3f * alphaBefore, 0.3f * alpha, true, false);
+				DomeArcs.ribbon(pose, buffer, eye, before, point, 0.024f * scale, 0.024f * scale, 0.95f * alphaBefore, 0.95f * alpha, false, true);
+			}
+			before = point;
+			alphaBefore = alpha;
+		}
 	}
 
 	/** Un tubo que sigue el haz. El grosor solo cambia el tramo recto: el embudo siempre acaba en la cupula. */

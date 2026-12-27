@@ -214,14 +214,14 @@ final class DomeArcs {
 	}
 
 	/** Cuanto se aparta un rayo en ese quiebro. Salta de una forma a otra, pero sin parpadear del todo. */
-	private static Vector3f crackle(int seed, int joint, double now) {
+	static Vector3f crackle(int seed, int joint, double now) {
 		double step = now / CRACKLE_TICKS + (seed & 15) / 16.0;
 		long shape = (long) Math.floor(step);
 		float blend = Math.clamp((float) (step - shape) * 2 - 1, 0, 1);
 		return noise(seed, joint, shape).lerp(noise(seed, joint, shape + 1), blend).mul(CRACKLE);
 	}
 
-	private static Vector3f noise(int seed, int joint, long shape) {
+	static Vector3f noise(int seed, int joint, long shape) {
 		long bits = (seed * 341873128712L + joint * 132897987541L) ^ shape * 0x9E3779B97F4A7C15L;
 		bits = (bits ^ bits >>> 30) * 0xBF58476D1CE4E5B9L;
 		bits = (bits ^ bits >>> 27) * 0x94D049BB133111EBL;
@@ -230,7 +230,7 @@ final class DomeArcs {
 	}
 
 	/** Una cinta entre dos puntos, siempre de cara a quien mira. soft la desvanece hacia los bordes. */
-	private static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, Vector3f a, Vector3f b, float widthA, float widthB, float alphaA, float alphaB, boolean soft, boolean white) {
+	static void ribbon(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, Vector3f a, Vector3f b, float widthA, float widthB, float alphaA, float alphaB, boolean soft, boolean white) {
 		Vector3f side = new Vector3f(eye).sub(a).cross(new Vector3f(b).sub(a));
 		if (side.lengthSquared() < 1e-8f)
 			return;

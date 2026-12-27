@@ -106,6 +106,11 @@ public final class LightSheets {
 	/** Bloques que vuelven a dibujarse: momento en que se construyo su malla, o 0 si aun no. */
 	private static final Map<Long, Long> REDRAWN = new ConcurrentHashMap<>();
 
+	/** Bloques de luces a punto de caer, que se dibujan aqui para que parpadeen: momento en que los dejo su chunk, o 0 si aun no. */
+	private static final Map<Long, Long> LOOSE = new ConcurrentHashMap<>();
+	/** Laminas de esas luces, por emisor. */
+	private static final Map<BlockPos, Sheet> UNSTEADY = new HashMap<>();
+
 	private static final Map<BlockPos, BlockState> PLACED = new HashMap<>();
 	private static final Map<BlockPos, BlockState> REMOVED = new HashMap<>();
 	private static final List<Sheet> SHEETS = new ArrayList<>();
@@ -137,6 +142,7 @@ public final class LightSheets {
 				REMOVED.put(pos, oldState);
 			HIDDEN.remove(pos.asLong());
 			REDRAWN.remove(pos.asLong());
+			LOOSE.remove(pos.asLong());
 		}
 		if (is != null) {
 			BlockState removed = REMOVED.get(pos);
@@ -166,7 +172,7 @@ public final class LightSheets {
 	/** Lo llaman los hilos que construyen los chunks. */
 	static boolean shouldDrawBlock(BlockPos pos) {
 		long key = pos.asLong();
-		if (HIDDEN.contains(key))
+		if (HIDDEN.contains(key) || LOOSE.computeIfPresent(key, (k, time) -> time == 0 ? System.nanoTime() : time) != null)
 			return false;
 		REDRAWN.computeIfPresent(key, (k, time) -> time == 0 ? System.nanoTime() : time);
 		return true;
@@ -178,6 +184,8 @@ public final class LightSheets {
 		PLACED.clear();
 		REMOVED.clear();
 		SHEETS.clear();
+		LOOSE.clear();
+		UNSTEADY.clear();
 	}
 
 	private static void tick(ClientLevel level) {
@@ -197,6 +205,62 @@ public final class LightSheets {
 				it.remove();
 			}
 		}
+		updateUnsteady(level);
+	}
+
+	/** Pasa de los chunks a laminas las luces que estan a punto de caer, y las devuelve cuando se recuperan. */
+	private static void updateUnsteady(ClientLevel level) {
+		Map<BlockPos, LightSparks.Unrest> now = LightSparks.unsteady();
+		for (Iterator<Map.Entry<BlockPos, Sheet>> it = UNSTEADY.entrySet().iterator(); it.hasNext();) {
+			Map.Entry<BlockPos, Sheet> entry = it.next();
+			if (now.containsKey(entry.getKey()) && LightPulses.beam(entry.getKey()) != null)
+				continue;
+			it.remove();
+			settle(level, entry.getValue());
+		}
+		now.forEach((emitter, unrest) -> {
+			LightPulses.Beam beam = LightPulses.beam(emitter);
+			if (beam == null || beam.length == 0)
+				return;
+			int first = along(beam.cell(0), beam.facing), last = first + beam.length - 1;
+			Sheet sheet = UNSTEADY.get(emitter);
+			if (sheet == null || sheet.shape != beam.shape || sheet.facing != beam.facing || sheet.last != last) {
+				Sheet old = sheet;
+				sheet = new Sheet(new Run(beam.shape, beam.facing, beam.emitter.relative(beam.facing, 1 - first), first, last), true, last + 1, ticks);
+				UNSTEADY.put(emitter, sheet);
+				for (int along = first; along <= last; along++)
+					LOOSE.putIfAbsent(sheet.cell(along).asLong(), 0L);
+				redraw(level, sheet);
+				if (old != null) {
+					// Ha cambiado de largo: lo que ya no es suyo vuelve a su chunk.
+					for (int along = old.first; along <= old.last; along++) {
+						if (!old.sameLine(sheet) || along > last)
+							LOOSE.remove(old.cell(along).asLong());
+					}
+					redraw(level, old);
+				}
+			}
+			sheet.unrest = unrest;
+		});
+	}
+
+	/** Los bloques que quedan de una luz que parpadeaba vuelven a su chunk. */
+	private static void settle(ClientLevel level, Sheet sheet) {
+		int last = sheet.first - 1;
+		while (last < sheet.last && LOOSE.containsKey(sheet.cell(last + 1).asLong()))
+			last++;
+		for (int along = sheet.first; along <= sheet.last; along++) {
+			long key = sheet.cell(along).asLong();
+			if (LOOSE.remove(key) != null)
+				REDRAWN.put(key, 0L);
+		}
+		if (last < sheet.first)
+			return;
+		Sheet steady = new Sheet(new Run(sheet.shape, sheet.facing, sheet.foot, sheet.first, last), true, last + 1, ticks);
+		steady.finished = ticks;
+		steady.quiet = true;
+		SHEETS.add(steady);
+		redraw(level, steady);
 	}
 
 	/** Se llama tambien antes de cada fotograma: si esperara al tick, al apagarse habria un instante sin luz. */
@@ -275,6 +339,10 @@ public final class LightSheets {
 			REDRAWN.put(key, 0L);
 			HIDDEN.remove(key);
 		}
+		redraw(level, sheet);
+	}
+
+	private static void redraw(ClientLevel level, Sheet sheet) {
 		SectionPos a = SectionPos.of(sheet.cell(sheet.first)), b = SectionPos.of(sheet.cell(sheet.last));
 		level.setSectionRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
 	}
@@ -312,12 +380,14 @@ public final class LightSheets {
 			return;
 		double now = ticks + context.levelState().worldPartialTicks;
 		applyChanges(level, now);
-		if (SHEETS.isEmpty())
+		if (SHEETS.isEmpty() && UNSTEADY.isEmpty())
 			return;
 		long nanos = System.nanoTime();
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		PoseStack pose = context.poseStack();
-		for (Sheet sheet : SHEETS) {
+		List<Sheet> sheets = new ArrayList<>(SHEETS);
+		sheets.addAll(UNSTEADY.values());
+		for (Sheet sheet : sheets) {
 			BlockPos origin = sheet.cell(sheet.first);
 			pose.pushPose();
 			pose.translate(origin.getX() - camera.x + 0.5, origin.getY() - camera.y + 0.5, origin.getZ() - camera.z + 0.5);
@@ -328,7 +398,8 @@ public final class LightSheets {
 			// Desde aqui la luz avanza hacia -Z y la primera celda ocupa z = 0..1.
 			float front = (float) (sheet.front(now) - sheet.first);
 			float start = (float) -sheet.behind;
-			if (sheet.sides == null || sheet.sidesTick != ticks || sheet.sidesCount != SHEETS.size()) {
+			// En las que parpadean casi nunca cambia, y pueden durar mucho.
+			if (sheet.sides == null || (sheet.unrest == null ? sheet.sidesTick != ticks || sheet.sidesCount != SHEETS.size() : ticks - sheet.sidesTick >= 10)) {
 				sheet.sides = sides(level, sheet, rotation);
 				sheet.sidesTick = ticks;
 				if (sheet.forming)
@@ -367,24 +438,25 @@ public final class LightSheets {
 	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, long nanos, boolean clear) {
 		LightShape shape = sheet.shape;
 		boolean[] drawn = sheet.cellsToDraw(nanos);
+		float opacity = sheet.unrest == null ? 1 : sheet.unrest.opacity(now);
 		int last = drawn.length - 1;
 		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level.getBlockState(sheet.cell(sheet.last + 1)), sheet.facing)));
 		int capCell = Math.clamp((int) Math.ceil(front) - 1, 0, last);
-		float capAlpha = sheet.fades[capCell] == null ? 1 : sheet.fades[capCell].alpha(1 - (front - capCell));
+		float capAlpha = opacity * (sheet.fades[capCell] == null ? 1 : sheet.fades[capCell].alpha(1 - (front - capCell)));
 		// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
 		submit(context, pose, SURFACE, 0, clear, (p, buffer) -> {
 			for (Side side : sides) {
 				for (int cell = 0; cell < drawn.length && cell < front; cell++) {
 					if (drawn[cell] && !side.hidden[cell + 1])
-						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, front - cell), 1, sheet.fades[cell], 1);
+						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, front - cell), 1, sheet.fades[cell], opacity);
 				}
 			}
 			if (cap)
 				cap(p, buffer, rotation, 1 - front, capAlpha);
 		});
 
-		float flash = sheet.finished < 0 ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
-		if (sheet.finished >= 0 && flash <= 0)
+		float flash = sheet.finished < 0 || sheet.quiet ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
+		if ((sheet.finished >= 0 || sheet.unrest != null) && flash <= 0)
 			return;
 		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			boolean flashing = flash > 0;
@@ -645,6 +717,11 @@ public final class LightSheets {
 		double from;
 		double start;
 		double finished = -1;
+		/** Si esta a punto de caer, como parpadea. */
+		@Nullable
+		LightSparks.Unrest unrest;
+		/** Vuelve a los chunks sin destello, porque no acaba de formarse. */
+		boolean quiet;
 		/** Luz que queda por detras de la primera celda, dentro del emisor. */
 		double behind;
 		/** Caras calculadas en sidesTick, cuando habia sidesCount laminas: mirar a los vecinos en cada fotograma es caro. */
@@ -709,6 +786,11 @@ public final class LightSheets {
 		boolean[] cellsToDraw(long nanos) {
 			boolean[] draw = new boolean[last - first + 1];
 			for (int i = 0; i < draw.length; i++) {
+				if (unrest != null) {
+					Long loose = LOOSE.get(cell(first + i).asLong());
+					draw[i] = loose != null && loose != 0 && nanos - loose >= HANDOVER_NANOS;
+					continue;
+				}
 				Long redrawn = finished < 0 ? null : REDRAWN.get(cell(first + i).asLong());
 				draw[i] = redrawn == null || redrawn == 0 || nanos - redrawn < HANDOVER_NANOS;
 			}

@@ -52,5 +52,25 @@
         "stream": false
       }
     ]
+  },
+  "light_warning": {
+    "subtitle": "subtitles.light_warning",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:light_warning",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "light_recharge": {
+    "subtitle": "subtitles.light_recharge",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:light_recharge",
+        "stream": false,
+        "attenuation_distance": 24
+      }
+    ]
   }
 }

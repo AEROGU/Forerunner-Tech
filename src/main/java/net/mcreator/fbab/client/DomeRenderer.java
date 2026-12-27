@@ -19,6 +19,8 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
+import it.unimi.dsi.fastutil.floats.FloatPredicate;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -38,6 +40,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -100,6 +103,14 @@ public final class DomeRenderer {
 		/** Cuando se construyo la malla de cada posicion, para relevar a la animacion. */
 		final Map<Long, Long> redrawn = new ConcurrentHashMap<>();
 		List<DomeMesh.Patch> visible = List.of();
+		/** A punto de caer: la cupula deja las mallas de los chunks para poder parpadear. */
+		volatile boolean loose;
+		@Nullable
+		LightSparks.Unrest unrest;
+		/** Cuando dejo de dibujarla la malla de cada posicion. */
+		final Map<Long, Long> released = new ConcurrentHashMap<>();
+		/** Vuelve a los chunks sin destello, porque no acaba de cerrarse. */
+		boolean quiet;
 		final Map<Integer, Lit> lit = new HashMap<>();
 
 		View(Dome dome, double start) {
@@ -220,6 +231,35 @@ public final class DomeRenderer {
 				if (!before.equals(view.crossings.cells))
 					redraw(level, view.dome);
 			}
+			updateUnrest(level, view);
+		}
+	}
+
+	private static void updateUnrest(ClientLevel level, View view) {
+		view.unrest = LightSparks.unsteady().get(view.dome.center());
+		boolean loose = view.shown && view.unrest != null;
+		if (loose && !view.loose) {
+			view.visible = visible(level, view);
+			view.released.clear();
+			if (view.finished >= 0) {
+				// Aun no habia vuelto del todo a los chunks.
+				for (DomeMesh.Patch patch : view.visible) {
+					if (!view.redrawn.containsKey(patch.cell()))
+						view.released.put(patch.cell(), System.nanoTime() - LightSheets.HANDOVER_NANOS);
+				}
+			}
+			view.finished = -1;
+			view.redrawn.clear();
+			view.loose = true;
+			redraw(level, view.dome);
+		} else if (!loose && view.loose) {
+			view.visible = visible(level, view);
+			view.quiet = true;
+			view.finished = ticks;
+			view.loose = false;
+			redraw(level, view.dome);
+		} else if (loose && ticks % RECOMPUTE_TICKS == 0) {
+			view.visible = visible(level, view);
 		}
 	}
 
@@ -286,7 +326,7 @@ public final class DomeRenderer {
 			DomeReach before = view.reach;
 			view.mesh = mesh(view);
 			updateReach(level, view, false);
-			if (!view.shown || view.finished >= 0)
+			if (!view.shown || view.loose || view.finished >= 0)
 				view.visible = visible(level, view);
 			if (!view.shown)
 				continue;
@@ -458,6 +498,92 @@ public final class DomeRenderer {
 		return lit.patches;
 	}
 
+	/** Trozos de una cupula que rodean a un punto. */
+	record Area(View view, List<DomeMesh.Patch> patches) {
+	}
+
+	/** Las cupulas que pasan por ese punto, y sus trozos con campo hasta esa distancia. */
+	static List<Area> around(ClientLevel level, Vec3 point, float range) {
+		List<Area> areas = new ArrayList<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (View view : VIEWS) {
+			Vector3f hit = point.subtract(Vec3.atCenterOf(view.dome.center())).toVector3f();
+			if (Math.abs(hit.length() - view.dome.radius()) > range)
+				continue;
+			List<DomeMesh.Patch> near = new ArrayList<>();
+			for (DomeMesh.Patch patch : view.mesh.patches) {
+				if (patch.middle().distanceSquared(hit) < (range + 1) * (range + 1))
+					near.add(patch);
+			}
+			near = lit(level, view.mesh, view.reach, near, cell -> level.getBlockState(pos.set(cell)).is(DomeContent.FIELD));
+			if (!near.isEmpty())
+				areas.add(new Area(view, near));
+		}
+		return areas;
+	}
+
+	/** Un punto al azar de una cupula, cerca de otro si se da alguno, o null si ha caido donde no hay campo. */
+	@Nullable
+	static Vec3 pointOn(ClientLevel level, BlockPos center, RandomSource random, @Nullable Vec3 near) {
+		for (View view : VIEWS) {
+			if (!view.dome.center().equals(center) || view.mesh.patches.isEmpty())
+				continue;
+			Vec3 middle = Vec3.atCenterOf(center), point;
+			if (near != null) {
+				point = near.subtract(middle).add(random.nextGaussian() * 2, random.nextGaussian() * 2, random.nextGaussian() * 2);
+				if (Math.abs(point.length() - view.dome.radius()) > 6)
+					return null;
+			} else {
+				point = new Vec3(view.mesh.patches.get(random.nextInt(view.mesh.patches.size())).middle());
+			}
+			point = middle.add(point.normalize().scale(view.dome.radius()));
+			return level.getBlockState(BlockPos.containing(point)).is(DomeContent.FIELD) ? point : null;
+		}
+		return null;
+	}
+
+	/** Brillo de un trozo de cupula, segun la distancia al punto dado. touches dice si brilla algo cerca de una distancia. */
+	static void submitArea(LevelSubmitContext context, Area area, Vec3 point, Vec3 camera, Float2FloatFunction alpha, FloatPredicate touches) {
+		if (!VIEWS.contains(area.view))
+			return;
+		PoseStack pose = context.poseStack();
+		pose.pushPose();
+		Dome dome = area.view.dome;
+		Vector3f eye = moveTo(pose, dome, camera), hit = point.subtract(Vec3.atCenterOf(dome.center())).toVector3f();
+		int pieces = point.distanceToSqr(camera) < 24 * 24 ? 4 : 2;
+		submitGlow(context, pose, eye, dome.radius(), isVeiled(dome, camera), (p, buffer, side, strength) -> {
+			Quad[] draw = new Quad[2];
+			for (int i = 0; i < 2; i++) {
+				boolean inside = i == 1;
+				draw[i] = (a, b, c, d) -> {
+					float la = strength * lightAt(a, hit, alpha), lb = strength * lightAt(b, hit, alpha), lc = strength * lightAt(c, hit, alpha), ld = strength * lightAt(d, hit, alpha);
+					if (la + lb + lc + ld > 0)
+						glow(p, buffer, inside, la, lb, lc, ld, a, b, c, d);
+				};
+			}
+			for (DomeMesh.Patch patch : area.patches) {
+				boolean inside = seenFromInside(patch, eye);
+				if (!side.test(inside) || !touches.test(patch.middle().distance(hit)))
+					continue;
+				if (patch.shape().size() != 4 || patch.shape().get(0) != patch.corners()[0]) {
+					quads(patch.shape(), inside, draw[inside ? 1 : 0]);
+					continue;
+				}
+				for (int i = 0; i < pieces; i++) {
+					for (int j = 0; j < pieces; j++) {
+						float u0 = i / (float) pieces, u1 = (i + 1f) / pieces, v0 = j / (float) pieces, v1 = (j + 1f) / pieces;
+						quads(List.of(point(patch, u0, v0), point(patch, u0, v1), point(patch, u1, v1), point(patch, u1, v0)), inside, draw[inside ? 1 : 0]);
+					}
+				}
+			}
+		});
+		pose.popPose();
+	}
+
+	private static float lightAt(DomeMesh.Vertex p, Vector3f hit, Float2FloatFunction alpha) {
+		return alpha.get(hit.distance(p.x(), p.y(), p.z()));
+	}
+
 	private static void redraw(ClientLevel level, Dome dome) {
 		BlockPos center = dome.center();
 		int reach = dome.radius() + 2;
@@ -488,6 +614,10 @@ public final class DomeRenderer {
 		List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
 		if (patches == null || view.fade.cells.contains(cell) || view.crossings.cells.contains(cell))
 			return;
+		if (view.loose) {
+			view.released.putIfAbsent(cell, System.nanoTime());
+			return;
+		}
 		for (DomeMesh.Patch patch : patches)
 			action.accept(mesh, patch);
 		if (view.finished >= 0)
@@ -609,7 +739,11 @@ public final class DomeRenderer {
 		DomeBeam beam = view.beam(now);
 		// Desde dentro del domo no hay nada delante del haz. Desde fuera se ve a traves de la cupula.
 		boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()).add(0, radius * 0.5, 0), null);
-		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), 1, wave, now, view.beamFront(now), clear);
+		// Inestable: se estrecha y se apaga a tirones, sin seguir a la cupula, y lo rodean los rayos.
+		float steady = view.loose ? 0.45f + 0.55f * view.unrest.opacity(now + 500) : 1;
+		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), steady, wave, now, view.beamFront(now), clear);
+		if (view.loose)
+			beam.submitBolts(context, pose, eye, view.unrest, now, clear);
 		float onDome = wave < 0 ? -1 : wave - view.beam.straight;
 		if (onDome > 0) {
 			DomeMesh mesh = view.mesh;
@@ -647,7 +781,7 @@ public final class DomeRenderer {
 		// Mientras se forma, los cruces se dibujan con el resto de la cupula.
 		if (view.shown && view.visible.isEmpty())
 			view.crossings.submit(context, pose, eye, radius, veiled);
-		view.fade.submit(context, pose, eye, radius, veiled, height, now);
+		view.fade.submit(context, pose, eye, radius, veiled, height, now, view.loose ? view.unrest.opacity(now) : 1);
 		view.contact.submit(context, pose, eye, radius, veiled, height, now);
 		pose.popPose();
 	}
@@ -658,21 +792,27 @@ public final class DomeRenderer {
 		Vector3f eye = moveTo(pose, view.dome, camera);
 		boolean clear = !isVeiled(view.dome, camera);
 		int radius = view.dome.radius();
-		boolean closed = view.finished >= 0;
+		boolean closed = view.shown;
 		double angle = view.angle(now);
 		if (angle <= 0) {
 			pose.popPose();
 			return;
 		}
 		float height = closed ? -radius - 1 : (float) (radius * Math.cos(angle)), front = (float) angle * radius;
-		float flash = closed ? (float) Math.max(0, 1 - (now - view.finished) / LightSheets.FLASH_TICKS) : 0;
+		float flash = closed && !view.loose && !view.quiet ? (float) Math.max(0, 1 - (now - view.finished) / LightSheets.FLASH_TICKS) : 0;
 		long nanos = System.nanoTime();
 		List<DomeMesh.Patch> drawn = new ArrayList<>();
 		List<List<DomeMesh.Vertex>> shapes = new ArrayList<>();
 		DomeMesh.Cut above = new DomeMesh.Cut(0, -1, 0, -height);
 		for (DomeMesh.Patch patch : view.visible) {
-			Long time = closed ? view.redrawn.get(patch.cell()) : null;
-			boolean handedOver = time != null && nanos - time >= LightSheets.HANDOVER_NANOS;
+			boolean handedOver;
+			if (view.loose) {
+				Long time = view.released.get(patch.cell());
+				handedOver = !view.crossings.cells.contains(patch.cell()) && (time == null || nanos - time < LightSheets.HANDOVER_NANOS);
+			} else {
+				Long time = closed ? view.redrawn.get(patch.cell()) : null;
+				handedOver = time != null && nanos - time >= LightSheets.HANDOVER_NANOS;
+			}
 			if (handedOver && flash <= 0 || patch.middle().y < height - 1.5f)
 				continue;
 			List<DomeMesh.Vertex> shape = closed ? patch.shape() : DomeMesh.clip(patch.shape(), above);
@@ -682,10 +822,11 @@ public final class DomeRenderer {
 			shapes.add(handedOver ? null : shape);
 		}
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
+		int opacity = view.loose ? Math.round(255 * view.unrest.opacity(now)) : 255;
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
 			for (int i = 0; i < drawn.size(); i++) {
 				if (shapes.get(i) != null)
-					quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, 255, a, b, c, d));
+					quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 			}
 		});
 		if (!closed || flash > 0) {

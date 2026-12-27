@@ -140,7 +140,7 @@ final class DomeFade {
 	 * @param height hasta donde ha bajado el campo que se esta formando
 	 * @param veiled si hay algo translucido delante de todo el domo
 	 */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now) {
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now, float opacity) {
 		if (pieces.isEmpty())
 			return;
 		// Lo que se ve a traves de la cupula que tiene delante, y lo que se ve sin nada en medio.
@@ -169,17 +169,17 @@ final class DomeFade {
 			if (edge)
 				(covered ? behindEdges : clearEdges).add(shape);
 		}
-		submit(context, pose, eye, behind, behindEdges, false, now);
-		submit(context, pose, eye, clear, clearEdges, true, now);
+		submit(context, pose, eye, behind, behindEdges, false, now, opacity);
+		submit(context, pose, eye, clear, clearEdges, true, now, opacity);
 	}
 
-	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, double now) {
+	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, double now, float opacity) {
 		if (shapes.isEmpty())
 			return;
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
 		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, afterWater, (p, buffer) -> {
 			for (Point[] shape : shapes)
-				quads(shape, point -> surface(p, buffer, sprite, point));
+				quads(shape, point -> surface(p, buffer, sprite, point, opacity));
 		});
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
 			for (Point[] shape : edges)
@@ -222,10 +222,10 @@ final class DomeFade {
 		}
 	}
 
-	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Point point) {
+	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Point point, float opacity) {
 		DomeMesh.Vertex p = point.vertex;
-		int opacity = Math.round(255 * Math.clamp(MIN_ALPHA + (1 - MIN_ALPHA) * point.energy / (LENGTH - 1), 0, 1));
-		buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(DomeRenderer.SHADE, DomeRenderer.SHADE, DomeRenderer.SHADE, opacity).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+		int alpha = Math.round(255 * opacity * Math.clamp(MIN_ALPHA + (1 - MIN_ALPHA) * point.energy / (LENGTH - 1), 0, 1));
+		buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(DomeRenderer.SHADE, DomeRenderer.SHADE, DomeRenderer.SHADE, alpha).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
 	/** El borde brilla, y el brillo va un poco por delante de la superficie, hacia quien mira. */

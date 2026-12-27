@@ -9,6 +9,7 @@ import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
+import net.mcreator.fbab.procedures.OnEmitterRedstoneEventProcedure;
+import net.mcreator.fbab.shield.LightShields;
 
 /**
  * Emisores contiguos que se encienden y se apagan como uno solo.
@@ -25,7 +28,7 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
  * miembros reciba una senal de redstone real. Que un vecino este encendido no cuenta
  * como senal: si contara, dos emisores se mantendrian encendidos el uno al otro para
  * siempre. Los emisores tampoco emiten redstone, asi que el grupo nunca alimenta el
- * cable que lo activa.
+ * cable que lo activa. Un grupo sobrecargado (LightShields) no se enciende aunque reciba senal.
  *
  * Esta clase no la genera MCreator. La llaman los procedimientos
  * OnEmitterRedstoneEvent y OnEmitterBlockUpdate.
@@ -70,7 +73,24 @@ public final class EmitterGroup {
 		return changed;
 	}
 
+	/** Los emisores unidos a ese, el incluido. */
+	public static List<BlockPos> group(Level level, BlockPos emitter, Block on, Block off) {
+		return members(level, emitter, on.defaultBlockState(), off.defaultBlockState());
+	}
+
+	/** Vuelve a mirar si el grupo debe estar encendido, y lo cambia con su sonido. */
+	public static void refresh(Level level, BlockPos emitter, Block on, Block off) {
+		OnEmitterRedstoneEventProcedure.execute(level, emitter.getX(), emitter.getY(), emitter.getZ(), on.defaultBlockState(), off.defaultBlockState());
+	}
+
 	private static boolean isPowered(Level level, List<BlockPos> members) {
+		if (level instanceof ServerLevel server) {
+			LightShields shields = LightShields.get(server);
+			for (BlockPos pos : members) {
+				if (shields.isOverloaded(pos))
+					return false;
+			}
+		}
 		for (BlockPos pos : members) {
 			if (level.hasNeighborSignal(pos))
 				return true;

@@ -31,6 +31,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
+import net.mcreator.fbab.shield.LightShields;
 
 /** Emisor de domo: con senal de redstone levanta un campo a su alrededor. El radio se elige con clic derecho. */
 public class DomeEmitterBlock extends Block implements EntityBlock {
@@ -82,8 +83,9 @@ public class DomeEmitterBlock extends Block implements EntityBlock {
 		checkSignal(state, level, pos);
 	}
 
-	private static void checkSignal(BlockState state, ServerLevel level, BlockPos pos) {
-		boolean powered = level.hasNeighborSignal(pos);
+	/** Lo enciende o lo apaga segun su senal. Sobrecargado, sigue apagado aunque la tenga. */
+	public static void checkSignal(BlockState state, ServerLevel level, BlockPos pos) {
+		boolean powered = level.hasNeighborSignal(pos) && !LightShields.get(level).isOverloaded(pos);
 		if (powered == state.getValue(POWERED))
 			return;
 		level.setBlock(pos, state.setValue(POWERED, powered), UPDATE_CLIENTS);

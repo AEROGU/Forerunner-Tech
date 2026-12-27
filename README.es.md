@@ -29,7 +29,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 
 ### Barrera de luz blanda
 
-El *Emisor de barrera de luz blanda* proyecta una barrera de fase inteligente: jugadores y criaturas la atraviesan sin problema, pero el agua, la lava y cualquier otro fluido no. Úsala para túneles bajo el agua, para contener lava o para sellar una piscina por la que puedes entrar y salir caminando.
+El *Emisor de barrera de luz blanda* proyecta una barrera de fase inteligente: jugadores y criaturas la atraviesan sin problema, pero el agua, la lava y cualquier otro fluido no. Úsala para túneles bajo el agua, para contener lava o para sellar una piscina por la que puedes entrar y salir caminando. Los proyectiles tampoco pasan: flechas, tridentes, bolas de nieve y plasma se detienen en ella.
 
 ### Redstone a larga distancia
 
@@ -54,6 +54,17 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 - También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
 - Un bloque sólido en medio corta el haz.
 
+## Sobrecargar la luz
+
+Los puentes, las barreras, la luz blanda y los domos reciben daño. Si los golpeas lo suficiente se sobrecargan: la luz se deshace, su emisor suelta chispas durante 10 segundos y después se vuelve a encender si todavía recibe señal de redstone.
+
+- **Cuenta el daño total.** Se suma cada proyectil, cada golpe cuerpo a cuerpo y cada explosión, venga de quien venga, así que un grupo derriba una luz más rápido. Cada luz aguanta 300 por defecto.
+- **Las explosiones dañan según su potencia y su distancia.** De cerca, un creeper hace 22, la TNT 40 y un cristal del End 90, así que ocho de TNT o cuatro cristales derriban una luz. Cada explosión cuenta una vez por luz, y los bloques sólidos que haya en medio la protegen.
+- **Los emisores unidos lo comparten.** Un puente ancho o una pared entera reciben el daño y caen a la vez. De dos domos unidos cae solo el que recibe los golpes, y el otro se cierra por ese lado.
+- **Se cura.** Tras 6 segundos sin recibir golpes desaparece todo el daño.
+- **Se nota.** Cada golpe extiende una onda por la luz desde el punto del impacto, y cuando está a punto de caer parpadea, la recorren pequeños rayos y su emisor hace sonar una alarma. Cuando cae, el emisor zumba con estática hasta que se recarga. En los domos, el haz central también chisporrotea. Con la opción de Minecraft para ocultar los destellos de los relámpagos activada, el parpadeo pasa a ser una pulsación lenta.
+- **Con Halo Weapons instalado**, cuatro disparos cargados de la pistola de plasma, o cuatro ráfagas seguidas del rifle de plasma hasta que se caliente, derriban una luz. Ningún mod necesita al otro.
+
 ## Cómo se comporta la luz
 
 - **Controlada con redstone.** Los emisores se encienden con una señal de redstone y retraen su luz cuando la señal se corta.
@@ -70,11 +81,27 @@ La primera vez que ejecutas el mod se crea `config/forerunner_bridges_and_barrie
 
 ```properties
 max_light_length=40
+bridge_health=300
+barrier_health=300
+soft_barrier_health=300
+dome_health=300
+explosion_damage=100
+heal_seconds=6
+recharge_seconds=10
+projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 ```
 
-`max_light_length` es la longitud máxima, en bloques, de los puentes de luz, las barreras de luz y los haces de energía luminosa. Acepta valores de 1 a 128; fuera de ese rango se ajusta al límite y se escribe un aviso en el registro. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor después de cambiarlo.
+`max_light_length` es la longitud máxima, en bloques, de los puentes de luz, las barreras de luz y los haces de energía luminosa. Acepta valores de 1 a 128; fuera de ese rango se ajusta al límite y se escribe un aviso en el registro.
 
-En un servidor manda el archivo del servidor: la longitud se decide donde se colocan los bloques.
+- `bridge_health`, `barrier_health`, `soft_barrier_health` y `dome_health`: daño que aguanta cada luz antes de sobrecargarse. Con 0 no se puede sobrecargar.
+- `explosion_damage`: cuánto dañan las explosiones a las luces, en porcentaje. Con 0 no las dañan.
+- `heal_seconds`: segundos sin golpes hasta que una luz se cura.
+- `recharge_seconds`: segundos que un emisor sobrecargado sigue apagado.
+- `projectile_damage`: cuánto dañan a las luces algunos proyectiles, separados por comas. `mod:proyectil=x2` duplica su daño normal y `mod:proyectil=12` hace que siempre sea 12.
+
+Todo menos `projectile_damage` se puede cambiar dentro del juego y sin reiniciar: con el botón de configuración de [Mod Menu](https://modrinth.com/mod/modmenu) (opcional) o con el comando `/forerunner_config`. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor si lo editas a mano.
+
+En un servidor manda la configuración del servidor. La pantalla la muestra, y solo los operadores pueden cambiarla.
 
 Los haces largos no salen gratis. Cada activación coloca un bloque por paso dentro de un mismo tick, y un haz que llega más allá de los chunks cargados obliga a cargarlos, o a generarlos.
 

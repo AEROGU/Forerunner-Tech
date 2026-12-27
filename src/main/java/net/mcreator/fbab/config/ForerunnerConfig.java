@@ -7,6 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 import org.slf4j.Logger;
@@ -16,8 +20,9 @@ import org.slf4j.LoggerFactory;
  * Configuracion del mod. Unica fuente de verdad para los valores ajustables.
  *
  * El archivo se crea en la carpeta "config" del juego la primera vez que se lee,
- * con los valores por defecto. Se lee una sola vez por ejecucion: para aplicar un
- * cambio hay que reiniciar el juego o el servidor.
+ * con los valores por defecto. Si es de una version anterior, se le anaden los valores
+ * que le faltan sin tocar los demas. Se lee una sola vez por ejecucion, pero la pantalla
+ * de configuracion aplica sus cambios al momento y los guarda aqui.
  *
  * Esta clase no la genera MCreator. Es codigo propio y no depende de NeoForge ni
  * de Fabric, para que sea identica en todas las ramas del mod.
@@ -31,10 +36,65 @@ public final class ForerunnerConfig {
 	public static final int DEFAULT_MAX_LIGHT_LENGTH = 40;
 
 	private static final String FILE_NAME = "forerunner_bridges_and_barriers.properties";
-	private static final String KEY_MAX_LIGHT_LENGTH = "max_light_length";
+	private static final String KEY_DAMAGE = "projectile_damage";
+	private static final String DEFAULT_DAMAGE = "halo_weapons:plasma_pistol_charged_bolt=x2";
 	private static final Logger LOGGER = LoggerFactory.getLogger("forerunner_bridges_and_barriers");
 
-	private static volatile int maxLightLength = -1;
+	/** Un numero entero ajustable, con su rango y lo que se escribe en el archivo para explicarlo. */
+	public enum Value {
+		MAX_LIGHT_LENGTH(DEFAULT_MAX_LIGHT_LENGTH, 1, MAX_SUPPORTED_LIGHT_LENGTH, """
+				maximum length, in blocks, of light bridges, light barriers
+				and light power beams. Long beams load far away chunks and cost more per activation.
+				Longitud maxima, en bloques, de puentes de luz, barreras de luz y haces de
+				energia luminosa. Los haces largos cargan chunks lejanos y cuestan mas por activacion."""), //
+		BRIDGE_HEALTH(300, 0, 100000, """
+				damage a hard light bridge takes before it overloads. 0: it never does.
+				Dano que aguanta un puente de luz dura antes de sobrecargarse. 0: nunca se sobrecarga."""), //
+		BARRIER_HEALTH(300, 0, 100000, """
+				the same for hard light barriers.
+				Lo mismo para las barreras de luz dura."""), //
+		SOFT_BARRIER_HEALTH(300, 0, 100000, """
+				the same for soft light barriers.
+				Lo mismo para las barreras de luz blanda."""), //
+		DOME_HEALTH(300, 0, 100000, """
+				the same for domes.
+				Lo mismo para los domos."""), //
+		EXPLOSION_DAMAGE(100, 0, 10000, """
+				how much explosions hurt the lights, in percent. Up close a creeper deals 22,
+				TNT 40 and an end crystal 90. 0: explosions do not hurt them.
+				Cuanto danan las explosiones a las luces, en porcentaje. De cerca un creeper hace 22,
+				la TNT 40 y un cristal del End 90. 0: las explosiones no las danan."""), //
+		HEAL_SECONDS(6, 1, 3600, """
+				seconds without being hit after which a light recovers from all its damage.
+				Segundos sin recibir golpes tras los que una luz se recupera de todo el dano."""), //
+		RECHARGE_SECONDS(10, 1, 3600, """
+				seconds an overloaded emitter stays off before it turns on again.
+				Segundos que un emisor sobrecargado sigue apagado antes de volver a encenderse.""");
+
+		public final int byDefault, min, max;
+		private final String about;
+
+		Value(int byDefault, int min, int max, String about) {
+			this.byDefault = byDefault;
+			this.min = min;
+			this.max = max;
+			this.about = about;
+		}
+
+		public String key() {
+			return name().toLowerCase(Locale.ROOT);
+		}
+
+		public int clamp(int value) {
+			return Math.max(min, Math.min(max, value));
+		}
+	}
+
+	/** Lo que hay en el archivo. No cambia: al ajustar algo se sustituye entero. */
+	private record Settings(Map<Value, Integer> values, String damage, Map<String, String> damageById) {
+	}
+
+	private static volatile Settings settings;
 
 	private ForerunnerConfig() {
 	}
@@ -44,77 +104,134 @@ public final class ForerunnerConfig {
 	 * Lo llaman los procedimientos del mod.
 	 */
 	public static int maxLightLength() {
-		int value = maxLightLength;
-		if (value < 0) {
-			synchronized (ForerunnerConfig.class) {
-				if (maxLightLength < 0)
-					maxLightLength = load();
-				value = maxLightLength;
-			}
+		return get(Value.MAX_LIGHT_LENGTH);
+	}
+
+	public static int get(Value value) {
+		return settings().values.get(value);
+	}
+
+	/**
+	 * Dano que hace un proyectil a una luz, dado el que hace normalmente. El archivo puede
+	 * multiplicarlo ("x2") o fijarlo ("12") para cada tipo de proyectil.
+	 */
+	public static float projectileDamage(String id, float normal) {
+		String rule = settings().damageById.get(id);
+		if (rule == null)
+			return normal;
+		return rule.startsWith("x") ? normal * Float.parseFloat(rule.substring(1)) : Float.parseFloat(rule);
+	}
+
+	/** Cambia valores y los guarda en el archivo. */
+	public static void set(Map<Value, Integer> changes) {
+		synchronized (ForerunnerConfig.class) {
+			Settings old = settings();
+			Map<Value, Integer> values = new EnumMap<>(old.values);
+			changes.forEach((value, number) -> values.put(value, value.clamp(number)));
+			settings = new Settings(values, old.damage, old.damageById);
+			write(configDir().resolve(FILE_NAME), settings);
 		}
-		return value;
 	}
 
 	/** Vuelve a leer el archivo de configuracion. */
 	public static void reload() {
 		synchronized (ForerunnerConfig.class) {
-			maxLightLength = load();
+			settings = load();
 		}
 	}
 
-	private static int load() {
+	private static Settings settings() {
+		if (settings == null) {
+			synchronized (ForerunnerConfig.class) {
+				if (settings == null)
+					settings = load();
+			}
+		}
+		return settings;
+	}
+
+	private static Settings load() {
 		Path file = configDir().resolve(FILE_NAME);
 		Properties properties = new Properties();
-		if (Files.isRegularFile(file)) {
+		boolean exists = Files.isRegularFile(file), readable = true;
+		if (exists) {
 			try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
 				properties.load(reader);
 			} catch (IOException | IllegalArgumentException e) {
 				LOGGER.warn("No se pudo leer {}, se usan los valores por defecto: {}", file, e.toString());
-				return DEFAULT_MAX_LIGHT_LENGTH;
+				readable = false;
 			}
-		} else {
-			write(file);
-			return DEFAULT_MAX_LIGHT_LENGTH;
 		}
-		return readLength(properties, file);
+		boolean complete = properties.containsKey(KEY_DAMAGE);
+		Map<Value, Integer> values = new EnumMap<>(Value.class);
+		for (Value value : Value.values()) {
+			values.put(value, read(properties, value, file));
+			complete &= properties.containsKey(value.key());
+		}
+		String damage = properties.getProperty(KEY_DAMAGE, DEFAULT_DAMAGE).trim();
+		Settings loaded = new Settings(values, damage, readDamage(damage, file));
+		// Un archivo que no se puede leer se deja como esta, para que se pueda corregir.
+		if (readable && !complete)
+			write(file, loaded);
+		return loaded;
 	}
 
-	private static int readLength(Properties properties, Path file) {
-		String raw = properties.getProperty(KEY_MAX_LIGHT_LENGTH);
+	private static int read(Properties properties, Value value, Path file) {
+		String raw = properties.getProperty(value.key());
 		if (raw == null)
-			return DEFAULT_MAX_LIGHT_LENGTH;
-		int value;
+			return value.byDefault;
+		int number;
 		try {
-			value = Integer.parseInt(raw.trim());
+			number = Integer.parseInt(raw.trim());
 		} catch (NumberFormatException e) {
-			LOGGER.warn("{}: {} no es un numero entero, se usa {}", file, KEY_MAX_LIGHT_LENGTH, DEFAULT_MAX_LIGHT_LENGTH);
-			return DEFAULT_MAX_LIGHT_LENGTH;
+			LOGGER.warn("{}: {} no es un numero entero, se usa {}", file, value.key(), value.byDefault);
+			return value.byDefault;
 		}
-		int clamped = Math.max(1, Math.min(MAX_SUPPORTED_LIGHT_LENGTH, value));
-		if (clamped != value)
-			LOGGER.warn("{}: {} = {} esta fuera del rango 1-{}, se usa {}", file, KEY_MAX_LIGHT_LENGTH, value, MAX_SUPPORTED_LIGHT_LENGTH, clamped);
+		int clamped = value.clamp(number);
+		if (clamped != number)
+			LOGGER.warn("{}: {} = {} esta fuera del rango {}-{}, se usa {}", file, value.key(), number, value.min, value.max, clamped);
 		return clamped;
 	}
 
-	private static void write(Path file) {
+	private static Map<String, String> readDamage(String text, Path file) {
+		Map<String, String> rules = new LinkedHashMap<>();
+		for (String entry : text.split(",")) {
+			if (entry.isBlank())
+				continue;
+			int equals = entry.indexOf('=');
+			String rule = equals < 0 ? "" : entry.substring(equals + 1).trim().toLowerCase(Locale.ROOT);
+			try {
+				float number = Float.parseFloat(rule.startsWith("x") ? rule.substring(1) : rule);
+				if (!(number >= 0) || Float.isInfinite(number))
+					throw new NumberFormatException();
+				rules.put(entry.substring(0, equals).trim(), rule);
+			} catch (NumberFormatException e) {
+				LOGGER.warn("{}: no se entiende \"{}\" en {}, se ignora", file, entry.trim(), KEY_DAMAGE);
+			}
+		}
+		return Map.copyOf(rules);
+	}
+
+	private static void write(Path file, Settings settings) {
 		try {
 			Path parent = file.getParent();
 			if (parent != null)
 				Files.createDirectories(parent);
 			try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
 				writer.write("# Forerunner Bridges and Barriers\n");
-				writer.write("#\n");
-				writer.write("# " + KEY_MAX_LIGHT_LENGTH + ": maximum length, in blocks, of light bridges, light barriers\n");
-				writer.write("# and light power beams. Range 1-" + MAX_SUPPORTED_LIGHT_LENGTH + ", default " + DEFAULT_MAX_LIGHT_LENGTH + ".\n");
-				writer.write("# Longitud maxima, en bloques, de puentes de luz, barreras de luz y haces de\n");
-				writer.write("# energia luminosa. Rango 1-" + MAX_SUPPORTED_LIGHT_LENGTH + ", por defecto " + DEFAULT_MAX_LIGHT_LENGTH + ".\n");
-				writer.write("#\n");
-				writer.write("# Long beams load far away chunks and cost more per activation.\n");
-				writer.write("# Los haces largos cargan chunks lejanos y cuestan mas por activacion.\n");
-				writer.write(KEY_MAX_LIGHT_LENGTH + "=" + DEFAULT_MAX_LIGHT_LENGTH + "\n");
+				for (Value value : Value.values()) {
+					writer.write("\n# " + value.key() + ": " + value.about.replace("\n", "\n# ") + "\n");
+					writer.write("# Range / Rango: " + value.min + "-" + value.max + ". Default / Por defecto: " + value.byDefault + ".\n");
+					writer.write(value.key() + "=" + settings.values.get(value) + "\n");
+				}
+				writer.write("\n# " + KEY_DAMAGE + ": how much some projectiles hurt the lights, separated by commas.\n");
+				writer.write("# \"mod:projectile=x2\" doubles its normal damage; \"mod:projectile=12\" makes it always 12.\n");
+				writer.write("# Cuanto danan a las luces algunos proyectiles, separados por comas.\n");
+				writer.write("# \"mod:proyectil=x2\" duplica su dano normal; \"mod:proyectil=12\" hace que siempre sea 12.\n");
+				writer.write(KEY_DAMAGE + "=" + settings.damage + "\n");
 			}
 		} catch (IOException e) {
-			LOGGER.warn("No se pudo crear {}: {}", file, e.toString());
+			LOGGER.warn("No se pudo guardar {}: {}", file, e.toString());
 		}
 	}
 

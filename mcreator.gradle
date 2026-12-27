@@ -1,0 +1,11 @@
+// Mod Menu es opcional: solo hace falta para compilar su boton de configuracion (ModMenuEntry).
+repositories {
+    maven {
+        url = "https://maven.terraformersmc.com/releases/"
+        content { includeGroup "com.terraformersmc" }
+    }
+}
+
+dependencies {
+    compileOnly("com.terraformersmc:modmenu:22.0.0-rc.3") { transitive = false }
+}

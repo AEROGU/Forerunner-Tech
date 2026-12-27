@@ -6,6 +6,9 @@
   "mixins": [
     "LivingEntityMixin",
     "PlayerMixin",
+    "AbstractArrowMixin",
+    "ProjectileMixin",
+    "ServerExplosionMixin",
     "ItemStackMixin",
     "BlockItemMixin",
     "BoneMealItemMixin",

@@ -176,6 +176,12 @@ final class LightPulses {
 		});
 	}
 
+	/** La luz de un emisor encendido, o null. */
+	@Nullable
+	static Beam beam(BlockPos emitter) {
+		return BEAMS.get(emitter);
+	}
+
 	/** Mide ya la luz a la que pertenece un bloque recien puesto, sin esperar a que le toque. */
 	static void refreshLine(ClientLevel level, LightShape shape, Direction facing, BlockPos light) {
 		BlockPos.MutableBlockPos pos = light.mutable();

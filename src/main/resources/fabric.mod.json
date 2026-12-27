@@ -20,6 +20,9 @@
     ],
     "client": [
       "net.mcreator.fbab.ForerunnerBridgesAndBarriersModClient"
+    ],
+    "modmenu": [
+      "net.mcreator.fbab.client.ModMenuEntry"
     ]
   },
   "mixins": [

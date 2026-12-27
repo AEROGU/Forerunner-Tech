@@ -29,7 +29,7 @@ Power a *Dome emitter* and it fires a beam straight up that opens like a funnel 
 
 ### Soft light barrier
 
-The *Soft light barrier emitter* projects an intelligent phase barrier: players and mobs walk right through it, but water, lava and any other fluid can't. Use it for underwater tunnels, to hold back lava, or to seal a pool you can still walk in and out of.
+The *Soft light barrier emitter* projects an intelligent phase barrier: players and mobs walk right through it, but water, lava and any other fluid can't. Use it for underwater tunnels, to hold back lava, or to seal a pool you can still walk in and out of. Projectiles don't get through either: arrows, tridents, snowballs and plasma all stop at it.
 
 ### Long-distance redstone
 
@@ -54,6 +54,17 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 - It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
 - A solid block in the way cuts the beam.
 
+## Overloading the light
+
+Bridges, barriers, soft light and domes take damage. Hit them hard enough and they overload: the light breaks apart, its emitter throws sparks for 10 seconds, and then it switches back on if it still has a redstone signal.
+
+- **It is total damage.** Every projectile, melee hit and explosion adds up, whoever it comes from, so a group brings a light down faster. Each light takes 300 by default.
+- **Explosions hurt by power and distance.** Up close, a creeper deals 22, TNT 40 and an end crystal 90, so eight TNT or four crystals bring a light down. Each explosion counts once per light, and solid blocks in between protect it.
+- **Joined emitters share it.** A wide bridge or a whole wall takes damage and falls as one. Of two linked domes, only the one that was hit falls, and the other closes on that side.
+- **It heals.** After 6 seconds without a hit, all the damage is gone.
+- **You can see it.** Every hit sends a ripple across the light from the point of impact, and when it is about to fall it flickers, small bolts crawl over it and its emitter sounds an alarm. Once it falls, the emitter hums with static until it has recharged. The central beam of a dome crackles too. With Minecraft's "Hide Lightning Flashes" option on, the flicker becomes a slow pulse.
+- **With Halo Weapons installed**, four charged plasma pistol shots, or four plasma rifle bursts in a row up to overheating, bring down a light. Neither mod needs the other.
+
 ## How the light behaves
 
 - **Redstone-controlled.** Emitters switch on with a redstone signal and retract their light when it stops.
@@ -70,11 +81,27 @@ The first time you run the mod it creates `config/forerunner_bridges_and_barrier
 
 ```properties
 max_light_length=40
+bridge_health=300
+barrier_health=300
+soft_barrier_health=300
+dome_health=300
+explosion_damage=100
+heal_seconds=6
+recharge_seconds=10
+projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 ```
 
-`max_light_length` is the maximum length, in blocks, of light bridges, light barriers and light power beams. It accepts values from 1 to 128; anything outside that range is clamped and a warning is written to the log. The file is read once at startup, so restart the game or the server after changing it.
+`max_light_length` is the maximum length, in blocks, of light bridges, light barriers and light power beams. It accepts values from 1 to 128; anything outside that range is clamped and a warning is written to the log.
 
-On a server, the server's own file is the one that counts: the length is decided where the blocks are placed.
+- `bridge_health`, `barrier_health`, `soft_barrier_health` and `dome_health`: damage each light takes before it overloads. With 0 it can't be overloaded.
+- `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
+- `heal_seconds`: seconds without a hit before a light heals.
+- `recharge_seconds`: seconds an overloaded emitter stays off.
+- `projectile_damage`: how much specific projectiles hurt the lights, separated by commas. `mod:projectile=x2` doubles their normal damage and `mod:projectile=12` makes it always 12.
+
+You can change everything except `projectile_damage` inside the game, with no restart: use the settings button in [Mod Menu](https://modrinth.com/mod/modmenu) (optional) or the `/forerunner_config` command. The file itself is read once at startup, so restart the game or the server if you edit it by hand.
+
+On a server, the server's own settings are the ones that count. The settings screen shows them, and only operators can change them.
 
 Longer beams are not free. Each activation places one block per step in a single tick, and a beam that reaches past the loaded chunks forces those chunks to load, or to be generated.
 
