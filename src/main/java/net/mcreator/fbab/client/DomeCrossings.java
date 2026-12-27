@@ -119,7 +119,7 @@ final class DomeCrossings {
 	}
 
 	/** Altura de la superficie del agua en esa posicion o justo debajo, o NaN si no hay. */
-	private static float surfaceAt(ClientLevel level, BlockPos.MutableBlockPos pos) {
+	static float surfaceAt(ClientLevel level, BlockPos.MutableBlockPos pos) {
 		FluidState fluid = level.getFluidState(pos);
 		if (fluid.isEmpty()) {
 			pos.move(0, -1, 0);
@@ -130,7 +130,7 @@ final class DomeCrossings {
 		return level.getFluidState(pos.move(0, 1, 0)).isEmpty() ? y + fluid.getOwnHeight() : Float.NaN;
 	}
 
-	private static boolean crosses(List<DomeMesh.Vertex> shape, float surface) {
+	static boolean crosses(List<DomeMesh.Vertex> shape, float surface) {
 		boolean above = false, below = false;
 		for (DomeMesh.Vertex p : shape) {
 			above |= p.y() > surface;
