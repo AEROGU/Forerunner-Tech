@@ -7,13 +7,17 @@ import java.util.WeakHashMap;
 
 import org.jetbrains.annotations.Nullable;
 
+import it.unimi.dsi.fastutil.longs.Long2LongMap;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -23,6 +27,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.redstone.Orientation;
 
 /**
@@ -32,6 +38,9 @@ import net.minecraft.world.level.redstone.Orientation;
  * polvo de redstone: la senal mas fuerte que entra por cualquiera sale igual por todos, sin
  * perderse por el camino. Entre el cable y el conductor se pierde un nivel, y eso basta para que
  * no se mantengan encendidos el uno al otro cuando se quita la fuente.
+ *
+ * Nunca carga chunks: el conductor acaba donde acaba el mundo cargado. La parte que quedo fuera se
+ * pone al dia cuando su chunk vuelve a cargarse.
  */
 public class ConduitBlock extends Block {
 	public static final IntegerProperty POWER = BlockStateProperties.POWER;
@@ -43,11 +52,16 @@ public class ConduitBlock extends Block {
 	private record Checked(long time, LongSet blocks) {
 	}
 
-	/** Ultimo conductor encendido que se recorrio, con el bloque por el que entra su senal. */
-	private static final Map<Level, Fed> FED = new WeakHashMap<>();
+	/** Ultimos conductores encendidos que se recorrieron, con el bloque por el que entra su senal. El mas reciente, primero. */
+	private static final Map<Level, List<Fed>> FED = new WeakHashMap<>();
+	private static final int MAX_FED = 32;
 
 	private record Fed(LongSet blocks, BlockPos source, int power) {
 	}
+
+	/** Chunks con conductores que acaban de cargarse, y el tick hasta el que se espera a poder tocarlos. */
+	private static final Map<Level, Long2LongMap> READY = new WeakHashMap<>();
+	private static final int READY_WAIT = 200;
 
 	public ConduitBlock(BlockBehaviour.Properties properties) {
 		// No es conductor en el sentido del juego: si lo fuera, una senal lo cruzaria sin encenderlo.
@@ -77,7 +91,7 @@ public class ConduitBlock extends Block {
 			return;
 		int input = input(level, pos), joined = -1;
 		for (Direction direction : DIRECTIONS) {
-			BlockState neighbor = level.getBlockState(pos.relative(direction));
+			BlockState neighbor = at(level, pos.relative(direction));
 			if (!neighbor.is(this))
 				continue;
 			int power = neighbor.getValue(POWER);
@@ -90,7 +104,7 @@ public class ConduitBlock extends Block {
 		// Caso normal: se suma a lo que ya habia, sin tener que recorrerlo.
 		int power = Math.max(joined, input);
 		if (power != state.getValue(POWER)) {
-			level.setBlock(pos, state.setValue(POWER, power), UPDATE_CLIENTS);
+			setPower(level, pos, state, power);
 			notifyOthers(level, pos);
 		}
 	}
@@ -111,8 +125,21 @@ public class ConduitBlock extends Block {
 	 * cada vez que cambia algo a su lado. Si se ha partido, lo resuelve tick.
 	 */
 	private boolean isStillFed(Level level, BlockPos pos, int power) {
-		Fed fed = FED.get(level);
-		return fed != null && fed.power == power && fed.blocks.contains(pos.asLong()) && level.getBlockState(fed.source).is(this) && input(level, fed.source) == power;
+		Fed fed = fed(level, pos);
+		return fed != null && fed.power == power && isFeeding(level, fed);
+	}
+
+	/** Si la fuente sigue dando su senal. En un chunk sin cargar no ha podido cambiar. */
+	private boolean isFeeding(Level level, Fed fed) {
+		return !isLoaded(level, fed.source) || level.getBlockState(fed.source).is(this) && input(level, fed.source) == fed.power;
+	}
+
+	private static @Nullable Fed fed(Level level, BlockPos pos) {
+		for (Fed fed : FED.getOrDefault(level, List.of())) {
+			if (fed.blocks.contains(pos.asLong()))
+				return fed;
+		}
+		return null;
 	}
 
 	@Override
@@ -123,7 +150,7 @@ public class ConduitBlock extends Block {
 		// Puede haberse partido en trozos sin fuente. Se espera un tick por si se quitan muchos a la vez.
 		for (Direction direction : DIRECTIONS) {
 			BlockPos next = pos.relative(direction);
-			if (level.getBlockState(next).is(this))
+			if (at(level, next).is(this))
 				level.scheduleTick(next, this, 1);
 		}
 	}
@@ -141,6 +168,68 @@ public class ConduitBlock extends Block {
 		}
 	}
 
+	/** Un chunk recien cargado: si tiene conductores, se comparan con los de al lado en cuanto acabe el tick. */
+	void onChunkReady(ServerLevel level, LevelChunk chunk) {
+		for (LevelChunkSection section : chunk.getSections()) {
+			if (!section.hasOnlyAir() && section.maybeHas(state -> state.is(this))) {
+				READY.computeIfAbsent(level, key -> new Long2LongOpenHashMap()).put(ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()), level.getGameTime() + READY_WAIT);
+				return;
+			}
+		}
+	}
+
+	void onTickEnd(ServerLevel level) {
+		Long2LongMap ready = READY.get(level);
+		if (ready == null || ready.isEmpty())
+			return;
+		List<LevelChunk> chunks = new ArrayList<>();
+		ready.long2LongEntrySet().removeIf(entry -> {
+			LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(entry.getLongKey()), ChunkPos.getZ(entry.getLongKey()));
+			if (chunk != null)
+				chunks.add(chunk);
+			return chunk != null || level.getGameTime() > entry.getLongValue();
+		});
+		for (LevelChunk chunk : chunks)
+			rejoin(level, chunk);
+	}
+
+	/** Revisa los conductores del borde que no llevan la misma senal que su continuacion en el chunk de al lado. */
+	private void rejoin(ServerLevel level, LevelChunk chunk) {
+		LevelChunkSection[] sections = chunk.getSections();
+		for (int index = 0; index < sections.length; index++) {
+			LevelChunkSection section = sections[index];
+			if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(this)))
+				continue;
+			int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				LevelChunk beside = level.getChunkSource().getChunkNow(chunk.getPos().x() + side.getStepX(), chunk.getPos().z() + side.getStepZ());
+				if (beside == null)
+					continue;
+				for (int along = 0; along < 16; along++) {
+					int x = side.getStepX() == 0 ? along : side.getStepX() > 0 ? 15 : 0, z = side.getStepZ() == 0 ? along : side.getStepZ() > 0 ? 15 : 0;
+					for (int y = 0; y < 16; y++) {
+						BlockState state = section.getBlockState(x, y, z);
+						if (!state.is(this))
+							continue;
+						BlockPos pos = chunk.getPos().getBlockAt(x, bottom + y, z);
+						BlockState other = beside.getBlockState(pos.relative(side));
+						if (other.is(this) && other.getValue(POWER) != state.getValue(POWER))
+							update(level, pos);
+					}
+				}
+			}
+		}
+	}
+
+	private static boolean isLoaded(Level level, BlockPos pos) {
+		return !(level instanceof ServerLevel server) || server.getChunkSource().getChunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ())) != null;
+	}
+
+	/** Lo que hay ahi, o aire si no esta cargado: preguntarselo al mundo cargaria el chunk. */
+	private static BlockState at(Level level, BlockPos pos) {
+		return isLoaded(level, pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
+	}
+
 	/** Recalcula la senal de todo el conductor del que forma parte ese bloque, y devuelve sus bloques. */
 	private List<BlockPos> update(Level level, BlockPos origin) {
 		List<BlockPos> members = new ArrayList<>();
@@ -149,11 +238,13 @@ public class ConduitBlock extends Block {
 		seen.add(origin.asLong());
 		int power = 0;
 		BlockPos source = null;
+		boolean cut = false;
 		for (int i = 0; i < members.size(); i++) {
 			BlockPos pos = members.get(i);
 			for (Direction direction : DIRECTIONS) {
 				BlockPos next = pos.relative(direction);
-				BlockState state = level.getBlockState(next);
+				cut |= direction.getAxis() != Direction.Axis.Y && !isLoaded(level, next);
+				BlockState state = at(level, next);
 				if (state.is(this)) {
 					if (seen.add(next.asLong()))
 						members.add(next);
@@ -166,13 +257,38 @@ public class ConduitBlock extends Block {
 				}
 			}
 		}
-		if (source != null)
-			FED.put(level, new Fed(seen, source, power));
+		List<Fed> known = FED.computeIfAbsent(level, key -> new ArrayList<>());
+		if (cut) {
+			// La senal puede venir de mas alla de lo cargado: se sigue por donde se recordaba que iba.
+			for (Fed fed : known) {
+				if (fed.power <= power || seen.contains(fed.source.asLong()) || !isFeeding(level, fed))
+					continue;
+				LongSet path = reachable(level, fed);
+				if (!touches(path, members))
+					continue;
+				power = fed.power;
+				source = fed.source;
+				seen.addAll(path);
+			}
+		}
+		if (source != null) {
+			BlockPos from = source;
+			known.removeIf(fed -> fed.source.equals(from));
+			known.add(0, new Fed(seen, source, power));
+			if (known.size() > MAX_FED)
+				known.remove(MAX_FED);
+		} else {
+			for (BlockPos pos : members) {
+				for (Fed fed : known)
+					fed.blocks.remove(pos.asLong());
+			}
+			known.removeIf(fed -> fed.blocks.isEmpty());
+		}
 		// Primero cambian todos y despues se avisa, para que nadie vea el conductor a medias.
 		List<BlockPos> changed = new ArrayList<>();
 		for (BlockPos pos : members) {
 			BlockState state = level.getBlockState(pos);
-			if (state.is(this) && state.getValue(POWER) != power && level.setBlock(pos, state.setValue(POWER, power), UPDATE_CLIENTS))
+			if (state.is(this) && state.getValue(POWER) != power && setPower(level, pos, state, power))
 				changed.add(pos);
 		}
 		for (BlockPos pos : changed)
@@ -180,10 +296,42 @@ public class ConduitBlock extends Block {
 		return members;
 	}
 
+	/** Lo que sigue unido a la fuente de ese conductor. Lo que no esta cargado sigue como se recordaba. */
+	private LongSet reachable(Level level, Fed fed) {
+		LongSet reached = new LongOpenHashSet();
+		List<BlockPos> pending = new ArrayList<>();
+		pending.add(fed.source);
+		reached.add(fed.source.asLong());
+		for (int i = 0; i < pending.size(); i++) {
+			for (Direction direction : DIRECTIONS) {
+				BlockPos next = pending.get(i).relative(direction);
+				if (fed.blocks.contains(next.asLong()) && (!isLoaded(level, next) || level.getBlockState(next).is(this)) && reached.add(next.asLong()))
+					pending.add(next);
+			}
+		}
+		return reached;
+	}
+
+	private static boolean touches(LongSet blocks, List<BlockPos> members) {
+		for (BlockPos pos : members) {
+			if (blocks.contains(pos.asLong()))
+				return true;
+		}
+		return false;
+	}
+
+	/** En el borde de lo cargado no se avisa a los vecinos de que cambio el bloque: el juego cargaria su chunk. */
+	private static boolean setPower(Level level, BlockPos pos, BlockState state, int power) {
+		boolean edge = false;
+		for (Direction direction : Direction.Plane.HORIZONTAL)
+			edge |= !isLoaded(level, pos.relative(direction));
+		return level.setBlock(pos, state.setValue(POWER, power), edge ? UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE : UPDATE_CLIENTS);
+	}
+
 	private void notifyOthers(Level level, BlockPos pos) {
 		for (Direction direction : DIRECTIONS) {
 			BlockPos next = pos.relative(direction);
-			if (!level.getBlockState(next).is(this))
+			if (isLoaded(level, next) && !level.getBlockState(next).is(this))
 				level.neighborChanged(next, this, null);
 		}
 	}
@@ -193,7 +341,7 @@ public class ConduitBlock extends Block {
 		int power = 0;
 		for (Direction direction : DIRECTIONS) {
 			BlockPos next = pos.relative(direction);
-			BlockState state = level.getBlockState(next);
+			BlockState state = at(level, next);
 			if (!state.is(this))
 				power = Math.max(power, inputFrom(level, next, state, direction));
 		}
@@ -207,7 +355,7 @@ public class ConduitBlock extends Block {
 		// Un bloque solido pasa la senal de lo que lo alimenta, que tambien puede ser cable.
 		for (Direction side : DIRECTIONS) {
 			BlockPos behind = pos.relative(side);
-			BlockState source = level.getBlockState(behind);
+			BlockState source = at(level, behind);
 			power = Math.max(power, lessFromWire(source, source.getDirectSignal(level, behind, side)));
 		}
 		return power;

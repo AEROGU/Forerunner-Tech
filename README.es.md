@@ -41,6 +41,7 @@ Cemento gris Forerunner, pensado para construir los pilares que sostienen tus em
 
 - La señal conserva su fuerza en toda la estructura, por grande que sea.
 - Al entrar desde polvo de redstone pierde un nivel, igual que al avanzar un paso más por el cable.
+- Nunca carga chunks: la señal llega hasta donde el mundo está cargado, y el resto se pone al día cuando se carga. Para activar una máquina lejana sin nadie cerca, mantén cargado todo el recorrido, por ejemplo con `/forceload`.
 
 ## Cómo se comporta la luz
 

@@ -41,6 +41,7 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 
 - The signal keeps its strength across the whole structure, however large.
 - Coming in from redstone dust, it loses one level, just like one more step of dust.
+- It never loads chunks: the signal reaches as far as the world is loaded, and the rest catches up when it loads. To trigger a distant machine with nobody nearby, keep the whole path loaded, for example with `/forceload`.
 
 ## How the light behaves
 
