@@ -1,0 +1,202 @@
+Halo-inspired hard light technology for Minecraft: redstone-controlled bridges and barriers, domes that shelter a whole village, gravity lifts, and beams of light that carry redstone signals, even underwater.
+
+<div align="center">
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/VIDEO_EN" frameborder="0" allowfullscreen></iframe>
+</div>
+
+*[Video en español](https://youtu.be/VIDEO_ES)*
+
+## What it adds
+
+Forerunner Bridges and Barriers takes the ideas of the classic *Light Bridges and Doors* mod and goes further, with devices inspired by the Forerunner technology of the Halo series. Every device is an **emitter**: power it with redstone and it projects light up to **40 blocks** (configurable) in the direction it faces. Cut the signal and the light retracts.
+
+### Hard light
+
+- **Hard light bridge.** A thin platform of solid light you can walk on, projected by the *Hard light bridge emitter*.
+- **Hard light barrier.** A thin wall of solid light that stops players and mobs, projected by the *Hard light barrier emitter*.
+
+### Hard light dome
+
+Power a *Dome emitter* and it fires a beam straight up that opens like a funnel and pours a dome of solid light over everything around it. Right-click the emitter to choose the radius, from **4 to 32 blocks**: the largest one covers a small village.
+
+- It fits the terrain and, like every other light, doesn't pass through solid blocks: caves and tunnels under it stay open, so you can dig your way in. Leave a roof over your tunnel, though: if you break through to the field, it drops through the hole and closes off what is right below it.
+- The field weakens away from open air: through a one-block hole it fades out after about 3 blocks, leaving a rippling edge, and the wider the opening, the further it reaches. An emitter at the edge of a cliff closes against the rock, but on a thin platform the dome leaves a gap underneath.
+- Sunlight passes through it, and it glows like every other light.
+- Domes whose fields touch merge into a single, larger one, with open passage between them. An arc of energy links their emitters, though each one still needs its own redstone signal.
+- A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through.
+
+### Soft light barrier
+
+The *Soft light barrier emitter* projects an intelligent phase barrier: players and mobs walk right through it, but water, lava and any other fluid can't. Use it for underwater tunnels, to hold back lava, or to seal a pool you can still walk in and out of. Projectiles don't get through either: arrows, tridents, snowballs and plasma all stop at it.
+
+### Long-distance redstone
+
+Power a *Light power emitter* with redstone and it projects a beam of light power. While the beam touches a *Light power receiver*, the receiver outputs a full-strength redstone signal (15). It works underwater, with no redstone dust in between, and the beam passes through soft light barriers and domes.
+
+### Forerunner conduit block
+
+Grey Forerunner concrete, made for building the pillars that hold your emitters. Give redstone to any block and every conduit block touching it, directly or through others, lights up its circuit lines at once and passes the signal on to emitters, lamps, dust or anything else next to them.
+
+- The signal keeps its strength across the whole structure, however large.
+- Coming in from redstone dust, it loses one level, just like one more step of dust.
+- It never loads chunks: the signal reaches as far as the world is loaded, and the rest catches up when it loads. To trigger a distant machine with nobody nearby, keep the whole path loaded, for example with `/forceload`.
+
+### Gravity lift
+
+A purple, Covenant-style pad with a beam that carries you up. Just brush against the beam: it pulls you to the center, lifts you and, at the top, throws you the way you are looking.
+
+- Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
+- The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
+- If a block is in the way you are looking, you come out on the free side closest to it, preferably one with a floor.
+- Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
+- A redstone signal turns it on, and it turns off when the signal stops, just like the emitters.
+- A solid block in the way cuts the beam: you get off right below it, even if you chose a greater height.
+- It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
+- Dropped items ride it too, and land where a player would, on the side they were thrown towards. If a wall is in the way, they come out on a free side.
+- Arrows, plasma bolts and any other projectile that crosses the beam bend slightly upwards, without losing damage, except those heading straight for the pad.
+- **The pad is its weak spot.** A single charged plasma pistol shot, or 60 damage, leaves it about to fail: the beam flickers and the alarm sounds. The next hit that does any damage turns it off for 10 seconds, and whoever is riding falls. It heals after 6 seconds without hits.
+- **Emergency brake.** If it is shot down but still gets a redstone signal, a faint halo surrounds the pad: anyone who falls on it, or within one block of it, slows down in mid-air and takes no damage. If the redstone is cut too, there is no brake. So dropping someone from up high means reaching the pad and cutting its power.
+
+**On the ceiling.** Place it under a block and it hangs upside down, with the beam pointing down:
+
+- The beam reaches the first solid block, or the bottom of the world, and carries whoever touches it up to the pad. It speeds up over long distances.
+- Right-clicking only lets you choose how many blocks ahead it drops you off. It lets you go right below the pad: put the arrival floor two blocks below it.
+- To shorten the beam, raise the floor or put a block in its way.
+- If there is a floor lift running below, the floor lift rules as far as its beam reaches.
+- It has no emergency brake when hanging: if it is shot down, you fall.
+
+## Overloading the light
+
+Bridges, barriers, soft light and domes take damage. Hit them hard enough and they overload: the light breaks apart, its emitter throws sparks for 10 seconds, and then it switches back on if it still has a redstone signal.
+
+- **It is total damage.** Every projectile, melee hit and explosion adds up, whoever it comes from, so a group brings a light down faster. Each light takes 300 by default.
+- **Explosions hurt by power and distance.** Up close, a creeper deals 22, TNT 40 and an end crystal 90, so eight TNT or four crystals bring a light down. Each explosion counts once per light, and solid blocks in between protect it.
+- **Light does not burn.** Fire cannot be lit on top of it, not even by the plasma pistol's charged shot.
+- **Joined emitters share it.** A wide bridge or a whole wall takes damage and falls as one. Of two linked domes, only the one that was hit falls, and the other closes on that side.
+- **The emitter is the weak spot.** Hitting a lit emitter directly hurts about five times more: a single charged plasma pistol shot, or an end crystal next to it, leaves the light about to fall. One hit alone never brings it down from there, but the next one that deals any damage does, even an arrow, on the emitter or on the light. By default it takes 60, and it can be changed in the settings.
+- **It heals.** After 6 seconds without a hit, all the damage is gone.
+- **You can see it.** Every hit sends a ripple across the light from the point of impact, and when it is about to fall it flickers, small bolts crawl over it and its emitter sounds an alarm. Once it falls, the emitter hums with static until it has recharged. The central beam of a dome crackles too. With Minecraft's "Hide Lightning Flashes" option on, the flicker becomes a slow pulse.
+- **With Halo Weapons installed**, four charged plasma pistol shots, or four plasma rifle bursts in a row up to overheating, bring down a light. Neither mod needs the other.
+
+## Balanced for PVP
+
+A dome is strong, but it is not a safe room. If you play PVP, keep this in mind.
+
+**Any light can be brought down.** Bridges, barriers, soft light and domes take 300 damage and then overload: they break apart, and their emitters throw sparks for 10 seconds before switching back on.
+
+- Damage from every attacker adds up, so a group brings a light down much faster than one player.
+- Up close, it takes 8 TNT or 4 end crystals. With Halo Weapons, a separate mod coming soon, 4 charged plasma pistol shots.
+- After 6 seconds without a hit, the light heals completely. Keep up the pressure.
+- When it is about to fall, it flickers and its emitter sounds an alarm. Both sides will know.
+
+**The emitter is the weak spot.** One charged shot straight at it leaves the light about to fall, and then even an arrow finishes it. Guard it.
+
+**Domes resonate.** Every dome vibrates at its own frequency. An attacker who gets close enough can raise a dome of their own against yours: the two fields fall into resonance, merge into one and open a way through. If you see someone building at the edge of your dome, stop them.
+
+**Watch the ground.** The field does not pass through solid blocks, so anyone can tunnel under it. If they break through right below the field, it drops into the hole and blocks the way.
+
+**Lifts have an emergency brake.** Shooting down a floor lift does not drop its riders to their deaths: while its pad still has redstone, whoever falls on it lands unharmed. To take that away, an attacker has to reach the pad and cut the power. Ceiling lifts have no brake.
+
+**Everything can be changed.** Server owners can set how much damage each light, emitter and lift takes, how much explosions hurt, and how long lights take to heal and recharge. Set a light's strength to 0 and it can't be destroyed. Use `/forerunner_config`, or [Mod Menu](https://modrinth.com/mod/modmenu) if you have it.
+
+*Halo Weapons is a separate mod by the same author, coming soon. The plasma weapons in the pictures and videos belong to it and are not included here. This mod works on its own; Mod Menu is optional too.*
+
+## How the light behaves
+
+- **Redstone-controlled.** Emitters switch on with a redstone signal and retract their light when it stops.
+- **Any direction.** Emitters can face any of the six directions, so light can also run vertically.
+- **Obstacles stop the light without destroying them.** Light only fills empty space: air, water, lava and replaceable plants such as grass. It stops at anything else, and grows back on its own once the way is clear.
+- **Stronger light cuts weaker light.** Hard light (bridges and hard barriers) cuts through soft light barriers and light power beams. When the stronger light switches off, the one it cut grows back. Lights of equal strength block each other. Soft light barriers and light power beams don't get in each other's way: the beam goes in one side and comes out the other, and the barrier keeps holding back fluids.
+- **Water-friendly.** Bridges, hard barriers and light power beams keep the water in the space they occupy, so placing or removing them underwater never leaves air pockets. Soft barriers push water out; that's their job.
+- **Visible from inside.** Soft barriers and light power beams are drawn on both sides, so you can still see them while standing inside one.
+- **Glowing and permanent.** All lights glow, and every few seconds a pulse of energy runs along bridges, barriers and domes. Bridges and barriers shimmer where they leave the emitter and where they hit a block; if they end in mid-air, the last 5 blocks fade into a rippling edge, but only the look changes: they work all the way to the end. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
+
+## Configuration
+
+The first time you run the mod it creates `config/forerunner_bridges_and_barriers.properties` in your game folder:
+
+```properties
+max_light_length=40
+bridge_health=300
+barrier_health=300
+soft_barrier_health=300
+dome_health=300
+emitter_health=60
+lift_health=60
+explosion_damage=100
+heal_seconds=6
+recharge_seconds=10
+light_transparency=75
+projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
+```
+
+`max_light_length` is the maximum length, in blocks, of light bridges, light barriers and light power beams. It accepts values from 1 to 128; anything outside that range is clamped and a warning is written to the log.
+
+- `bridge_health`, `barrier_health`, `soft_barrier_health` and `dome_health`: damage each light takes before it overloads. With 0 it can't be overloaded.
+- `emitter_health`: damage a lit emitter takes when hit directly before its light is about to fall. With 0, hitting it is like hitting its light.
+- `lift_health`: damage the pad of a gravity lift takes before it is about to fail. With 0 it never fails.
+- `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
+- `heal_seconds`: seconds without a hit before a light heals.
+- `recharge_seconds`: seconds an overloaded emitter stays off.
+- `light_transparency`: how see-through bridges, barriers, soft light and domes look, in percent, from 45 (more solid) to 90 (barely there). It is personal: it only changes what you see.
+- `projectile_damage`: how much specific projectiles hurt the lights, separated by commas. `mod:projectile=x2` doubles their normal damage and `mod:projectile=12` makes it always 12.
+
+You can change everything except `projectile_damage` inside the game, with no restart: use the settings button in [Mod Menu](https://modrinth.com/mod/modmenu) (optional) or the `/forerunner_config` command. The file itself is read once at startup, so restart the game or the server if you edit it by hand.
+
+On a server, the server's own settings are the ones that count. The settings screen shows them, and only operators can change them. The exception is `light_transparency`, which every player chooses for themselves.
+
+Longer beams are not free. Each activation places one block per step in a single tick, and a beam that reaches past the loaded chunks forces those chunks to load, or to be generated.
+
+## Crafting
+
+Use [JEI](https://modrinth.com/mod/jei) or a similar mod for the exact recipe shapes. Ingredients:
+
+| Item | Yield | Ingredients |
+|---|---|---|
+| Hard light bridge emitter | 8 | Diamond, amethyst shard, glowstone, iron ingot, redstone, redstone repeater |
+| Hard light barrier emitter | 1 | Hard light bridge emitter (the two emitters convert into each other) |
+| Dome emitter | 1 | 4 hard light barrier emitters, amethyst shard, 2 glowstone, block of diamond, netherite ingot |
+| Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
+| Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
+| Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
+| Forerunner conduit block | 16 | 7 stone, redstone dust, glowstone dust |
+| Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
+
+All emitters, the receiver, the conduit block and the gravity lift are in the *Forerunner Tech* creative tab.
+
+## Gallery
+
+![A hard light bridge spanning a river](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/master/docs/images/hard-light-bridge.png)
+*A hard light bridge spanning a river.*
+
+![Hard light barriers forming walls over the water](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/master/docs/images/hard-light-barriers.png)
+*Hard light barriers forming walls.*
+
+![Light power emitters sending a signal to a receiver that lights a redstone lamp](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/master/docs/images/light-power-receiver.png)
+*Light power emitters, switched on with levers, send their signal to a receiver that powers a redstone lamp.*
+
+![Light power beams running in several directions, including straight up](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/master/docs/images/light-power-network.png)
+*Light power beams carrying redstone signals in several directions, including straight up.*
+
+## Installation
+
+Install the mod on both the client and the server. In singleplayer, the client is enough.
+
+Languages: English and Spanish (Spain, Mexico and Argentina).
+
+## Old CurseForge page
+
+Earlier versions were published on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/forerunner-bridges-and-barriers). That page is no longer maintained: my account there was tied to a Twitch login I lost access to, and it couldn't be recovered. It's the same mod by the same author; new versions are published here and on [GitHub](https://github.com/AEROGU/Forerunner-Tech).
+
+## Credits
+
+
+Created by Arturo Enrique Rosas Gutiérrez (**AEROGU**, RGMods). Inspired by the *Light Bridges and Doors* mod and by the Forerunner technology of the Halo series.
+
+Sounds from [Pixabay](https://pixabay.com/), adapted for the mod: the alarm of a light about to fall is [*AZ-5*](https://pixabay.com/es/sound-effects/pel%C3%ADculas-y-efectos-especiales-az-5-138707/), by u_b2qv5n9jao, and the recharge static is [*Static Idle Loop Finished*](https://pixabay.com/es/sound-effects/pel%C3%ADculas-y-efectos-especiales-static-idle-loop-finished-40043/), by xFromarge1 (Freesound).
+
+Source code: [GitHub](https://github.com/AEROGU/Forerunner-Tech)
+
+All Rights Reserved.
+
+*Halo is a trademark of Microsoft. This mod is not affiliated with or endorsed by Microsoft or Halo Studios. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.*
