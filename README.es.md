@@ -52,6 +52,8 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 - Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
 - Funciona siempre; una señal de redstone lo apaga.
 - También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
+- También sube los objetos que tires dentro y los deja donde dejaría a un jugador, hacia el lado al que los tiraste. Si ahí hay una pared, salen por un lado libre.
+- Las flechas, los disparos de plasma y cualquier otro proyectil que cruce el haz se desvían un poco hacia arriba, sin perder daño.
 - Un bloque sólido en medio corta el haz.
 
 ## Sobrecargar la luz
@@ -60,7 +62,9 @@ Los puentes, las barreras, la luz blanda y los domos reciben daño. Si los golpe
 
 - **Cuenta el daño total.** Se suma cada proyectil, cada golpe cuerpo a cuerpo y cada explosión, venga de quien venga, así que un grupo derriba una luz más rápido. Cada luz aguanta 300 por defecto.
 - **Las explosiones dañan según su potencia y su distancia.** De cerca, un creeper hace 22, la TNT 40 y un cristal del End 90, así que ocho de TNT o cuatro cristales derriban una luz. Cada explosión cuenta una vez por luz, y los bloques sólidos que haya en medio la protegen.
+- **La luz no arde.** No se le puede prender fuego encima, ni siquiera con el disparo cargado de la pistola de plasma.
 - **Los emisores unidos lo comparten.** Un puente ancho o una pared entera reciben el daño y caen a la vez. De dos domos unidos cae solo el que recibe los golpes, y el otro se cierra por ese lado.
+- **El emisor es el punto débil.** Golpear de lleno un emisor encendido daña unas cinco veces más: un solo disparo cargado de la pistola de plasma, o un cristal del End pegado a él, deja la luz a punto de caer. Un único golpe nunca la derriba, pero el siguiente que haga algún daño sí, aunque sea una flecha, en el emisor o en la luz. Por defecto aguanta 60, y se puede cambiar en la configuración.
 - **Se cura.** Tras 6 segundos sin recibir golpes desaparece todo el daño.
 - **Se nota.** Cada golpe extiende una onda por la luz desde el punto del impacto, y cuando está a punto de caer parpadea, la recorren pequeños rayos y su emisor hace sonar una alarma. Cuando cae, el emisor zumba con estática hasta que se recarga. En los domos, el haz central también chisporrotea. Con la opción de Minecraft para ocultar los destellos de los relámpagos activada, el parpadeo pasa a ser una pulsación lenta.
 - **Con Halo Weapons instalado**, cuatro disparos cargados de la pistola de plasma, o cuatro ráfagas seguidas del rifle de plasma hasta que se caliente, derriban una luz. Ningún mod necesita al otro.
@@ -85,6 +89,7 @@ bridge_health=300
 barrier_health=300
 soft_barrier_health=300
 dome_health=300
+emitter_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -94,6 +99,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 `max_light_length` es la longitud máxima, en bloques, de los puentes de luz, las barreras de luz y los haces de energía luminosa. Acepta valores de 1 a 128; fuera de ese rango se ajusta al límite y se escribe un aviso en el registro.
 
 - `bridge_health`, `barrier_health`, `soft_barrier_health` y `dome_health`: daño que aguanta cada luz antes de sobrecargarse. Con 0 no se puede sobrecargar.
+- `emitter_health`: daño que aguanta un emisor encendido golpeado de lleno antes de que su luz quede a punto de caer. Con 0 es como golpear su luz.
 - `explosion_damage`: cuánto dañan las explosiones a las luces, en porcentaje. Con 0 no las dañan.
 - `heal_seconds`: segundos sin golpes hasta que una luz se cura.
 - `recharge_seconds`: segundos que un emisor sobrecargado sigue apagado.

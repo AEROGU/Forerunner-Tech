@@ -52,6 +52,8 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 - Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
 - It is always on; a redstone signal turns it off.
 - It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
+- Dropped items ride it too, and land where a player would, on the side they were thrown towards. If a wall is in the way, they come out on a free side.
+- Arrows, plasma bolts and any other projectile that crosses the beam bend slightly upwards, without losing damage.
 - A solid block in the way cuts the beam.
 
 ## Overloading the light
@@ -60,7 +62,9 @@ Bridges, barriers, soft light and domes take damage. Hit them hard enough and th
 
 - **It is total damage.** Every projectile, melee hit and explosion adds up, whoever it comes from, so a group brings a light down faster. Each light takes 300 by default.
 - **Explosions hurt by power and distance.** Up close, a creeper deals 22, TNT 40 and an end crystal 90, so eight TNT or four crystals bring a light down. Each explosion counts once per light, and solid blocks in between protect it.
+- **Light does not burn.** Fire cannot be lit on top of it, not even by the plasma pistol's charged shot.
 - **Joined emitters share it.** A wide bridge or a whole wall takes damage and falls as one. Of two linked domes, only the one that was hit falls, and the other closes on that side.
+- **The emitter is the weak spot.** Hitting a lit emitter directly hurts about five times more: a single charged plasma pistol shot, or an end crystal next to it, leaves the light about to fall. One hit alone never brings it down from there, but the next one that deals any damage does, even an arrow, on the emitter or on the light. By default it takes 60, and it can be changed in the settings.
 - **It heals.** After 6 seconds without a hit, all the damage is gone.
 - **You can see it.** Every hit sends a ripple across the light from the point of impact, and when it is about to fall it flickers, small bolts crawl over it and its emitter sounds an alarm. Once it falls, the emitter hums with static until it has recharged. The central beam of a dome crackles too. With Minecraft's "Hide Lightning Flashes" option on, the flicker becomes a slow pulse.
 - **With Halo Weapons installed**, four charged plasma pistol shots, or four plasma rifle bursts in a row up to overheating, bring down a light. Neither mod needs the other.
@@ -85,6 +89,7 @@ bridge_health=300
 barrier_health=300
 soft_barrier_health=300
 dome_health=300
+emitter_health=60
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
@@ -94,6 +99,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 `max_light_length` is the maximum length, in blocks, of light bridges, light barriers and light power beams. It accepts values from 1 to 128; anything outside that range is clamped and a warning is written to the log.
 
 - `bridge_health`, `barrier_health`, `soft_barrier_health` and `dome_health`: damage each light takes before it overloads. With 0 it can't be overloaded.
+- `emitter_health`: damage a lit emitter takes when hit directly before its light is about to fall. With 0, hitting it is like hitting its light.
 - `explosion_damage`: how much explosions hurt the lights, in percent. With 0 they don't.
 - `heal_seconds`: seconds without a hit before a light heals.
 - `recharge_seconds`: seconds an overloaded emitter stays off.
