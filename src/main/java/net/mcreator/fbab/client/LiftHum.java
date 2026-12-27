@@ -32,12 +32,12 @@ final class LiftHum extends AbstractTickableSoundInstance {
 	}
 
 	private void follow(LocalPlayer player) {
-		double bottom = lift.getBlockPos().getY() + 0.5;
-		y = player == null ? bottom : Math.clamp(player.getEyeY(), bottom, bottom + lift.beamLength());
+		double bottom = lift.beamBottom() + 0.5, top = Math.max(bottom, lift.beamTop());
+		y = player == null ? bottom : Math.clamp(player.getEyeY(), bottom, top);
 	}
 
 	static double distance(LiftBlockEntity lift, LocalPlayer player) {
-		double bottom = lift.getBlockPos().getY(), nearest = Math.clamp(player.getEyeY(), bottom, bottom + Math.max(0, lift.beamLength()));
+		double bottom = lift.beamBottom(), nearest = Math.clamp(player.getEyeY(), bottom, Math.max(bottom, lift.beamTop()));
 		return Math.sqrt(player.distanceToSqr(lift.getBlockPos().getX() + 0.5, nearest - player.getEyeHeight(), lift.getBlockPos().getZ() + 0.5));
 	}
 

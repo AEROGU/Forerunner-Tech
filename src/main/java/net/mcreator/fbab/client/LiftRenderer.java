@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -34,7 +36,8 @@ import net.mcreator.fbab.lift.LiftBlockEntity;
 
 /**
  * El haz de los elevadores gravitatorios: una columna violeta con vetas que suben en espiral, anillos
- * de luz y chispas. Es solo un dibujo del cliente; quien mueve a la gente es LiftBlockEntity.
+ * de luz y chispas. En los de techo cuelga de la base hasta el suelo. Dibuja tambien el freno de
+ * emergencia. Es solo un dibujo del cliente; quien mueve a la gente es LiftBlockEntity.
  */
 @Environment(EnvType.CLIENT)
 public final class LiftRenderer {
@@ -49,7 +52,13 @@ public final class LiftRenderer {
 	/** Para saber que tiene delante: alto de cada tramo, cada cuantos ticks se mira y hasta que distancia. */
 	private static final int SPAN = 2, LOOK_TICKS = 5;
 	private static final double LOOK_DISTANCE = 64;
-	private static final double NEAR = 14, FAR = 40, MAX_DISTANCE = 192;
+	private static final double NEAR = 14, FAR = 40, FARTHEST = 96, MAX_DISTANCE = 192;
+	/** En los haces muy largos las chispas solo se dibujan alrededor de quien mira. */
+	private static final float MOTE_WINDOW = 26;
+	/** Freno de emergencia: ticks que dura, y radio de lo que protege. */
+	private static final float CUSHION_TICKS = 26, CUSHION_RADIUS = 1.5f;
+	/** Lo que tarda en llegar al suelo quien cae, desde que se le empieza a frenar. */
+	private static final float CUSHION_LANDING = 10;
 
 	private static final Map<LiftBlockEntity, View> VIEWS = new HashMap<>();
 	private static double ticks;
@@ -61,6 +70,35 @@ public final class LiftRenderer {
 		/** Por cada tramo de SPAN bloques, si tiene delante un bloque translucido. Se revisa cada pocos ticks. */
 		boolean[] screened = {};
 		LiftHum hum;
+	}
+
+	/** Un haz ya partido en tramos: donde se corta, con cuantos lados se dibuja cada uno y si se ve a traves de algo. */
+	private record Beam(boolean hanging, float start, float tip, float fade, float[] cuts, int[] sides, boolean[] veiled) {
+		int at(float height) {
+			int low = 0, high = sides.length - 1;
+			while (low < high) {
+				int middle = (low + high + 1) >>> 1;
+				if (cuts[middle] <= height)
+					low = middle;
+				else
+					high = middle - 1;
+			}
+			return low;
+		}
+
+		/** Mas estrecho junto a la base. */
+		float radius(float height) {
+			return flare(hanging ? tip - height : height);
+		}
+
+		float fade(float height) {
+			return hanging ? Math.clamp((height - start) / fade, 0, 1) : fadeOut(height, tip, fade);
+		}
+
+		/** Mas brillante junto a la base. */
+		float glow(float height) {
+			return 1 + 0.8f * Math.max(0, 1 - (hanging ? tip - height : height));
+		}
 	}
 
 	private LiftRenderer() {
@@ -105,7 +143,7 @@ public final class LiftRenderer {
 			view.length = view.fresh ? view.lastLength : Mth.lerp(0.3f, view.length, (float) lift.beamLength());
 			view.fresh = false;
 			if ((ticks + lift.getBlockPos().hashCode() % LOOK_TICKS) % LOOK_TICKS == 0)
-				view.screened = screened(level, minecraft.gameRenderer.mainCamera().position(), lift.getBlockPos(), view.length);
+				view.screened = screened(level, minecraft.gameRenderer.mainCamera().position(), lift.getBlockPos(), bottom(lift, view.length), view.length);
 			if (lift.isActive() && minecraft.player != null && (view.hum == null || view.hum.isStopped()) && LiftHum.distance(lift, minecraft.player) < LiftHum.RANGE) {
 				view.hum = new LiftHum(lift);
 				minecraft.getSoundManager().play(view.hum);
@@ -113,14 +151,21 @@ public final class LiftRenderer {
 		}
 	}
 
+	/** Donde empieza por abajo un haz de ese largo. */
+	private static double bottom(LiftBlockEntity lift, float length) {
+		return lift.isHanging() ? lift.beamTop() - length : lift.getBlockPos().getY();
+	}
+
 	/** Que tramos del haz se ven a traves de cristal, agua u otra luz. */
-	private static boolean[] screened(ClientLevel level, Vec3 eye, BlockPos pos, float length) {
+	private static boolean[] screened(ClientLevel level, Vec3 eye, BlockPos pos, double bottom, float length) {
 		if (eye.distanceToSqr(pos.getX() + 0.5, eye.y, pos.getZ() + 0.5) > LOOK_DISTANCE * LOOK_DISTANCE)
 			return new boolean[0];
 		boolean wet = !level.getFluidState(BlockPos.containing(eye)).isEmpty();
 		boolean[] result = new boolean[Mth.ceil(length / SPAN)];
 		for (int i = 0; i < result.length; i++) {
-			Vec3 target = new Vec3(pos.getX() + 0.5, pos.getY() + (i + 0.5) * SPAN, pos.getZ() + 0.5);
+			Vec3 target = new Vec3(pos.getX() + 0.5, bottom + (i + 0.5) * SPAN, pos.getZ() + 0.5);
+			if (Math.abs(target.y - eye.y) > LOOK_DISTANCE)
+				continue;
 			result[i] = BlockGetter.traverseBlocks(eye, target, level, (world, at) -> isScreen(world.getBlockState(at), wet) ? true : null, world -> false);
 		}
 		return result;
@@ -138,69 +183,106 @@ public final class LiftRenderer {
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		for (Map.Entry<LiftBlockEntity, View> entry : VIEWS.entrySet()) {
 			View view = entry.getValue();
-			BlockPos pos = entry.getKey().getBlockPos();
-			float power = Mth.lerp(partial, view.lastPower, view.power), full = Mth.lerp(partial, view.lastLength, view.length) - BASE;
-			double x = pos.getX() + 0.5 - camera.x, y = pos.getY() + BASE - camera.y, z = pos.getZ() + 0.5 - camera.z, far = Math.hypot(x, z);
-			if (power <= 0 || full <= 0.2f || far > MAX_DISTANCE)
+			LiftBlockEntity lift = entry.getKey();
+			BlockPos pos = lift.getBlockPos();
+			boolean hanging = lift.isHanging();
+			float power = Mth.lerp(partial, view.lastPower, view.power), length = Mth.lerp(partial, view.lastLength, view.length), base = hanging ? 0 : BASE, full = length - base;
+			double bottom = bottom(lift, length), x = pos.getX() + 0.5 - camera.x, y = bottom + base - camera.y, z = pos.getZ() + 0.5 - camera.z, far = Math.hypot(x, z);
+			if (far > MAX_DISTANCE)
 				continue;
-			// A punto de fallar, parpadea.
-			LightSparks.Unrest unrest = LightSparks.unsteady().get(pos);
-			// Al encenderse sube desde la base; al apagarse solo se desvanece.
-			float eased = 1 - Mth.square(1 - power), tip = entry.getKey().isActive() ? full * eased : full, strength = Math.min(1, power * 1.6f) * (unrest == null ? 1 : unrest.opacity(now));
 			PoseStack pose = new PoseStack();
 			pose.translate(x, y, z);
 			Vector3f eye = new Vector3f((float) -x, (float) -y, (float) -z);
-			int sides = far > FAR ? 8 : far > NEAR ? 12 : 20, seed = pos.hashCode();
-			boolean open = full > entry.getKey().height();
+			double age = lift.getLevel() == null ? CUSHION_TICKS : lift.getLevel().getGameTime() - lift.cushioned() + partial;
+			if (lift.isReserve() || age < CUSHION_TICKS) {
+				boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, new Vec3(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5), null);
+				boolean reserve = lift.isReserve();
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> drawCushion(p, buffer, eye, (float) age, reserve, now));
+			}
+			if (power <= 0 || full <= 0.2f)
+				continue;
+			// A punto de fallar, parpadea.
+			LightSparks.Unrest unrest = LightSparks.unsteady().get(pos);
+			// Al encenderse crece desde la base; al apagarse solo se desvanece.
+			float eased = lift.isActive() ? 1 - Mth.square(1 - power) : 1, strength = Math.min(1, power * 1.6f) * (unrest == null ? 1 : unrest.opacity(now));
+			int seed = pos.hashCode();
+			Beam beam = hanging ? cut(true, full * (1 - eased), full, 0.5f, eye, far) : cut(false, 0, full * eased, full > lift.height() ? FADE : 0.3f, eye, far);
 			// Lo que se ve a traves de un domo, de agua o de cristal va antes que ellos, o lo taparian. El resto,
 			// despues, para que el agua que tiene detras no se pinte encima.
-			float step = sides < 12 ? 2.4f : sides < 20 ? 1.6f : 0.8f;
-			boolean[] veiled = new boolean[Mth.ceil(tip / step) + 1];
 			int count = 0;
-			for (int i = 0; i < veiled.length; i++) {
-				float middle = (i + 0.5f) * step;
-				int span = (int) ((middle + BASE) / SPAN);
-				veiled[i] = span < view.screened.length && view.screened[span] || DomeRenderer.separates(camera, new Vec3(pos.getX() + 0.5, pos.getY() + BASE + middle, pos.getZ() + 0.5), null);
-				if (veiled[i])
+			for (int i = 0; i < beam.veiled.length; i++) {
+				float middle = (beam.cuts[i] + beam.cuts[i + 1]) / 2;
+				int span = (int) ((middle + base) / SPAN);
+				beam.veiled[i] = span < view.screened.length && view.screened[span] || DomeRenderer.separates(camera, new Vec3(pos.getX() + 0.5, bottom + base + middle, pos.getZ() + 0.5), null);
+				if (beam.veiled[i])
 					count++;
 			}
 			if (count > 0)
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, false, (p, buffer) -> draw(p, buffer, eye, tip, open ? FADE : 0.3f, strength, now, sides, seed, step, veiled, true));
-			if (count < veiled.length)
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, tip, open ? FADE : 0.3f, strength, now, sides, seed, step, veiled, false));
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, false, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, true));
+			if (count < beam.veiled.length)
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, false));
 		}
 	}
 
-	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float tip, float fade, float strength, double now, int sides, int seed, float step, boolean[] veiled, boolean behind) {
-		float turn = (float) (now * 0.06 % Mth.TWO_PI), climb = (float) (now * 0.22 % (Mth.TWO_PI * 10));
-		for (int i = 0; i * step < tip; i++) {
-			if (veiled[i] != behind)
+	/** Los de suelo se dibujan enteros con el mismo detalle; los de techo, que pueden ser muy largos, con menos cuanto mas lejos cae cada tramo. */
+	private static Beam cut(boolean hanging, float start, float tip, float fade, Vector3f eye, double far) {
+		List<Float> cuts = new ArrayList<>();
+		List<Integer> sides = new ArrayList<>();
+		cuts.add(start);
+		for (float from = start; from < tip || sides.isEmpty();) {
+			double distance = hanging ? Math.hypot(far, Math.max(0, Math.abs(from - eye.y) - 2)) : far;
+			float step = distance > FARTHEST && hanging ? 6.4f : distance > FAR ? 2.4f : distance > NEAR ? 1.6f : 0.8f;
+			// Los tramos empiezan siempre a la misma altura, para que no bailen al crecer.
+			float to = hanging ? ((float) Math.floor(from / step + 1e-3) + 1) * step : from + step;
+			sides.add(distance > FARTHEST && hanging ? 6 : distance > FAR ? 8 : distance > NEAR ? 12 : 20);
+			from = Math.max(start, Math.min(tip, to));
+			cuts.add(from);
+		}
+		float[] all = new float[cuts.size()];
+		int[] count = new int[sides.size()];
+		for (int i = 0; i < all.length; i++)
+			all[i] = cuts.get(i);
+		for (int i = 0; i < count.length; i++)
+			count[i] = sides.get(i);
+		return new Beam(hanging, start, tip, fade, all, count, new boolean[count.length]);
+	}
+
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, Beam beam, float strength, double now, int seed, boolean behind) {
+		float turn = (float) (now * 0.06 % Mth.TWO_PI), climb = (float) (now * 0.22 % (Mth.TWO_PI * 10)), tip = beam.tip;
+		for (int i = 0; i < beam.sides.length; i++) {
+			if (beam.veiled[i] != behind)
 				continue;
-			float from = i * step, to = Math.min(tip, from + step);
+			float from = beam.cuts[i], to = beam.cuts[i + 1];
 			// Se abre un poco al salir de la base.
-			tube(pose, buffer, eye, from, to, flare(from), flare(to), sides, SHELL, (height, angle) -> {
+			tube(pose, buffer, eye, from, to, beam.radius(from), beam.radius(to), beam.sides[i], SHELL, (height, angle) -> {
 				float vein = 0.55f + 0.3f * Mth.sin(angle * 3 + turn - height * 0.9f) + 0.25f * Mth.sin(angle * 2 - turn * 2 + height * 1.7f - climb);
-				return strength * SHELL_ALPHA * vein * (1 + 0.8f * Math.max(0, 1 - height)) * fadeOut(height, tip, fade);
+				return strength * SHELL_ALPHA * vein * beam.glow(height) * beam.fade(height);
 			});
-			tube(pose, buffer, eye, from, to, CORE_RADIUS, CORE_RADIUS, sides / 2, CORE, (height, angle) -> strength * CORE_ALPHA * (0.8f + 0.2f * Mth.sin(height * 2.3f - climb)) * fadeOut(height, tip, fade));
+			tube(pose, buffer, eye, from, to, CORE_RADIUS, CORE_RADIUS, beam.sides[i] / 2, CORE, (height, angle) -> strength * CORE_ALPHA * (0.8f + 0.2f * Mth.sin(height * 2.3f - climb)) * beam.fade(height));
 		}
 		float offset = (float) (now * RING_SPEED % RING_GAP);
-		for (float height = offset; height < tip; height += RING_GAP) {
-			float middle = height, alpha = strength * RING_ALPHA * fadeOut(height, tip, fade) * Math.min(1, height * 2), radius = flare(height) * 1.03f;
-			if (alpha <= 0.01f || veiled[(int) (height / step)] != behind)
+		for (float height = offset + (float) Math.ceil((beam.start - offset) / RING_GAP) * RING_GAP; height < tip; height += RING_GAP) {
+			int piece = beam.at(height), sides = beam.sides[piece];
+			float middle = height, alpha = strength * RING_ALPHA * beam.fade(height) * Math.min(1, (height - beam.start) * 2), radius = beam.radius(height) * 1.03f;
+			if (alpha <= 0.01f || beam.veiled[piece] != behind)
 				continue;
 			tube(pose, buffer, eye, height - RING_HALF, height, radius, radius, sides, RING, (h, angle) -> h < middle - RING_HALF / 2 ? 0 : alpha);
 			if (sides >= 12)
 				tube(pose, buffer, eye, height, height + RING_HALF / 3, radius, radius, sides, RING, (h, angle) -> h > middle + 0.01f ? 0 : alpha);
 		}
 		// Chispas alargadas que suben por dentro, siempre de cara a quien mira.
-		int motes = Math.min(sides < 12 ? 10 : sides < 20 ? 30 : 90, Math.round(tip * 3.5f));
+		boolean windowed = beam.hanging && tip > MOTE_WINDOW;
+		float window = windowed ? MOTE_WINDOW : tip, low = windowed ? Math.clamp(eye.y - MOTE_WINDOW / 2, 0, tip - MOTE_WINDOW) : 0;
+		int detail = beam.sides[beam.at(Math.clamp(eye.y, beam.start, tip))], motes = Math.min(detail < 12 ? 10 : detail < 20 ? 30 : 90, Math.round(window * 3.5f));
 		for (int i = 0; i < motes; i++) {
 			float a = Mth.frac(Mth.sin(seed % 977 + i * 12.9898f) * 437.585f), b = Mth.frac(Mth.sin(seed % 613 + i * 78.233f) * 269.313f);
-			float height = (float) ((b * tip + now * (0.22 + 0.2 * a)) % tip), radius = RADIUS * (0.2f + 0.72f * b), angle = a * Mth.TWO_PI + turn * (0.5f + a);
+			double travelled = b * window + now * (0.22 + 0.2 * a);
+			float height = low + (float) (windowed ? Mth.positiveModulo(travelled - low, window) : travelled % window), radius = RADIUS * (0.2f + 0.72f * b), angle = a * Mth.TWO_PI + turn * (0.5f + a);
 			float x = Mth.cos(angle) * radius, z = Mth.sin(angle) * radius, dx = eye.x - x, dz = eye.z - z, length = Math.max(1e-3f, Mth.sqrt(dx * dx + dz * dz));
-			float half = 0.018f, sideX = -dz / length * half, sideZ = dx / length * half, tall = 0.18f + 0.22f * a, alpha = strength * MOTE_ALPHA * fadeOut(height, tip, fade) * Math.min(1, height * 3);
-			if (alpha <= 0.01f || veiled[(int) (height / step)] != behind)
+			float half = 0.018f, sideX = -dz / length * half, sideZ = dx / length * half, tall = 0.18f + 0.22f * a, alpha = strength * MOTE_ALPHA * beam.fade(height) * Math.min(1, (height - beam.start) * 3);
+			if (windowed)
+				alpha *= Math.min(1, Math.min(height - low, low + window - height) / 3);
+			if (alpha <= 0.01f || beam.veiled[beam.at(height)] != behind)
 				continue;
 			vertex(pose, buffer, x + sideX, height - tall, z + sideZ, MOTE, 0);
 			vertex(pose, buffer, x - sideX, height - tall, z - sideZ, MOTE, 0);
@@ -210,6 +292,59 @@ public final class LiftRenderer {
 			vertex(pose, buffer, x - sideX, height, z - sideZ, MOTE, alpha);
 			vertex(pose, buffer, x - sideX, height - tall, z - sideZ, MOTE, 0);
 			vertex(pose, buffer, x + sideX, height - tall, z + sideZ, MOTE, 0);
+		}
+	}
+
+	/** Mientras le queda reserva, un halo tenue alrededor de la base; al frenar a alguien, un colchon de luz que se aplasta y una onda por el suelo. */
+	private static void drawCushion(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float age, boolean reserve, double now) {
+		int sides = 28;
+		if (reserve) {
+			float alpha = 0.3f + 0.12f * Mth.sin((float) (now * 0.16 % Mth.TWO_PI));
+			tube(pose, buffer, eye, -0.22f, 0.25f, CUSHION_RADIUS, CUSHION_RADIUS, sides, SHELL, (height, angle) -> height > 0 ? 0 : alpha);
+		}
+		if (age >= CUSHION_TICKS)
+			return;
+		// El colchon: un cilindro que se hunde con quien cae, se ensancha y se desvanece al llegar, con tres anillos.
+		float sunk = Math.min(1, age / CUSHION_LANDING), after = Math.max(0, age - CUSHION_LANDING) / (CUSHION_TICKS - CUSHION_LANDING), left = Math.min(1, age / 2 + 0.3f) * (1 - Math.min(1, after * 1.8f));
+		float tall = 0.35f + 4 * (1 - sunk) * (1 - sunk), wide = 0.9f + 0.6f * sunk;
+		tube(pose, buffer, eye, -0.2f, tall, wide * 1.1f, wide, sides, CORE, (height, angle) -> height > 0 ? 0 : 0.6f * left);
+		for (int ring = 1; ring <= 3; ring++) {
+			float at = tall * ring / 3;
+			tube(pose, buffer, eye, at - 0.12f, at + 0.02f, wide, wide, sides, RING, (height, angle) -> height < at - 0.05f ? 0 : 0.85f * left);
+		}
+		// La onda, a ras de suelo, por fuera de lo que protege.
+		for (int wave = 0; wave < 2; wave++) {
+			float since = age - CUSHION_LANDING + 1 - wave * 4;
+			if (since <= 0)
+				continue;
+			float spread = 1 - (float) Math.pow(1 - Math.min(1, since / (CUSHION_TICKS - CUSHION_LANDING - 3)), 2), radius = 0.5f + 2.9f * spread, alpha = 0.9f * (1 - spread);
+			flat(pose, buffer, radius - 0.45f, radius, sides, RING, alpha, eye.y > -0.2f);
+		}
+		if (after <= 0)
+			return;
+		for (int i = 0; i < 26; i++) {
+			float a = Mth.frac(Mth.sin(i * 12.9898f + 3) * 437.585f), b = Mth.frac(Mth.sin(i * 78.233f + 5) * 269.313f), angle = a * Mth.TWO_PI, radius = 0.5f + (1.2f + 1.3f * b) * after, up = 2.6f * b * after * (1.6f - after), fading = 1 - after;
+			float x = Mth.cos(angle) * radius, z = Mth.sin(angle) * radius, dx = eye.x - x, dz = eye.z - z, length = Math.max(1e-3f, Mth.sqrt(dx * dx + dz * dz)), sideX = -dz / length * 0.022f, sideZ = dx / length * 0.022f;
+			vertex(pose, buffer, x + sideX, up - 0.25f, z + sideZ, MOTE, 0);
+			vertex(pose, buffer, x - sideX, up - 0.25f, z - sideZ, MOTE, 0);
+			vertex(pose, buffer, x - sideX, up, z - sideZ, MOTE, fading);
+			vertex(pose, buffer, x + sideX, up, z + sideZ, MOTE, fading);
+			vertex(pose, buffer, x + sideX, up, z + sideZ, MOTE, fading);
+			vertex(pose, buffer, x - sideX, up, z - sideZ, MOTE, fading);
+			vertex(pose, buffer, x - sideX, up - 0.25f, z - sideZ, MOTE, 0);
+			vertex(pose, buffer, x + sideX, up - 0.25f, z + sideZ, MOTE, 0);
+		}
+	}
+
+	/** Un anillo tumbado que brilla por el borde de fuera. */
+	private static void flat(PoseStack.Pose pose, VertexConsumer buffer, float inner, float outer, int sides, int color, float alpha, boolean fromAbove) {
+		float in = Math.max(0, inner), y = -0.2f;
+		for (int side = 0; side < sides; side++) {
+			float a = Mth.TWO_PI * (fromAbove ? side + 1 : side) / sides, b = Mth.TWO_PI * (fromAbove ? side : side + 1) / sides;
+			vertex(pose, buffer, Mth.cos(a) * in, y, Mth.sin(a) * in, color, 0);
+			vertex(pose, buffer, Mth.cos(a) * outer, y, Mth.sin(a) * outer, color, alpha);
+			vertex(pose, buffer, Mth.cos(b) * outer, y, Mth.sin(b) * outer, color, alpha);
+			vertex(pose, buffer, Mth.cos(b) * in, y, Mth.sin(b) * in, color, 0);
 		}
 	}
 

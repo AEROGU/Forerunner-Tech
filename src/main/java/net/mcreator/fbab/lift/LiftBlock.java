@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -32,34 +33,38 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
 import net.mcreator.fbab.shield.LightShields;
 
-/** Base del elevador gravitatorio. Se enciende con redstone, como los emisores, y los golpes a la base lo apagan un rato. */
+/** Base del elevador gravitatorio. Se enciende con redstone, como los emisores, y los golpes a la base lo apagan un rato. En el techo cuelga boca abajo. */
 public class LiftBlock extends Block implements EntityBlock {
 	/** Con senal y sin sobrecargar: el elevador esta encendido. */
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-	private static final VoxelShape SHAPE = box(0, 0, 0, 16, 4, 16);
+	/** Colgado de un techo: el haz baja y tira hacia arriba. */
+	public static final BooleanProperty HANGING = BlockStateProperties.HANGING;
+	/** Lo han derribado a golpes, pero aun tiene senal: no sube a nadie, aunque frena a quien caiga encima. */
+	public static final BooleanProperty RESERVE = BooleanProperty.create("reserve");
+	private static final VoxelShape SHAPE = box(0, 0, 0, 16, 4, 16), HANGING_SHAPE = box(0, 12, 0, 16, 16, 16);
 
 	/** Abre la interfaz. Lo asigna el cliente: aqui no se pueden nombrar sus clases. */
 	public static Consumer<BlockPos> screenOpener = pos -> {
 	};
 
 	public LiftBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : 0).isRedstoneConductor((state, level, pos) -> false));
-		registerDefaultState(stateDefinition.any().setValue(POWERED, false));
+		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : state.getValue(RESERVE) ? 5 : 0).isRedstoneConductor((state, level, pos) -> false));
+		registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(HANGING, false).setValue(RESERVE, false));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(POWERED);
+		builder.add(POWERED, HANGING, RESERVE);
 	}
 
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return defaultBlockState().setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+		return defaultBlockState().setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos())).setValue(HANGING, context.getClickedFace() == Direction.DOWN);
 	}
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPE;
+		return state.getValue(HANGING) ? HANGING_SHAPE : SHAPE;
 	}
 
 	@Override
@@ -91,11 +96,19 @@ public class LiftBlock extends Block implements EntityBlock {
 
 	/** Lo enciende o lo apaga segun su senal. Sobrecargado, sigue apagado aunque la tenga. */
 	public static void checkSignal(BlockState state, ServerLevel level, BlockPos pos) {
-		boolean powered = level.hasNeighborSignal(pos) && !LightShields.get(level).isOverloaded(pos);
-		if (powered == state.getValue(POWERED))
+		boolean signal = level.hasNeighborSignal(pos), overloaded = LightShields.get(level).isOverloaded(pos), powered = signal && !overloaded;
+		BlockState now = state.setValue(POWERED, powered).setValue(RESERVE, signal && overloaded && !state.getValue(HANGING));
+		if (now == state)
 			return;
-		level.setBlock(pos, state.setValue(POWERED, powered), UPDATE_CLIENTS);
-		level.playSound(null, pos, powered ? ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_ACTIVATION : ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_DEACTIVATION, SoundSource.BLOCKS, 1, 1.1f);
+		level.setBlock(pos, now, UPDATE_CLIENTS);
+		if (powered != state.getValue(POWERED))
+			level.playSound(null, pos, powered ? ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_ACTIVATION : ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_DEACTIVATION, SoundSource.BLOCKS, 1, 1.1f);
+	}
+
+	@Override
+	protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int data) {
+		BlockEntity entity = level.getBlockEntity(pos);
+		return entity != null && entity.triggerEvent(id, data);
 	}
 
 	@Override

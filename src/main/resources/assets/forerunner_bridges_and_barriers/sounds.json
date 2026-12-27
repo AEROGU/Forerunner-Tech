@@ -53,6 +53,15 @@
       }
     ]
   },
+  "gravity_lift_cushion": {
+    "subtitle": "subtitles.gravity_lift_cushion",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:gravity_lift_cushion",
+        "stream": false
+      }
+    ]
+  },
   "light_warning": {
     "subtitle": "subtitles.light_warning",
     "sounds": [

@@ -1,5 +1,10 @@
 package net.mcreator.fbab.lift;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.chunk.LevelChunk;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -7,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
@@ -33,7 +39,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Elevador gravitatorio: atrae hacia su centro a quien toca el haz, lo sube y, al llegar arriba, lo
- * lanza hacia donde mira para dejarlo unos bloques mas alla. Un jugador puede salir antes, en
+ * lanza hacia donde mira para dejarlo unos bloques mas alla, o hacia el lado libre mas cercano si ahi
+ * hay algo en medio. Un jugador puede salir antes, en
  * cualquier piso, si pulsa saltar.
  *
  * El movimiento lo decide quien manda sobre cada entidad: el cliente de cada jugador sobre el suyo
@@ -42,6 +49,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Los objetos sueltos suben igual y salen hacia donde los tiraron. Los proyectiles que cruzan el
  * haz solo se desvian un poco hacia arriba, menos los que van directos a la base, que es su punto
  * debil. De unos y otros se encarga el servidor.
+ *
+ * Colgado de un techo hace lo mismo, pero su haz baja hasta el primer bloque que encuentre y siempre
+ * sube hasta la base. Si lo derriban a golpes y sigue teniendo senal, el de suelo frena a quien
+ * caiga encima; sin senal, o colgado, no.
  */
 public class LiftBlockEntity extends BlockEntity {
 	public static final int MIN_HEIGHT = 2, MAX_HEIGHT = 64, DEFAULT_HEIGHT = 10;
@@ -59,6 +70,12 @@ public class LiftBlockEntity extends BlockEntity {
 	private static final double FLAT_HOP = 0.1, FIT_STEP = 0.2, FIT_RANGE = 1.8;
 	/** Lo que debe tener libre delante para salir del haz. */
 	private static final double WAY_OUT = 1.1;
+	/** Si no se cabe por donde se mira: cada cuantos grados se prueba, y hasta cuanto mas abajo debe haber suelo para preferir ese lado. */
+	private static final int TURN_STEP = 15;
+	private static final double LANDING_DROP = 3;
+	/** Cada cuantos ticks se buscan otros lados mientras se sube queriendo salir, y cada cuanta altura. */
+	private static final int TURN_TICKS = 3;
+	private static final double TURN_FIT_STEP = 0.6;
 	/** Salto de un objeto, que cae mas despacio, para volver a la misma altura en el mismo tiempo. */
 	private static final double ITEM_HOP = 0.2;
 	/** Lo que sube un proyectil que cruza el haz por el centro, por cada bloque que avanza: unos 14 grados. */
@@ -67,6 +84,15 @@ public class LiftBlockEntity extends BlockEntity {
 	private static final double FASTEST = 6;
 	/** Ticks que se adelanta el vuelo de un proyectil para saber si va a la base. */
 	private static final int AIM_TICKS = 60;
+	/** En los haces largos de techo acelera a partir de estos bloques, tanto por bloque, hasta este extra. */
+	private static final double SPEED_UP_AFTER = 8, SPEED_UP = 0.03, MOST_EXTRA = 0.95;
+	/** Lo que separa la cabeza de la base del techo al salir. */
+	private static final double HANGING_GAP = 0.1;
+	/** Freno de emergencia: desde que altura, a que velocidad se llega al suelo y cuanto mas por cada bloque que falta. */
+	private static final double BRAKE_REACH = 9, LANDING_SPEED = 0.2, SPEED_PER_BLOCK = 0.3;
+	/** Caida a partir de la que se nota el freno. Menos no hace dano. */
+	private static final double HARD_FALL = 3;
+	private static final int CUSHION_EVENT = 1;
 	/** Ticks entre los sonidos de objetos, para que tirar muchos no haga ruido. */
 	private static final int ITEM_SOUND_TICKS = 6;
 
@@ -74,6 +100,11 @@ public class LiftBlockEntity extends BlockEntity {
 	/** Bloques libres sobre la base, como mucho hasta donde llega el haz. */
 	private double clearance;
 	private long nextScan;
+	/** Colgado: el elevador de suelo en el que acaba el haz, si lo hay. */
+	@Nullable
+	private BlockPos below;
+	/** Tick en el que freno la ultima caida. */
+	private long cushioned = Long.MIN_VALUE / 2;
 	private final Set<Entity> riders = new HashSet<>();
 	private final Map<Entity, Flight> flights = new HashMap<>();
 	/** Hacia donde tiraron cada objeto que esta subiendo. */
@@ -117,9 +148,35 @@ public class LiftBlockEntity extends BlockEntity {
 		return getBlockState().getValue(LiftBlock.POWERED);
 	}
 
-	/** Hasta donde se ve el haz: algo por encima de la salida, o hasta el techo. */
+	public boolean isHanging() {
+		return getBlockState().getValue(LiftBlock.HANGING);
+	}
+
+	/** Si, aunque lo hayan derribado, frena a quien caiga encima. */
+	public boolean isReserve() {
+		return getBlockState().getValue(LiftBlock.RESERVE);
+	}
+
+	/** Tick en el que freno la ultima caida, para dibujarlo. */
+	public long cushioned() {
+		return cushioned;
+	}
+
+	/** Largo del haz: algo mas que hasta la salida, o hasta el techo. Colgado, hasta el suelo. */
 	public double beamLength() {
-		return Math.min(height + 1.8, clearance);
+		return isHanging() ? Math.max(0, beamTop() - beamBottom()) : Math.min(height + 1.8, clearance);
+	}
+
+	public double beamTop() {
+		return worldPosition.getY() + (isHanging() ? 0.75 : beamLength());
+	}
+
+	public double beamBottom() {
+		if (!isHanging())
+			return worldPosition.getY();
+		double bottom = beamTop() - clearance;
+		// Si abajo hay uno de suelo encendido, manda el: este solo llega hasta donde acaba su haz.
+		return below != null && level != null && level.getBlockEntity(below) instanceof LiftBlockEntity lift && !lift.isHanging() && lift.isActive() ? Math.clamp(lift.beamTop(), bottom, beamTop()) : bottom;
 	}
 
 	public boolean isRiding(LivingEntity entity) {
@@ -143,6 +200,10 @@ public class LiftBlockEntity extends BlockEntity {
 		if (level.getGameTime() < nextScan && nextScan - level.getGameTime() <= SCAN_INTERVAL)
 			return;
 		nextScan = level.getGameTime() + SCAN_INTERVAL;
+		if (isHanging()) {
+			scanDown(level);
+			return;
+		}
 		int most = height + 3;
 		clearance = most;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -160,9 +221,38 @@ public class LiftBlockEntity extends BlockEntity {
 		}
 	}
 
+	private void scanDown(Level level) {
+		LevelChunk chunk = level.getChunkAt(worldPosition);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		double bottom = level.getMinY();
+		below = null;
+		for (int y = worldPosition.getY() - 1; y >= level.getMinY(); y--) {
+			// Las secciones vacias se saltan enteras.
+			if (chunk.getSection(level.getSectionIndex(y)).hasOnlyAir()) {
+				y &= ~15;
+				continue;
+			}
+			BlockState state = chunk.getBlockState(pos.set(worldPosition.getX(), y, worldPosition.getZ()));
+			double top = 0;
+			for (AABB box : state.getCollisionShape(level, pos).toAabbs()) {
+				if (box.maxX > 0.25 && box.minX < 0.75 && box.maxZ > 0.25 && box.minZ < 0.75)
+					top = Math.max(top, box.maxY);
+			}
+			if (top > 0) {
+				bottom = y + top;
+				if (state.getBlock() instanceof LiftBlock)
+					below = pos.immutable();
+				break;
+			}
+		}
+		clearance = worldPosition.getY() + 0.75 - bottom;
+	}
+
 	void tick(Level level) {
 		scan(level);
 		fly(level);
+		if (isReserve())
+			brake(level);
 		if (!isActive()) {
 			riders.clear();
 			thrown.clear();
@@ -170,14 +260,15 @@ public class LiftBlockEntity extends BlockEntity {
 			leaving.clear();
 			return;
 		}
-		double x = worldPosition.getX() + 0.5, z = worldPosition.getZ() + 0.5;
-		AABB beam = new AABB(x - 1.5, worldPosition.getY(), z - 1.5, x + 1.5, worldPosition.getY() + beamLength(), z + 1.5);
+		double x = worldPosition.getX() + 0.5, z = worldPosition.getZ() + 0.5, bottom = beamBottom();
+		boolean hanging = isHanging();
+		AABB beam = new AABB(x - 1.5, bottom, z - 1.5, x + 1.5, beamTop(), z + 1.5);
 		if (!level.isClientSide())
 			deflect(level, x, z);
 		Set<Entity> inside = new HashSet<>();
 		for (Entity entity : level.getEntitiesOfClass(Entity.class, beam, LiftBlockEntity::canRide)) {
 			double exit = exitFor(entity), distance = Math.hypot(x - entity.getX(), z - entity.getZ());
-			if (exit < worldPosition.getY() + 1 || distance > GRAB_RADIUS + entity.getBbWidth() / 4 || entity.getY() > exit + 0.5 || entity.getY() < worldPosition.getY() - 0.5)
+			if (exit < bottom + (hanging ? 0.3 : 1) || distance > GRAB_RADIUS + entity.getBbWidth() / 4 || entity.getY() > exit + 0.5 || entity.getY() < bottom - 0.5)
 				continue;
 			// Caer dentro del haz tampoco hace dano.
 			entity.resetFallDistance();
@@ -216,7 +307,7 @@ public class LiftBlockEntity extends BlockEntity {
 	 * no se les da velocidad: hacen el mismo dano.
 	 */
 	private void deflect(Level level, double x, double z) {
-		double bottom = worldPosition.getY(), top = bottom + beamLength();
+		double bottom = beamBottom(), top = beamTop();
 		for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, new AABB(x, bottom, z, x, top, z).inflate(FASTEST), other -> other.isAlive() && !other.noPhysics)) {
 			Vec3 step = projectile.getDeltaMovement();
 			double speed = step.length(), inside = crossing(projectile.position(), step, x, z, bottom, top) * speed;
@@ -284,6 +375,8 @@ public class LiftBlockEntity extends BlockEntity {
 
 	/** Altura a la que deben llegar los pies: la elegida, o la que permita el techo. */
 	private double exitFor(Entity entity) {
+		if (isHanging())
+			return beamTop() - entity.getBbHeight() - HANGING_GAP;
 		double free = clearance >= height + 3 ? height : Math.min(height, clearance - entity.getBbHeight() - 0.1);
 		return worldPosition.getY() + free;
 	}
@@ -291,7 +384,7 @@ public class LiftBlockEntity extends BlockEntity {
 	private void carry(Level level, Entity entity, double x, double z, double exit, double distance) {
 		double left = exit + 0.05 - entity.getY();
 		if (left <= 0) {
-			launch(level, entity, entity instanceof ItemEntity ? ITEM_HOP : HOP, 0);
+			launch(level, entity, isHanging() ? FLAT_HOP : entity instanceof ItemEntity ? ITEM_HOP : HOP, 0, wayFor(level, entity));
 			return;
 		}
 		// Si ahora mismo no cabe por ningun lado, sigue subiendo y sale en cuanto pueda.
@@ -300,8 +393,65 @@ public class LiftBlockEntity extends BlockEntity {
 		// Primero al centro y luego arriba: cuanto mas lejos del centro, mas despacio sube.
 		double centered = Math.clamp(1.2 - distance / 0.7, 0.12, 1);
 		double pull = distance < 1e-3 ? 0 : Math.min(PULL, distance * PULL) / distance;
-		double up = Math.min(left + 0.01, Mth.lerp(0.3, entity.getDeltaMovement().y, RISE * centered));
+		double up = Math.min(left + 0.01, Mth.lerp(0.3, entity.getDeltaMovement().y, riseSpeed(entity, left) * centered));
 		move(entity, (x - entity.getX()) * pull, up, (z - entity.getZ()) * pull);
+	}
+
+	private double riseSpeed(Entity entity, double left) {
+		return isHanging() ? RISE + Math.clamp((Math.min(entity.getY() - beamBottom(), left) - SPEED_UP_AFTER) * SPEED_UP, 0, MOST_EXTRA) : RISE;
+	}
+
+	/** Derribado pero con senal: frena a quien cae encima o a un bloque, para que no se haga dano. */
+	private void brake(Level level) {
+		double floor = worldPosition.getY();
+		for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, new AABB(worldPosition).inflate(1, 0, 1).expandTowards(0, BRAKE_REACH, 0), other -> canRide(other) && !other.isFallFlying())) {
+			AABB box = entity.getBoundingBox();
+			// Los que caen sobre un piso que hay en medio no llegan hasta aqui.
+			if (!isAround(entity) || entity.getY() > floor + 0.5 && !level.noCollision(entity, new AABB(box.minX, floor + 0.3, box.minZ, box.maxX, box.minY, box.maxZ).deflate(1e-3)))
+				continue;
+			if (!level.isClientSide() && entity.fallDistance > HARD_FALL)
+				cushion(level);
+			entity.resetFallDistance();
+			Vec3 motion = entity.getDeltaMovement();
+			double most = LANDING_SPEED + SPEED_PER_BLOCK * Math.max(0, entity.getY() - floor);
+			if (entity.isLocalInstanceAuthoritative() && -motion.y > most)
+				entity.setDeltaMovement(motion.x, -most, motion.z);
+		}
+	}
+
+	private boolean isAround(Entity entity) {
+		BlockPos at = entity.blockPosition();
+		return Math.abs(at.getX() - worldPosition.getX()) <= 1 && Math.abs(at.getZ() - worldPosition.getZ()) <= 1;
+	}
+
+	private void cushion(Level level) {
+		if (level.getGameTime() - cushioned < 4)
+			return;
+		cushioned = level.getGameTime();
+		level.blockEvent(worldPosition, getBlockState().getBlock(), CUSHION_EVENT, 0);
+		level.playSound(null, worldPosition, LiftContent.CUSHION, SoundSource.BLOCKS, 1.4f, 1);
+	}
+
+	@Override
+	public boolean triggerEvent(int id, int data) {
+		if (id != CUSHION_EVENT)
+			return super.triggerEvent(id, data);
+		if (level != null)
+			cushioned = level.getGameTime();
+		return true;
+	}
+
+	/** Si se libra del dano de esa caida. Por si con retraso en la red llega al suelo antes de que se le vea frenar. */
+	static boolean catches(LivingEntity entity) {
+		Level level = entity.level();
+		BlockPos at = entity.getRootVehicle().blockPosition();
+		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 0, 1))) {
+			if (level.getBlockState(pos).getBlock() instanceof LiftBlock && level.getBlockEntity(pos) instanceof LiftBlockEntity lift && lift.isReserve()) {
+				lift.cushion(level);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** A los objetos la gravedad les resta antes de moverse, y sus clientes solo se enteran si se les avisa. */
@@ -325,17 +475,85 @@ public class LiftBlockEntity extends BlockEntity {
 	/** Busca la salida mas cercana, un poco por encima o por debajo si a esta altura hay un piso en medio. */
 	private boolean leave(Level level, Entity entity) {
 		Vec3 step = step(entity);
+		// Primero hacia donde mira, donde haya suelo, moviendolo un poco si hace falta.
 		for (double fit = 0; fit <= FIT_RANGE; fit += FIT_STEP) {
 			for (double up : fit == 0 ? new double[]{0} : new double[]{fit, -fit}) {
 				for (double hop : new double[]{HOP, FLAT_HOP}) {
-					if (isWayOut(level, entity, up, hop, step)) {
-						launch(level, entity, hop, up);
+					if (isWayOut(level, entity, up, hop, step) && isLanding(level, entity, up, step)) {
+						launch(level, entity, hop, up, step);
+						return true;
+					}
+				}
+			}
+		}
+		// Sin suelo cerca pero con el paso libre, sale al aire: es hacia donde mira.
+		for (double hop : new double[]{HOP, FLAT_HOP}) {
+			if (isWayOut(level, entity, 0, hop, step)) {
+				launch(level, entity, hop, 0, step);
+				return true;
+			}
+		}
+		// Algo lo tapa. Por otro lado, solo si hay suelo: si no, mejor esperar al siguiente piso que sacarlo por debajo de este.
+		if (level.getGameTime() % TURN_TICKS != 0)
+			return false;
+		List<Vec3> ways = turned(step);
+		for (double fit = 0; fit <= FIT_RANGE; fit += TURN_FIT_STEP) {
+			for (double up : fit == 0 ? new double[]{0} : new double[]{fit, -fit}) {
+				if (!level.noCollision(entity, entity.getBoundingBox().deflate(1e-3).move(0, up, 0)))
+					continue;
+				for (Vec3 way : ways) {
+					if (isWayOut(level, entity, up, FLAT_HOP, way) && isLanding(level, entity, up, way)) {
+						launch(level, entity, FLAT_HOP, up, way);
 						return true;
 					}
 				}
 			}
 		}
 		return false;
+	}
+
+	/** Hacia donde sale al llegar arriba: hacia donde mira o, si algo lo tapa, el lado libre mas cercano, mejor si tiene suelo. */
+	private Vec3 wayFor(Level level, Entity entity) {
+		Vec3 ahead = step(entity), free = null;
+		if (entity instanceof ItemEntity || isOpen(level, entity, ahead))
+			return ahead;
+		for (Vec3 way : turned(ahead)) {
+			if (!isOpen(level, entity, way))
+				continue;
+			if (isLanding(level, entity, 0, way))
+				return way;
+			if (free == null)
+				free = way;
+		}
+		return free == null ? ahead : free;
+	}
+
+	private static boolean isOpen(Level level, Entity entity, Vec3 way) {
+		// Con el techo pegado a la cabeza no hay salto que valga, pero se puede salir igual.
+		return isWayOut(level, entity, 0, HOP, way) || isWayOut(level, entity, 0, FLAT_HOP, way) || isWayOut(level, entity, 0, 0, way);
+	}
+
+	/** Si en esa direccion hay donde caer sin hacerse dano. */
+	private static boolean isLanding(Level level, Entity entity, double up, Vec3 way) {
+		AABB box = entity.getBoundingBox().deflate(1e-3).move(0, up, 0);
+		for (int i = 0; i < HOP_TICKS && level.noCollision(entity, box.move(way)); i++)
+			box = box.move(way);
+		return !level.noCollision(entity, box.expandTowards(0, -LANDING_DROP, 0));
+	}
+
+	/** Las demas direcciones, de la mas cercana a la mas alejada. Van tambien los cuatro lados justos, por si solo hay una puerta. */
+	private static List<Vec3> turned(Vec3 ahead) {
+		List<Vec3> ways = new ArrayList<>();
+		for (int turn = TURN_STEP; turn <= 180; turn += TURN_STEP) {
+			ways.add(ahead.yRot((float) Math.toRadians(turn)));
+			if (turn < 180)
+				ways.add(ahead.yRot((float) Math.toRadians(-turn)));
+		}
+		double length = ahead.length();
+		for (Direction side : Direction.Plane.HORIZONTAL)
+			ways.add(new Vec3(side.getStepX() * length, 0, side.getStepZ() * length));
+		ways.sort(Comparator.comparingDouble(way -> -way.dot(ahead)));
+		return ways;
 	}
 
 	/** Recorre el salto como lo haria el juego: primero en vertical y luego hacia delante. */
@@ -375,14 +593,13 @@ public class LiftBlockEntity extends BlockEntity {
 	private Vec3 freeWay(Entity entity, Vec3 step) {
 		for (float turn : new float[]{0, 90, -90, 180}) {
 			Vec3 way = step.yRot((float) Math.toRadians(turn));
-			if (isWayOut(entity.level(), entity, 0, ITEM_HOP, way))
+			if (isWayOut(entity.level(), entity, 0, isHanging() ? 0 : ITEM_HOP, way))
 				return way;
 		}
 		return step;
 	}
 
-	private void launch(Level level, Entity entity, double hop, double up) {
-		Vec3 step = step(entity);
+	private void launch(Level level, Entity entity, double hop, double up, Vec3 step) {
 		lastWay = step.normalize();
 		Flight flight = new Flight(step.x, step.z, hop, entity.getY() + up);
 		flights.put(entity, flight);

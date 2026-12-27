@@ -60,6 +60,7 @@
   "subtitles.gravity_lift_hum": "Zumba un elevador gravitatorio",
   "subtitles.gravity_lift_ride": "Un elevador gravitatorio atrae",
   "subtitles.gravity_lift_launch": "Un elevador gravitatorio lanza",
+  "subtitles.gravity_lift_cushion": "Un elevador gravitatorio frena una caída",
   "subtitles.light_warning": "Alarma de un emisor de luz",
   "subtitles.light_recharge": "Un emisor de luz se recarga",
   "gui.forerunner_bridges_and_barriers.dome_emitter.title": "Emisor de domo",

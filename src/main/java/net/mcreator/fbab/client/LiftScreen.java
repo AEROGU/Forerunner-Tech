@@ -16,19 +16,21 @@ import net.minecraft.network.chat.Component;
 import net.mcreator.fbab.lift.LiftBlockEntity;
 import net.mcreator.fbab.lift.SetLiftPayload;
 
-/** Interfaz del elevador: elige la altura y a cuantos bloques te deja. Con Escape no cambia nada. */
+/** Interfaz del elevador: elige la altura, salvo en los de techo, y a cuantos bloques te deja. Con Escape no cambia nada. */
 @Environment(EnvType.CLIENT)
 final class LiftScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.gravity_lift.";
 	private static final int WIDTH = 220;
 
 	private final BlockPos pos;
+	private final boolean hanging;
 	private final int originalHeight, originalForward;
 	private int liftHeight, forward;
 
 	LiftScreen(LiftBlockEntity lift) {
 		super(Component.translatable(KEY + "title"));
 		pos = lift.getBlockPos();
+		hanging = lift.isHanging();
 		originalHeight = liftHeight = lift.height();
 		originalForward = forward = lift.forward();
 	}
@@ -36,8 +38,9 @@ final class LiftScreen extends Screen {
 	@Override
 	protected void init() {
 		int left = (width - WIDTH) / 2, top = height / 2 - 32;
-		row(left, top, "height", liftHeight, LiftBlockEntity.MIN_HEIGHT, LiftBlockEntity.MAX_HEIGHT, value -> liftHeight = value);
-		row(left, top + 26, "forward", forward, LiftBlockEntity.MIN_FORWARD, LiftBlockEntity.MAX_FORWARD, value -> forward = value);
+		if (!hanging)
+			row(left, top, "height", liftHeight, LiftBlockEntity.MIN_HEIGHT, LiftBlockEntity.MAX_HEIGHT, value -> liftHeight = value);
+		row(left, top + (hanging ? 13 : 26), "forward", forward, LiftBlockEntity.MIN_FORWARD, LiftBlockEntity.MAX_FORWARD, value -> forward = value);
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> accept()).bounds(left, top + 84, WIDTH / 2 - 2, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, button -> onClose()).bounds(left + WIDTH / 2 + 2, top + 84, WIDTH / 2 - 2, 20).build());
 	}

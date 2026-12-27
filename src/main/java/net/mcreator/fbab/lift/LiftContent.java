@@ -1,5 +1,6 @@
 package net.mcreator.fbab.lift;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -10,6 +11,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -29,8 +31,8 @@ public final class LiftContent {
 	public static Block LIFT;
 	public static Item LIFT_ITEM;
 	public static BlockEntityType<LiftBlockEntity> LIFT_ENTITY;
-	/** Zumbido continuo, el tiron al entrar y el empujon al salir. */
-	public static SoundEvent HUM, RIDE, LAUNCH;
+	/** Zumbido continuo, el tiron al entrar, el empujon al salir y el freno de emergencia. */
+	public static SoundEvent HUM, RIDE, LAUNCH, CUSHION;
 
 	private LiftContent() {
 	}
@@ -42,6 +44,8 @@ public final class LiftContent {
 		HUM = sound("gravity_lift_hum");
 		RIDE = sound("gravity_lift_ride");
 		LAUNCH = sound("gravity_lift_launch");
+		CUSHION = sound("gravity_lift_cushion");
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !source.is(DamageTypes.FALL) || !LiftBlockEntity.catches(entity));
 		CreativeModeTabEvents.modifyOutputEvent(ForerunnerBridgesAndBarriersModTabs.TAB_FORERUNNER_TECH).register(output -> output.accept(LIFT_ITEM));
 		PayloadTypeRegistry.serverboundPlay().register(SetLiftPayload.TYPE, SetLiftPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetLiftPayload.TYPE, (payload, context) -> payload.handle(context.player()));

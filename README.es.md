@@ -49,6 +49,7 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 
 - Clic derecho en la base para elegir la altura (de 2 a 64 bloques) y a cuántos bloques te deja (de 1 a 5).
 - La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
+- Si un bloque tapa hacia donde miras, sales por el lado libre más cercano a tu mirada, mejor si tiene suelo.
 - Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
 - Se enciende con una señal de redstone y se apaga cuando la señal se corta, como los emisores.
 - Un bloque sólido en el camino corta el haz: sales justo debajo, aunque hayas elegido más altura.
@@ -56,7 +57,15 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 - También sube los objetos que tires dentro y los deja donde dejaría a un jugador, hacia el lado al que los tiraste. Si ahí hay una pared, salen por un lado libre.
 - Las flechas, los disparos de plasma y cualquier otro proyectil que cruce el haz se desvían un poco hacia arriba, sin perder daño, salvo los que van directos a la base.
 - **La base es su punto débil.** Un solo disparo cargado de la pistola de plasma, o 60 de daño, la deja a punto de fallar: el haz parpadea y suena la alarma. El siguiente golpe que haga daño la apaga 10 segundos, y quien esté subiendo se cae. Se cura tras 6 segundos sin golpes.
-- Un bloque sólido en medio corta el haz.
+- **Freno de emergencia.** Si lo derriban a golpes pero sigue recibiendo redstone, un halo tenue rodea la base: quien caiga encima o a un bloque a la redonda frena en el aire y no se hace daño. Si además cortan la redstone, no hay freno. Así, para tirar a alguien desde lo alto hay que llegar hasta la base y cortar la energía.
+
+**En el techo.** Ponlo bajo un bloque y quedará colgado, con el haz hacia abajo:
+
+- Baja hasta el primer bloque sólido, o hasta el fondo del mundo, y sube a quien lo toque hasta la base. En los tramos largos acelera.
+- Con clic derecho solo se elige a cuántos bloques te deja. Te suelta justo debajo de la base: pon el piso de llegada dos bloques por debajo de ella.
+- Para acortar el haz, sube el suelo o pon un bloque en su camino.
+- Si debajo hay un elevador de suelo encendido, manda el de suelo hasta donde llegue su haz.
+- Colgado no tiene freno de emergencia: si lo derriban, caes.
 
 ## Sobrecargar la luz
 

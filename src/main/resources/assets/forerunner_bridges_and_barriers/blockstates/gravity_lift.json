@@ -1,10 +1,18 @@
 {
   "variants": {
-    "powered=false": {
+    "hanging=false,powered=false": {
       "model": "forerunner_bridges_and_barriers:block/gravity_lift_off"
     },
-    "powered=true": {
+    "hanging=false,powered=true": {
       "model": "forerunner_bridges_and_barriers:block/gravity_lift"
+    },
+    "hanging=true,powered=false": {
+      "model": "forerunner_bridges_and_barriers:block/gravity_lift_off",
+      "x": 180
+    },
+    "hanging=true,powered=true": {
+      "model": "forerunner_bridges_and_barriers:block/gravity_lift",
+      "x": 180
     }
   }
 }

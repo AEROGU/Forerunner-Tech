@@ -49,6 +49,7 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 
 - Right-click the pad to choose the height (2 to 64 blocks) and how many blocks ahead it drops you off (1 to 5).
 - The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
+- If a block is in the way you are looking, you come out on the free side closest to it, preferably one with a floor.
 - Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
 - A redstone signal turns it on, and it turns off when the signal stops, just like the emitters.
 - A solid block in the way cuts the beam: you get off right below it, even if you chose a greater height.
@@ -56,7 +57,15 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 - Dropped items ride it too, and land where a player would, on the side they were thrown towards. If a wall is in the way, they come out on a free side.
 - Arrows, plasma bolts and any other projectile that crosses the beam bend slightly upwards, without losing damage, except those heading straight for the pad.
 - **The pad is its weak spot.** A single charged plasma pistol shot, or 60 damage, leaves it about to fail: the beam flickers and the alarm sounds. The next hit that does any damage turns it off for 10 seconds, and whoever is riding falls. It heals after 6 seconds without hits.
-- A solid block in the way cuts the beam.
+- **Emergency brake.** If it is shot down but still gets a redstone signal, a faint halo surrounds the pad: anyone who falls on it, or within one block of it, slows down in mid-air and takes no damage. If the redstone is cut too, there is no brake. So dropping someone from up high means reaching the pad and cutting its power.
+
+**On the ceiling.** Place it under a block and it hangs upside down, with the beam pointing down:
+
+- The beam reaches the first solid block, or the bottom of the world, and carries whoever touches it up to the pad. It speeds up over long distances.
+- Right-clicking only lets you choose how many blocks ahead it drops you off. It lets you go right below the pad: put the arrival floor two blocks below it.
+- To shorten the beam, raise the floor or put a block in its way.
+- If there is a floor lift running below, the floor lift rules as far as its beam reaches.
+- It has no emergency brake when hanging: if it is shot down, you fall.
 
 ## Overloading the light
 
