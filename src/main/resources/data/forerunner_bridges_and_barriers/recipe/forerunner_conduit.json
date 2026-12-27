@@ -4,11 +4,12 @@
   "pattern": [
     "sss",
     "srs",
-    "sss"
+    "sgs"
   ],
   "key": {
-    "s": "#minecraft:stone_crafting_materials",
-    "r": "minecraft:redstone"
+    "s": "minecraft:stone",
+    "r": "minecraft:redstone",
+    "g": "minecraft:glowstone_dust"
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_conduit",

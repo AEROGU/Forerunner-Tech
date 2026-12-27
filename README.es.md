@@ -134,11 +134,11 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 |---|---|---|
 | Emisor de puente de luz dura | 8 | Diamante, fragmento de amatista, piedra luminosa, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de barrera de luz dura | 1 | Emisor de puente de luz dura (los dos emisores se convierten entre sí) |
-| Emisor de domo | 1 | 4 emisores de barrera de luz dura, 3 fragmentos de amatista, diamante, bloque de redstone |
+| Emisor de domo | 1 | 4 emisores de barrera de luz dura, fragmento de amatista, 2 bloques de piedra luminosa, bloque de diamante, lingote de netherite |
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
-| Bloque conductor Forerunner | 16 | 8 de adoquín, adoquín de pizarra profunda o piedra negra, polvo de redstone |
+| Bloque conductor Forerunner | 16 | 7 de piedra, polvo de redstone, polvo de piedra luminosa |
 | Elevador gravitatorio | 1 | 2 fragmentos de amatista, piedra luminosa, perla de ender, 4 lingotes de hierro, bloque de redstone |
 
 Todos los emisores, el receptor, el bloque conductor y el elevador están en la pestaña creativa *Tecnología Forerunner*.
@@ -161,11 +161,13 @@ Todos los emisores, el receptor, el bloque conductor y el elevador están en la 
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.1.2 | NeoForge | Versión actual |
+| 26.4 | Fabric | Versión actual (3.0.0) |
+| 26.2 | Fabric | Versión anterior |
+| 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
 | 1.18.2 | Forge | Versión anterior |
 
-La versión para 1.19.2 también permite usar los *diamantes industriales* de IC2 Classic en las recetas. IC2 Classic solo está disponible hasta Minecraft 1.19.2, así que esa compatibilidad no forma parte del port a 26.1.2; volverá si IC2 Classic se actualiza.
+La versión para 1.19.2 también permite usar los *diamantes industriales* de IC2 Classic en las recetas. IC2 Classic solo está disponible hasta Minecraft 1.19.2, así que esa compatibilidad no forma parte de las versiones para 26.1.2 y posteriores; volverá si IC2 Classic se actualiza.
 
 Idiomas: inglés y español (España, México y Argentina).
 

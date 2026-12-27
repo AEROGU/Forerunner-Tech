@@ -3,14 +3,15 @@
   "category": "misc",
   "pattern": [
     "bab",
-    "ada",
-    "brb"
+    "gdg",
+    "bnb"
   ],
   "key": {
     "a": "minecraft:amethyst_shard",
     "b": "forerunner_bridges_and_barriers:light_barrier_emitter",
-    "d": "minecraft:diamond",
-    "r": "minecraft:redstone_block"
+    "d": "minecraft:diamond_block",
+    "g": "minecraft:glowstone",
+    "n": "minecraft:netherite_ingot"
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:dome_emitter",

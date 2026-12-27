@@ -134,11 +134,11 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 |---|---|---|
 | Hard light bridge emitter | 8 | Diamond, amethyst shard, glowstone, iron ingot, redstone, redstone repeater |
 | Hard light barrier emitter | 1 | Hard light bridge emitter (the two emitters convert into each other) |
-| Dome emitter | 1 | 4 hard light barrier emitters, 3 amethyst shards, diamond, block of redstone |
+| Dome emitter | 1 | 4 hard light barrier emitters, amethyst shard, 2 glowstone, block of diamond, netherite ingot |
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
-| Forerunner conduit block | 16 | 8 cobblestone, cobbled deepslate or blackstone, redstone dust |
+| Forerunner conduit block | 16 | 7 stone, redstone dust, glowstone dust |
 | Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
 All emitters, the receiver, the conduit block and the gravity lift are in the *Forerunner Tech* creative tab.
@@ -161,11 +161,13 @@ All emitters, the receiver, the conduit block and the gravity lift are in the *F
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.1.2 | NeoForge | Current version |
+| 26.4 | Fabric | Current version (3.0.0) |
+| 26.2 | Fabric | Earlier release |
+| 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |
 | 1.18.2 | Forge | Earlier release |
 
-The 1.19.2 release can also use IC2 Classic's *industrial diamonds* in recipes. IC2 Classic is only available up to Minecraft 1.19.2, so that compatibility is not part of the 26.1.2 port; it will come back if IC2 Classic is updated.
+The 1.19.2 release can also use IC2 Classic's *industrial diamonds* in recipes. IC2 Classic is only available up to Minecraft 1.19.2, so that compatibility is not part of the versions for 26.1.2 and later; it will come back if IC2 Classic is updated.
 
 Languages: English and Spanish (Spain, Mexico and Argentina).
 
