@@ -440,17 +440,22 @@ public final class LightSheets {
 		return level.getFluidState(at).isEmpty() != level.getFluidState(BlockPos.containing(target)).isEmpty() || LightShape.of(level.getBlockState(at)) == LightShape.SOFT_BARRIER && !isHidden(at) || DomeRenderer.separates(eye, target, except);
 	}
 
+	/** Una superficie que se ve sin nada translucido delante, o la que hay detras. */
+	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+		submitSurface(context, pose, afterWater, renderer, renderer);
+	}
+
+	/** @param depth la misma superficie sin sus agujeros: para la profundidad no importan, y dibujarlos cuesta mucho */
+	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer, SubmitNodeCollector.CustomGeometryRenderer depth) {
+		submit(context, pose, SURFACE, 0, afterWater, renderer);
+		if (afterWater)
+			submit(context, pose, DEPTH, DEPTH_ORDER, true, depth);
+	}
+
 	/**
 	 * @param afterWater se dibuja despues de lo translucido del mundo: encima del agua que haya detras,
 	 *                   pero no se ve a traves de lo que haya delante. Si no, se dibuja antes, y al reves.
 	 */
-	/** Una superficie que se ve sin nada translucido delante, o la que hay detras. */
-	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
-		submit(context, pose, SURFACE, 0, afterWater, renderer);
-		if (afterWater)
-			submit(context, pose, DEPTH, DEPTH_ORDER, true, renderer);
-	}
-
 	static void submit(LevelSubmitContext context, PoseStack pose, RenderType type, int order, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
 		if (afterWater && context.submitNodeCollector().order(order) instanceof SubmitNodeCollection nodes) {
 			nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), type, renderer));
@@ -468,7 +473,7 @@ public final class LightSheets {
 		int capCell = Math.clamp((int) Math.ceil(front) - 1, 0, last);
 		float capAlpha = opacity * (sheet.fades[capCell] == null ? 1 : sheet.fades[capCell].alpha(1 - (front - capCell)));
 		// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
-		submit(context, pose, SURFACE, 0, clear, (p, buffer) -> {
+		submitSurface(context, pose, clear, (p, buffer) -> {
 			for (Side side : sides) {
 				for (int cell = 0; cell < drawn.length && cell < front; cell++) {
 					if (drawn[cell] && !side.hidden[cell + 1])
@@ -530,9 +535,16 @@ public final class LightSheets {
 			steps[i] = distance < 14 ? 1 : distance < 32 ? 2 : 4;
 		}
 		float alpha = 1 - 0.5f * age;
-		submit(context, pose, SURFACE, 0, clear, (p, buffer) -> {
+		submitSurface(context, pose, clear, (p, buffer) -> {
 			for (Side side : sides)
 				scan(sheet, side, steps, from, end, gone, 2, (cell, s0, s1, z0, z1) -> surface(p, buffer, rotation, side, cell, s0, s1, z0, z1, cell < 0 ? null : sheet.fades[cell], alpha));
+		}, (p, buffer) -> {
+			for (Side side : sides) {
+				for (int cell = from < 0 ? -1 : (int) from; cell < steps.length - 1 && cell < end; cell++) {
+					if (!side.hidden[cell + 1])
+						surface(p, buffer, rotation, side, cell, side.plane.from(), side.plane.to(), 1 - Math.min(1, end - cell), 1 - Math.max(0, from - cell), cell < 0 ? null : sheet.fades[cell], alpha);
+				}
+			}
 		});
 		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (Side side : sides) {

@@ -909,7 +909,7 @@ public final class DomeRenderer {
 		}
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		int opacity = view.loose ? Math.round(255 * view.unrest.opacity(now)) : 255;
-		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
+		LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
 			for (int i = 0; i < drawn.size(); i++) {
 				if (shapes.get(i) != null)
 					quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
@@ -949,9 +949,12 @@ public final class DomeRenderer {
 			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0, clear && eye.length() < ghost.mesh.dome.radius());
 		int opacity = Math.round(255 * (1 - 0.5f * age));
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
-		LightSheets.submit(context, pose, LightSheets.SURFACE, 0, clear, (p, buffer) -> {
+		LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : ghost.patches)
 				scan(ghost.mesh, patch, eye, gone, 2, (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
+		}, (p, buffer) -> {
+			for (DomeMesh.Patch patch : ghost.patches)
+				quads(patch.shape(), seenFromInside(patch, eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 		});
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : ghost.patches) {
