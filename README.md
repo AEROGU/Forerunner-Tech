@@ -183,6 +183,8 @@ Created by Arturo Enrique Rosas Gutiérrez (**AEROGU**, RGMods).
 
 Inspired by the *Light Bridges and Doors* mod and by the Forerunner technology of the Halo series.
 
+Sounds from [Pixabay](https://pixabay.com/), adapted for the mod: the alarm of a light about to fall is [*AZ-5*](https://pixabay.com/es/sound-effects/pel%C3%ADculas-y-efectos-especiales-az-5-138707/), by u_b2qv5n9jao, and the recharge static is [*Static Idle Loop Finished*](https://pixabay.com/es/sound-effects/pel%C3%ADculas-y-efectos-especiales-static-idle-loop-finished-40043/), by xFromarge1 (Freesound).
+
 ## License
 
 All Rights Reserved. © 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
