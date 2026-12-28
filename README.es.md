@@ -155,7 +155,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Bloque Forerunner | 8 | 8 de piedra, lingote de hierro |
 | Luz Forerunner | 8 | 8 bloques Forerunner, lámpara de redstone |
 | Losa Forerunner | 6 | 3 bloques Forerunner (2 por bloque en el cortapiedras) |
-| Escaleras Forerunner | 6 | 6 bloques Forerunner (8 por bloque en el cortapiedras) |
+| Escaleras Forerunner | 6 | 6 bloques Forerunner (2 por bloque en el cortapiedras) |
 | Vidrio Forerunner | 8 | 8 de vidrio, bloque Forerunner |
 | Elevador gravitatorio | 1 | 2 fragmentos de amatista, piedra luminosa, perla de ender, 4 lingotes de hierro, bloque de redstone |
 
@@ -165,7 +165,7 @@ Todos los emisores, el receptor, el elevador y los bloques Forerunner están en 
 
 El emisor de domo es caro a propósito, para equilibrar el PVP en servidores grandes y que no se abuse de él. Para disfrutar del mod en un jugador o en LAN con amigos, este datapack lo abarata: cambia el lingote de netherite por un **bloque de redstone**. Los demás ingredientes son los mismos.
 
-**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.1-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.1.1 en Minecraft 26.4)
+**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.2-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.1.2 en Minecraft 26.4)
 
 #### Cómo usarlo
 
@@ -220,7 +220,7 @@ Desde entonces, la receta barata vale para todos; sin el datapack, la receta usa
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.1.1) |
+| 26.4 | Fabric | Versión actual (3.1.2) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |

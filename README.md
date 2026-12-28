@@ -155,7 +155,7 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Forerunner block | 8 | 8 stone, iron ingot |
 | Forerunner light | 8 | 8 Forerunner blocks, redstone lamp |
 | Forerunner slab | 6 | 3 Forerunner blocks (2 per block in a stonecutter) |
-| Forerunner stairs | 6 | 6 Forerunner blocks (8 per block in a stonecutter) |
+| Forerunner stairs | 6 | 6 Forerunner blocks (2 per block in a stonecutter) |
 | Forerunner glass | 8 | 8 glass, Forerunner block |
 | Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
@@ -165,7 +165,7 @@ All emitters, the receiver, the gravity lift and the Forerunner blocks are in th
 
 The dome emitter is expensive on purpose, to keep PVP balanced on large servers and prevent domes from being overused. To enjoy the mod in single player or on LAN with friends, this data pack makes it cheaper: it swaps the netherite ingot for a **block of redstone**. The other ingredients stay the same.
 
-**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.1-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.1 on Minecraft 26.4)
+**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.2-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.2 on Minecraft 26.4)
 
 #### How to use it
 
@@ -220,7 +220,7 @@ The cheaper recipe then applies to everyone; without the data pack, the recipe u
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.1.1) |
+| 26.4 | Fabric | Current version (3.1.2) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |
