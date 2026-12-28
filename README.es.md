@@ -3,15 +3,15 @@
 [English](README.md) | **Español**
 
 > [!IMPORTANT]
-> **La versión más reciente es la 3.0.0, para Fabric y Minecraft 26.4.** Añade domos de luz dura, elevadores gravitatorios, bloques conductores Forerunner y luces que se pueden derribar.
+> **La versión más reciente es la 3.1.0, para Fabric y Minecraft 26.4.** Añade domos de luz dura que pueden mantener seca una base bajo el mar, elevadores gravitatorios, bloques de construcción Forerunner y luces que se pueden derribar.
 >
-> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Descargar en GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.0.0-fabric-26.4) · [Ver el video](https://youtu.be/qCDqswS6bDY) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
+> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Descargar en GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4) · [Ver el video](https://youtu.be/XUdjLnOpfIE) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
 >
 > El resto de esta página describe la versión para NeoForge y Minecraft 26.1.2, que no incluye esas novedades.
 
 > Tecnología de luz dura inspirada en Halo para Minecraft: puentes de luz controlados con redstone, barreras que detienen el agua pero no a ti, y haces de luz que transportan señales de redstone, incluso bajo el agua.
 
-[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail-es.jpg)](https://youtu.be/qCDqswS6bDY)
+[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail-es.jpg)](https://youtu.be/XUdjLnOpfIE)
 
 *▶ Haz clic en la imagen para ver la presentación en YouTube.*
 
@@ -74,7 +74,7 @@ Todos los emisores y el receptor están en la pestaña creativa *Forerunner Tech
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.0.0) |
+| 26.4 | Fabric | Versión actual (3.1.0) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
@@ -100,8 +100,13 @@ Inspirado en el mod *Light Bridges and Doors* y en la tecnología Forerunner de 
 
 ## Licencia
 
-Todos los derechos reservados. © 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
+© 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
 
-Puedes descargar el mod desde sus páginas oficiales y jugar con él. Copiarlo, modificarlo, redistribuirlo o volver a subirlo requiere permiso del autor. El código fuente es público para que se pueda leer y estudiar; consulta [LICENSE](LICENSE).
+- **Puedes** jugar con el mod, usarlo en servidores e incluirlo, sin modificar, en modpacks. También puedes mostrarlo en videos, transmisiones y publicaciones.
+- **Puedes modificarlo:** cambiar el código fuente, usar partes de él en tus proyectos y distribuir gratis tu propia versión modificada, con otro nombre.
+- **Da crédito:** los modpacks, versiones modificadas, videos y publicaciones deben mencionar el mod, a su autor (AEROGU) y un enlace a su página en [Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) o [GitHub](https://github.com/AEROGU/Forerunner-Tech).
+- **No puedes** subir el mod original a otros sitios de descarga ni venderlo sin permiso. Modrinth y GitHub son sus únicas páginas oficiales de descarga.
+
+Los términos completos están en [LICENSE](LICENSE).
 
 *Halo es una marca registrada de Microsoft. Este mod no está afiliado ni respaldado por Microsoft ni por Halo Studios. No es un producto oficial de Minecraft; no está aprobado por Mojang ni por Microsoft, ni asociado con ellos.*

@@ -1305,7 +1305,7 @@
     "description": "Halo-inspired hard light bridges, barriers and long-distance redstone.\nPuentes y barreras de luz dura inspirados en Halo, y redstone a larga distancia.\n\nBy / Por: Arturo Enrique Rosas Gutiérrez (AEROGU)\nAll rights reserved. / Todos los derechos reservados.",
     "author": "Arturo Enrique Rosas Gutiérrez (RGMods)",
     "websiteURL": "https://github.com/AEROGU/Forerunner-Tech",
-    "license": "All Rights Reserved",
+    "license": "Forerunner Bridges and Barriers License",
     "serverSideOnly": false,
     "modPicture": "el_manto",
     "requiredMods": [],

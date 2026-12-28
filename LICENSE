@@ -1,22 +1,167 @@
-Forerunner Bridges and Barriers
-Copyright (c) 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU). All rights reserved.
+Forerunner Bridges and Barriers License
+Copyright (c) 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU)
 
-This repository and the mod it contains, including its source code, MCreator
-workspace, textures, models, sounds and other assets, are the property of the
-author.
+"The mod" is Forerunner Bridges and Barriers, in any of its versions. "The
+author" is Arturo Enrique Rosas Gutiérrez (AEROGU). The official download pages
+are the only two places where the author publishes the mod:
 
-You may download the mod from its official download pages and use it to play.
-Any other use, including copying, modifying, redistributing or reuploading the
-mod or any part of it, requires prior written permission from the author.
+  Modrinth: https://modrinth.com/mod/forerunner-bridges-and-barriers
+  GitHub:   https://github.com/AEROGU/Forerunner-Tech
 
-The source code is published so it can be read and studied. Making it public
-does not grant any additional permission.
+1. What you may do, free of charge and without asking
 
----
+   a. Download the mod from its official download pages and play with it, alone
+      or with others, on any computer.
+   b. Use it on servers of any kind, public or private, and give the players of
+      your server the modpack they need to join, under the conditions of 1.c.
+   c. Include the mod in modpacks and publish them on any site, as long as the
+      mod's file is not modified and you give credit as described in section 2.
+      If the site can fetch the file from the official download pages, let it
+      do so.
+   d. Record, stream and share videos, images and posts that show the mod, on
+      YouTube or any other site or social network, monetized or not, giving
+      credit as described in section 2.
+   e. Read, study and modify the source code, and use parts of it in your own
+      projects, giving credit as described in section 2.
+   f. Publish and distribute your modified versions of the mod, on any site and
+      with the textures, models and other assets they need, under the
+      conditions of section 3.
 
-Todos los derechos reservados. Puedes descargar el mod desde sus páginas
-oficiales de descarga y usarlo para jugar. Cualquier otro uso, incluido copiar,
-modificar, redistribuir o volver a subir el mod o cualquier parte de él,
-requiere permiso previo y por escrito del autor. Publicar el código fuente no
-otorga ningún permiso adicional. En caso de discrepancia, prevalece el texto en
-inglés.
+2. Credit
+
+   Modpacks, modified versions, projects that use parts of the mod, and videos,
+   streams and posts that show it, must mention:
+
+   - the name of the mod: Forerunner Bridges and Barriers,
+   - its original author: AEROGU, and
+   - a link to one of the official download pages.
+
+   Put it where people can find it: the modpack's page or its mod list, the
+   description of the video or stream, or the post itself. In modified versions
+   and projects that use parts of the mod, put it both in the README of the
+   repository, if there is one, and on every page where you distribute them.
+   For example:
+
+     Forerunner Bridges and Barriers, by AEROGU
+     https://modrinth.com/mod/forerunner-bridges-and-barriers
+
+3. Modified versions
+
+   A modified version must:
+
+   - give credit as described in section 2,
+   - say clearly that it is a modified version and not the original mod, and use
+     a name that cannot be mistaken for it,
+   - contain real changes: uploading the original mod with another name or with
+     trivial changes counts as uploading the original,
+   - be free to download, and
+   - include a copy of this license, which still applies to the parts that come
+     from the original mod.
+
+4. What you may not do without prior written permission from the author
+
+   a. Upload the original mod on its own to any other download site, mirror or file
+      host, or offer a direct download of its file. Link to the official
+      download pages instead.
+   b. Sell the mod or a modified version of it, or charge for downloading them.
+   c. Use its textures, models or other assets outside of the mod and its
+      modified versions.
+   d. Claim that the original mod is yours or remove its author's name.
+
+5. Everything else
+
+   All rights not granted here are reserved by the author. If you break these
+   conditions, these permissions end for you until you fix it.
+
+   Some sounds were made by other people and keep their own licenses. They are
+   credited in the README.
+
+   The mod is provided "as is", without warranty of any kind. The author is not
+   liable for any damage arising from its use.
+
+-------------------------------------------------------------------------------
+
+Licencia de Forerunner Bridges and Barriers
+Copyright (c) 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU)
+
+En caso de discrepancia, prevalece el texto en inglés.
+
+"El mod" es Forerunner Bridges and Barriers, en cualquiera de sus versiones. "El
+autor" es Arturo Enrique Rosas Gutiérrez (AEROGU). Las páginas oficiales de
+descarga son los dos únicos sitios donde el autor publica el mod:
+
+  Modrinth: https://modrinth.com/mod/forerunner-bridges-and-barriers
+  GitHub:   https://github.com/AEROGU/Forerunner-Tech
+
+1. Lo que puedes hacer, gratis y sin pedir permiso
+
+   a. Descargar el mod desde sus páginas oficiales y jugar con él, a solas o con
+      otras personas, en cualquier computadora.
+   b. Usarlo en servidores de cualquier tipo, públicos o privados, y dar a los
+      jugadores de tu servidor el modpack que necesitan para entrar, con las
+      condiciones del punto 1.c.
+   c. Incluir el mod en modpacks y publicarlos en cualquier sitio, siempre que
+      no modifiques el archivo del mod y des crédito como dice la sección 2. Si
+      el sitio puede obtener el archivo desde las páginas oficiales, deja que lo
+      haga.
+   d. Grabar, transmitir y compartir videos, imágenes y publicaciones donde se
+      vea el mod, en YouTube o en cualquier otro sitio o red social, con o sin
+      monetización, dando crédito como dice la sección 2.
+   e. Leer, estudiar y modificar el código fuente, y usar partes de él en tus
+      propios proyectos, dando crédito como dice la sección 2.
+   f. Publicar y distribuir tus versiones modificadas del mod, en cualquier
+      sitio y con las texturas, modelos y otros recursos que necesiten, con las
+      condiciones de la sección 3.
+
+2. Crédito
+
+   Los modpacks, las versiones modificadas, los proyectos que usen partes del
+   mod, y los videos, transmisiones y publicaciones donde se vea, deben
+   mencionar:
+
+   - el nombre del mod: Forerunner Bridges and Barriers,
+   - su autor original: AEROGU, y
+   - un enlace a una de las páginas oficiales de descarga.
+
+   Ponlo donde se pueda encontrar: la página del modpack o su lista de mods, la
+   descripción del video o de la transmisión, o la propia publicación. En las
+   versiones modificadas y en los proyectos que usen partes del mod, ponlo tanto
+   en el README del repositorio, si lo hay, como en cada página donde los
+   distribuyas. Por ejemplo:
+
+     Forerunner Bridges and Barriers, de AEROGU
+     https://modrinth.com/mod/forerunner-bridges-and-barriers
+
+3. Versiones modificadas
+
+   Una versión modificada debe:
+
+   - dar crédito como dice la sección 2,
+   - decir claramente que es una versión modificada y no el mod original, y usar
+     un nombre que no se confunda con él,
+   - tener cambios reales: subir el mod original con otro nombre o con cambios
+     triviales cuenta como subir el original,
+   - poder descargarse gratis, e
+   - incluir una copia de esta licencia, que se sigue aplicando a las partes que
+     vienen del mod original.
+
+4. Lo que no puedes hacer sin permiso previo y por escrito del autor
+
+   a. Subir el mod original suelto a cualquier otro sitio de descargas, espejo o
+      servicio de archivos, ni ofrecer la descarga directa de su archivo. En su
+      lugar, enlaza a las páginas oficiales.
+   b. Vender el mod o una versión modificada, ni cobrar por descargarlos.
+   c. Usar sus texturas, modelos u otros recursos fuera del mod y de sus
+      versiones modificadas.
+   d. Decir que el mod original es tuyo ni quitar el nombre de su autor.
+
+5. Todo lo demás
+
+   El autor se reserva todos los derechos que no se conceden aquí. Si incumples
+   estas condiciones, pierdes estos permisos hasta que lo corrijas.
+
+   Algunos sonidos son obra de otras personas y conservan su propia licencia.
+   Sus créditos están en el README.
+
+   El mod se ofrece "tal cual", sin garantía de ningún tipo. El autor no se hace
+   responsable de los daños que cause su uso.

@@ -3,15 +3,15 @@
 **English** | [Español](README.es.md)
 
 > [!IMPORTANT]
-> **The latest version is 3.0.0, for Fabric and Minecraft 26.4.** It adds hard light domes, gravity lifts, Forerunner conduit blocks and lights that can be brought down.
+> **The latest version is 3.1.0, for Fabric and Minecraft 26.4.** It adds hard light domes that can keep a base dry under the sea, gravity lifts, Forerunner building blocks and lights that can be brought down.
 >
-> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.0.0-fabric-26.4) · [Watch the video](https://youtu.be/wz0dehych3M) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
+> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4) · [Watch the video](https://youtu.be/KLXS3RFlAPw) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
 >
 > The rest of this page describes the version for NeoForge and Minecraft 26.1.2, which doesn't include those features.
 
 > Halo-inspired hard light technology for Minecraft: redstone-controlled light bridges, barriers that stop water but not you, and beams of light that carry redstone signals, even underwater.
 
-[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/wz0dehych3M)
+[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/KLXS3RFlAPw)
 
 *▶ Click the image to watch the showcase on YouTube.*
 
@@ -74,7 +74,7 @@ All emitters and the receiver are in the *Forerunner Tech* creative tab.
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.0.0) |
+| 26.4 | Fabric | Current version (3.1.0) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |
@@ -100,8 +100,13 @@ Inspired by the *Light Bridges and Doors* mod and by the Forerunner technology o
 
 ## License
 
-All Rights Reserved. © 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
+© 2022-2026 Arturo Enrique Rosas Gutiérrez (AEROGU).
 
-You may download the mod from its official pages and play with it. Copying, modifying, redistributing or reuploading it requires the author's permission. The source code is public so it can be read and studied; see [LICENSE](LICENSE).
+- **You may** play with the mod, use it on servers and include it, unmodified, in modpacks. You may also show it in videos, streams and posts.
+- **You may modify it:** change the source code, use parts of it in your projects and distribute your own modified version for free, under a different name.
+- **Give credit:** modpacks, modified versions, videos and posts must mention the mod, its author (AEROGU) and a link to its page on [Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) or [GitHub](https://github.com/AEROGU/Forerunner-Tech).
+- **You may not** upload the original mod to other download sites, or sell it, without permission. Modrinth and GitHub are its only official download pages.
+
+The full terms are in the [LICENSE](LICENSE).
 
 *Halo is a trademark of Microsoft. This mod is not affiliated with or endorsed by Microsoft or Halo Studios. Not an official Minecraft product; not approved by or associated with Mojang or Microsoft.*
