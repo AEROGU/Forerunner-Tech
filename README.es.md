@@ -3,9 +3,9 @@
 [English](README.md) | **Español**
 
 > [!IMPORTANT]
-> **La versión más reciente es la 3.1.0, para Fabric y Minecraft 26.4.** Añade domos de luz dura que pueden mantener seca una base bajo el mar, elevadores gravitatorios, bloques de construcción Forerunner y luces que se pueden derribar.
+> **La versión más reciente es la 3.1.1, para Fabric y Minecraft 26.4.** Añade domos de luz dura que pueden mantener seca una base bajo el mar, elevadores gravitatorios, bloques de construcción Forerunner y luces que se pueden derribar.
 >
-> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Descargar en GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4) · [Ver el video](https://youtu.be/XUdjLnOpfIE) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
+> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Descargar en GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.1-fabric-26.4) · [Ver el video](https://youtu.be/XUdjLnOpfIE) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
 >
 > El resto de esta página describe la versión para NeoForge y Minecraft 26.1.2, que no incluye esas novedades.
 
@@ -74,7 +74,7 @@ Todos los emisores y el receptor están en la pestaña creativa *Forerunner Tech
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.1.0) |
+| 26.4 | Fabric | Versión actual (3.1.1) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
