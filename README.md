@@ -178,7 +178,7 @@ All emitters, the receiver, the gravity lift and the Forerunner blocks are in th
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.0.0) |
+| 26.4 | Fabric | Current version (3.1.0) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |

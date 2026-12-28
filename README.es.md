@@ -178,7 +178,7 @@ Todos los emisores, el receptor, el elevador y los bloques Forerunner están en 
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.0.0) |
+| 26.4 | Fabric | Versión actual (3.1.0) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
