@@ -206,7 +206,7 @@ public final class LightHits {
 			for (int i = 0; i < 6 + 10 * hit.strength(); i++)
 				level.addParticle(ParticleTypes.ELECTRIC_SPARK, hit.point().x, hit.point().y, hit.point().z, level.getRandom().nextGaussian() * 0.6, level.getRandom().nextGaussian() * 0.6, level.getRandom().nextGaussian() * 0.6);
 		}
-		if (state.is(DomeContent.FIELD)) {
+		if (DomeContent.isField(state)) {
 			push(new Ripple(level, hit, null, Direction.NORTH));
 			return;
 		}

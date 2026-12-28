@@ -27,8 +27,8 @@ import net.mcreator.fbab.procedures.LightRankProcedure;
  *
  * En la barrera, cada bloque recuerda en BEAM hacia donde va el haz que lo cruza: el bloque
  * sigue siendo barrera, asi que no se abre ningun hueco por el que entren fluidos. El haz sale
- * por el otro lado con la potencia que le queda. En un domo, el haz ocupa el sitio del campo,
- * que el domo repone cuando el haz se apaga.
+ * por el otro lado con la potencia que le queda. En un domo, el haz ocupa el sitio del campo y
+ * detiene lo mismo que el, y el domo lo repone cuando el haz se apaga.
  */
 public final class LightPassage {
 	/** Hacia donde va el haz que cruza una barrera blanda. */
@@ -63,6 +63,8 @@ public final class LightPassage {
 
 	/** Si una luz puede ocupar el sitio de lo que tiene delante. */
 	public static boolean canEnter(BlockState light, BlockState ahead) {
+		if (LightWireBlock.crossesField(ahead))
+			return false;
 		double rank = LightRankProcedure.execute(ahead);
 		if (rank > 0)
 			return LightRankProcedure.execute(light) > rank;

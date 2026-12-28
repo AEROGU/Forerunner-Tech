@@ -25,8 +25,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
+import net.mcreator.fbab.block.LightWireBlock;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
 
 /**
@@ -56,6 +58,11 @@ public final class DomeContent {
 		PayloadTypeRegistry.clientboundPlay().register(DomeHeatPayload.TYPE, DomeHeatPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetDomeRadiusPayload.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerTickEvents.END_LEVEL_TICK.register(level -> DomeFields.get(level).tick(level));
+	}
+
+	/** Si ese bloque es parte de un campo: el campo mismo, o un haz de energia que lo cruza. */
+	public static boolean isField(BlockState state) {
+		return state.is(FIELD) || LightWireBlock.crossesField(state);
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory) {

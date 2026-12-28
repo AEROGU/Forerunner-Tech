@@ -31,6 +31,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
+import net.mcreator.fbab.block.LightWireBlock;
 
 /**
  * Domos encendidos de una dimension, y la colocacion de sus bloques de campo.
@@ -382,18 +383,37 @@ public final class DomeFields extends SavedData {
 	}
 
 	/** Como refresh, pero espera si un domo se esta cerrando: los trozos que tapa se quitan al final. */
-	void tidy(ServerLevel level, BlockPos pos) {
+	public void tidy(ServerLevel level, BlockPos pos) {
 		if (rises.isEmpty())
 			refresh(level, pos);
 	}
 
-	/** Pone o quita el campo de una posicion segun los domos encendidos ahora. */
+	/** Si ahora hay campo en esa posicion, o lo cruza ahi un haz de energia. */
+	public boolean holds(BlockPos pos) {
+		if (caps.contains(pos.asLong()))
+			return true;
+		if (!Dome.isShell(domes.values(), pos.getX(), pos.getY(), pos.getZ()))
+			return false;
+		for (Dome dome : domes.values()) {
+			DomeReach reach = dome.contains(pos.getX(), pos.getY(), pos.getZ()) ? reaches.get(dome.center()) : null;
+			if (reach != null && reach.holds(pos.asLong()))
+				return true;
+		}
+		return false;
+	}
+
+	/** Vuelve a mirar esa posicion al acabar el tick. */
+	public void recheck(BlockPos pos) {
+		pending.enqueue(pos.asLong());
+	}
+
+	/** Pone o quita el campo de una posicion segun los domos encendidos ahora. Si la cruza un haz de energia, lo deja y solo cambia si detiene o no. */
 	private void refresh(ServerLevel level, BlockPos pos) {
 		if (!level.isLoaded(pos))
 			return;
 		BlockState state = level.getBlockState(pos);
-		boolean isField = state.is(DomeContent.FIELD);
-		if (!isField && !DomeReach.canHold(state))
+		boolean isField = DomeContent.isField(state), isBeam = DomeReach.isBeam(state);
+		if (!isField && !isBeam && !DomeReach.canHold(state))
 			return;
 		boolean known = true, wanted = caps.contains(pos.asLong());
 		for (Map.Entry<BlockPos, Integer> entry : isField && !wanted ? sealed.entrySet() : Set.<Map.Entry<BlockPos, Integer>>of())
@@ -410,7 +430,9 @@ public final class DomeFields extends SavedData {
 		// Sin el emisor cargado no se sabe si llega: se deja como este.
 		if (!known || wanted == isField)
 			return;
-		if (wanted) {
+		if (isBeam) {
+			level.setBlock(pos, state.setValue(LightWireBlock.CROSSING, wanted), Block.UPDATE_CLIENTS);
+		} else if (wanted) {
 			if (DomeReach.isKelp(state))
 				cutKelp(level, pos);
 			boolean water = state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource();

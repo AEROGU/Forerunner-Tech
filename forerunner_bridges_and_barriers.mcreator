@@ -184,7 +184,7 @@
       "name": "LightWire",
       "type": "block",
       "compiles": true,
-      "locked_code": false,
+      "locked_code": true,
       "registry_name": "light_wire",
       "metadata": {
         "files": [

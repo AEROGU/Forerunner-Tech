@@ -87,7 +87,7 @@ final class DomeDrain {
 					continue;
 				for (int i = -1; i < 6; i++) {
 					long at = i < 0 ? cell : BlockPos.offset(cell, Direction.from3DDataValue(i));
-					if (i >= 0 && (tunnel.inside().containsKey(at) || tunnel.isOpen(at)) || !seen.add(at) || !level.isLoaded(pos.set(at)))
+					if (i >= 0 && (tunnel.inside().containsKey(at) || tunnel.wasOpen(at)) || !seen.add(at) || !level.isLoaded(pos.set(at)))
 						continue;
 					if (isWet(level.getBlockState(pos)))
 						water.add(at);
@@ -170,7 +170,7 @@ final class DomeDrain {
 
 	/** Si tiene agua que se pueda quitar. La del propio campo es la de fuera. */
 	private static boolean isWet(BlockState state) {
-		return state.getFluidState().is(FluidTags.WATER) && !state.is(DomeContent.FIELD) && (state.hasProperty(BlockStateProperties.WATERLOGGED) || !state.isSolid());
+		return state.getFluidState().is(FluidTags.WATER) && !DomeContent.isField(state) && (state.hasProperty(BlockStateProperties.WATERLOGGED) || !state.isSolid());
 	}
 
 	/** Las posiciones con agua a las que llega la onda. */

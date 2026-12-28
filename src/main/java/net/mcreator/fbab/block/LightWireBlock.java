@@ -34,6 +34,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 
 import net.mcreator.fbab.procedures.LightWireOnUpdateProcedure;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
+import net.mcreator.fbab.dome.DomeFields;
+import net.mcreator.fbab.dome.DomeContent;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 import java.util.function.Function;
@@ -43,12 +48,14 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
+	/** CUSTOM: si cruza el campo de un domo o de un tunel. Entonces es tan solido como el campo, pero la energia sigue pasando. */
+	public static final BooleanProperty CROSSING = BooleanProperty.create("crossing");
 	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	public LightWireBlock(BlockBehaviour.Properties properties) {
 		super(properties.sound(BlockSoundSets.AMETHYST_CLUSTER).strength(1000f, 10f).lightLevel(blockstate -> 15).noCollision().pushReaction(PushReaction.POPPED).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)
-				.isRedstoneConductor((bs, br, bp) -> false).replaceable());
-		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(WATERLOGGED, false));
+				.isRedstoneConductor((bs, br, bp) -> false).isValidSpawn((bs, br, bp, type) -> false).isSuffocating((bs, br, bp) -> false).isViewBlocking((bs, br, bp, box) -> false).replaceable());
+		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(WATERLOGGED, false).setValue(CROSSING, false));
 	}
 
 	private Function<BlockState, VoxelShape> makeShapes() {
@@ -61,12 +68,66 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 				case DOWN -> box(6, 0, 6, 10, 16, 10);
 				default -> box(6, 6, 0, 10, 10, 16);
 			};
-		}, WATERLOGGED, LIGHTPOWER);
+		}, WATERLOGGED, LIGHTPOWER, CROSSING);
 	}
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return crossesField(state) ? Shapes.block() : shapes.apply(state);
+	}
+
+	/** CUSTOM: de aqui en adelante, lo que cambia en el sitio por el que cruza un campo. */
+	public static boolean crossesField(BlockState state) {
+		return state.getBlock() instanceof LightWireBlock && state.getValue(CROSSING);
+	}
+
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter world, BlockPos pos, CollisionContext context) {
+		return crossesField(state) ? Shapes.block() : Shapes.empty();
+	}
+
+	@Override
+	protected VoxelShape getOcclusionShape(BlockState state) {
 		return shapes.apply(state);
+	}
+
+	@Override
+	protected float getShadeBrightness(BlockState state, BlockGetter world, BlockPos pos) {
+		return 1;
+	}
+
+	@Override
+	protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+		return !crossesField(state) && super.canBeReplaced(state, context);
+	}
+
+	@Override
+	protected boolean canBeReplaced(BlockState state, Fluid fluid) {
+		return !crossesField(state) && super.canBeReplaced(state, fluid);
+	}
+
+	@Override
+	protected float getDestroyProgress(BlockState state, Player player, BlockGetter world, BlockPos pos) {
+		return crossesField(state) ? 0 : super.getDestroyProgress(state, player, world, pos);
+	}
+
+	/** Al apagarse el haz, el campo ocupa enseguida su sitio. */
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
+		super.affectNeighborsAfterRemoval(state, level, pos, moving);
+		if (crossesField(state))
+			DomeFields.get(level).recheck(pos);
+	}
+
+	/** Restos de un campo apagado mientras esta parte del mundo no estaba cargada. */
+	@Override
+	protected boolean isRandomlyTicking(BlockState state) {
+		return crossesField(state);
+	}
+
+	@Override
+	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		DomeFields.get(level).tidy(level, pos);
 	}
 
 	@Override
@@ -92,7 +153,7 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		super.createBlockStateDefinition(builder);
-		builder.add(FACING, LIGHTPOWER, WATERLOGGED);
+		builder.add(FACING, LIGHTPOWER, WATERLOGGED, CROSSING);
 	}
 
 	@Override
@@ -133,6 +194,11 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	@Override
 	public void onPlace(BlockState blockstate, Level world, BlockPos pos, BlockState oldState, boolean moving) {
 		super.onPlace(blockstate, world, pos, oldState, moving);
+		if (world instanceof ServerLevel level && !crossesField(blockstate) && DomeContent.isField(oldState) && DomeFields.get(level).holds(pos)) {
+			// CUSTOM: entra en un campo, que ahi sigue parando a los demas
+			world.setBlock(pos, blockstate.setValue(CROSSING, true), 3);
+			return;
+		}
 		LightWireOnUpdateProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ(), blockstate);
 	}
 

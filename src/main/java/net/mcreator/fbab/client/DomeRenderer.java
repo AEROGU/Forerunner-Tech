@@ -200,7 +200,7 @@ public final class DomeRenderer {
 		// El campo choca por bloques, pero su contorno no debe verse sobre la superficie lisa.
 		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
 			ClientLevel level = Minecraft.getInstance().level;
-			return level == null || !level.getBlockState(outline.pos()).is(DomeContent.FIELD);
+			return level == null || !DomeContent.isField(level.getBlockState(outline.pos()));
 		});
 	}
 
@@ -623,7 +623,7 @@ public final class DomeRenderer {
 				point = new Vec3(view.mesh.patches.get(random.nextInt(view.mesh.patches.size())).middle());
 			}
 			point = middle.add(point.normalize().scale(view.dome.radius()));
-			return level.getBlockState(BlockPos.containing(point)).is(DomeContent.FIELD) ? point : null;
+			return DomeContent.isField(level.getBlockState(BlockPos.containing(point))) ? point : null;
 		}
 		return null;
 	}

@@ -64,7 +64,7 @@ public enum LightKind {
 	@Nullable
 	public static LightKind struck(BlockState state) {
 		for (LightKind kind : values()) {
-			if (kind != LIFT && state.is(kind.light()) || (kind == BRIDGE || kind == BARRIER) && state.is(kind.emitter(true)))
+			if (kind != LIFT && (kind == DOME ? DomeContent.isField(state) : state.is(kind.light())) || (kind == BRIDGE || kind == BARRIER) && state.is(kind.emitter(true)))
 				return kind;
 		}
 		return null;

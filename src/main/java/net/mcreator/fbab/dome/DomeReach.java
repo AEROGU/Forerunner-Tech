@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 /**
  * Hasta donde llega el campo de un domo, y con cuanta fuerza. Como las demas luces, no atraviesa
@@ -121,6 +122,11 @@ public final class DomeReach {
 				return true;
 		}
 		return false;
+	}
+
+	/** Si es un haz de energia, que cruza el campo ocupando su sitio. */
+	public static boolean isBeam(BlockState state) {
+		return state.is(ForerunnerBridgesAndBarriersModBlocks.LIGHT_WIRE);
 	}
 
 	/** Si el campo puede ocupar el sitio de ese bloque. */
