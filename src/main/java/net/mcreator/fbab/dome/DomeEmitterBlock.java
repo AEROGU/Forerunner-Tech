@@ -1,6 +1,5 @@
 package net.mcreator.fbab.dome;
 
-import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -38,10 +37,6 @@ public class DomeEmitterBlock extends Block implements EntityBlock {
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final VoxelShape SHAPE = Shapes.or(box(0, 0, 0, 16, 5, 16), box(3, 5, 3, 13, 8, 13), box(5, 8, 5, 11, 14, 11));
 
-	/** Abre la interfaz. Lo asigna el cliente: aqui no se pueden nombrar sus clases. */
-	public static Consumer<BlockPos> screenOpener = pos -> {
-	};
-
 	public DomeEmitterBlock(BlockBehaviour.Properties properties) {
 		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : 0).isRedstoneConductor((state, level, pos) -> false));
 		registerDefaultState(stateDefinition.any().setValue(POWERED, false));
@@ -59,8 +54,8 @@ public class DomeEmitterBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (level.isClientSide())
-			screenOpener.accept(pos);
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
+			player.openMenu(emitter);
 		return InteractionResult.SUCCESS;
 	}
 

@@ -23,6 +23,7 @@ Power a *Dome emitter* and it fires a beam straight up that opens like a funnel 
 - The field weakens away from open air: through a one-block hole it fades out after about 3 blocks, leaving a rippling edge, and the wider the opening, the further it reaches. An emitter at the edge of a cliff closes against the rock, but on a thin platform the dome leaves a gap underneath.
 - Sunlight passes through it, and it glows like every other light.
 - Domes whose fields touch merge into a single, larger one, with open passage between them. An arc of energy links their emitters, though each one still needs its own redstone signal.
+- **Build under the sea.** Put 4 blaze powder in the emitter's screen and press *Evaporate water*: the dome overheats, throws bolts and, in a flash, removes all the water inside. It takes about 3 seconds. Linked domes dry out together, waterlogged blocks lose their water, and closed caves and aquifers where the field doesn't reach keep theirs. The powder is not used if there is no water, but it is lost if the dome goes off halfway.
 - A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through.
 
 ### Soft light barrier

@@ -1,5 +1,11 @@
 package net.mcreator.fbab.dome;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.world.inventory.MenuType;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -32,6 +38,8 @@ public final class DomeContent {
 	public static Block FIELD;
 	public static Item EMITTER_ITEM;
 	public static BlockEntityType<DomeEmitterBlockEntity> EMITTER_ENTITY;
+	public static MenuType<DomeEmitterMenu> EMITTER_MENU;
+	public static SimpleParticleType STEAM;
 
 	private DomeContent() {
 	}
@@ -41,8 +49,11 @@ public final class DomeContent {
 		FIELD = block("dome_field", DomeFieldBlock::new);
 		EMITTER_ITEM = Items.registerItem(ResourceKey.create(Registries.ITEM, id("dome_emitter")), properties -> new BlockItem(EMITTER, properties), new Item.Properties());
 		EMITTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("dome_emitter"), FabricBlockEntityTypeBuilder.create(DomeEmitterBlockEntity::new, EMITTER).build());
+		EMITTER_MENU = Registry.register(BuiltInRegistries.MENU, id("dome_emitter"), new ExtendedMenuType<>(DomeEmitterMenu::new, BlockPos.STREAM_CODEC));
+		STEAM = Registry.register(BuiltInRegistries.PARTICLE_TYPE, id("steam"), FabricParticleTypes.simple());
 		CreativeModeTabEvents.modifyOutputEvent(ForerunnerBridgesAndBarriersModTabs.TAB_FORERUNNER_TECH).register(output -> output.accept(EMITTER_ITEM));
 		PayloadTypeRegistry.serverboundPlay().register(SetDomeRadiusPayload.TYPE, SetDomeRadiusPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(DomeHeatPayload.TYPE, DomeHeatPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetDomeRadiusPayload.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerTickEvents.END_LEVEL_TICK.register(level -> DomeFields.get(level).tick(level));
 	}

@@ -41,6 +41,14 @@ public record Dome(BlockPos center, int radius) {
 		return beamTicks(radius) + 14 + radius * 7 / 5;
 	}
 
+	/** Ticks que se sobrecalienta antes de evaporar el agua de dentro. */
+	public static final int HEAT_TICKS = 60;
+
+	/** Ticks que tarda en llegar del emisor a la cupula la onda que evapora el agua. */
+	public static int burstTicks(int radius) {
+		return 4 + radius / 6;
+	}
+
 	/** Hasta donde ha bajado el campo: angulo desde la cima, de 0 a PI. Va acelerando, como algo que se derrama. */
 	public static double frontAngle(double age, int radius) {
 		double progress = Math.clamp((age - beamTicks(radius)) / (formTicks(radius) - beamTicks(radius)), 0, 1);

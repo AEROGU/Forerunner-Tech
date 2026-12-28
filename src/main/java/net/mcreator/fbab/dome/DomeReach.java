@@ -19,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -124,15 +125,20 @@ public final class DomeReach {
 
 	/** Si el campo puede ocupar el sitio de ese bloque. */
 	public static boolean canHold(BlockState state) {
-		return state.isAir() || state.canBeReplaced() && !IsEmittedBlockProcedure.execute(state);
+		return state.isAir() || isKelp(state) || state.canBeReplaced() && !IsEmittedBlockProcedure.execute(state);
+	}
+
+	/** Las algas altas no se pueden reemplazar a mano, pero no paran a nadie: sin campo ahi quedaria un hueco. */
+	static boolean isKelp(BlockState state) {
+		return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
 	}
 
 	/** Si deja seguir al campo, aunque no pueda ocupar su sitio: ni un puente que lo cruza ni un arbol lo cortan. */
-	private static boolean isOpen(Level level, BlockPos pos) {
+	static boolean isOpen(Level level, BlockPos pos) {
 		if (!level.isLoaded(pos))
 			return true;
 		BlockState state = level.getBlockState(pos);
-		return state.isAir() || state.is(DomeContent.FIELD) || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || IsEmittedBlockProcedure.execute(state);
+		return state.isAir() || state.is(DomeContent.FIELD) || isKelp(state) || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || IsEmittedBlockProcedure.execute(state);
 	}
 
 	private static int kindOf(Level level, Dome dome, BlockPos pos) {
@@ -150,7 +156,7 @@ public final class DomeReach {
 		return false;
 	}
 
-	private static float span(int width) {
+	static float span(int width) {
 		return Math.max(SPAN + SPAN_PER_BLOCK * width, WIDE_SPAN_PER_BLOCK * width);
 	}
 
@@ -343,7 +349,7 @@ public final class DomeReach {
 	}
 
 	/** Saca un trozo de posiciones pegadas, tambien en diagonal; si se pide, solo a la misma altura. */
-	private static LongArrayList takePiece(LongOpenHashSet cells, boolean level) {
+	static LongArrayList takePiece(LongOpenHashSet cells, boolean level) {
 		LongArrayList piece = new LongArrayList();
 		long first = cells.iterator().nextLong();
 		cells.remove(first);

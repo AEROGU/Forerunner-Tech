@@ -410,7 +410,7 @@ final class DomeFade {
 
 	private static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Point point, float opacity) {
 		DomeMesh.Vertex p = point.vertex;
-		int alpha = Math.round(255 * LightLook.alpha() * opacity * point.alpha);
+		int alpha = Math.round(255 * LightLook.alpha() * opacity * point.alpha * DomeRenderer.clearOfFog(pose, p));
 		buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(DomeRenderer.SHADE, DomeRenderer.SHADE, DomeRenderer.SHADE, alpha).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
@@ -419,6 +419,6 @@ final class DomeFade {
 		DomeMesh.Vertex p = point.vertex;
 		float scale = (eye.x - p.x()) * p.x() + (eye.y - p.y()) * p.y() + (eye.z - p.z()) * p.z() < 0 ? 0.999f : 1.001f;
 		float near = Math.clamp(1 - point.energy / EDGE, 0, 1);
-		LightSheets.glowing(buffer.addVertex(pose, p.x() * scale, p.y() * scale, p.z() * scale), pose, EDGE_ALPHA * near * near);
+		LightSheets.glowing(buffer.addVertex(pose, p.x() * scale, p.y() * scale, p.z() * scale), pose, EDGE_ALPHA * near * near * DomeRenderer.clearOfFog(pose, p));
 	}
 }

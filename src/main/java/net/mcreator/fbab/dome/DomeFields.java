@@ -1,5 +1,6 @@
 package net.mcreator.fbab.dome;
 
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -14,6 +15,7 @@ import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -84,6 +86,16 @@ public final class DomeFields extends SavedData {
 
 	public Collection<Dome> domes() {
 		return domes.values();
+	}
+
+	/** Hasta donde llega el campo de ese domo, o null si esta apagado o aun no se ha cerrado. */
+	@Nullable
+	DomeReach closed(BlockPos center) {
+		for (Rise rise : rises) {
+			if (rise.dome.center().equals(center))
+				return null;
+		}
+		return domes.containsKey(center) ? reaches.get(center) : null;
 	}
 
 	/** Lo llama cada emisor en cada tick con su radio, o 0 si esta apagado. */
@@ -253,10 +265,21 @@ public final class DomeFields extends SavedData {
 		if (!known || wanted == isField)
 			return;
 		if (wanted) {
+			if (DomeReach.isKelp(state))
+				cutKelp(level, pos);
 			boolean water = state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource();
 			level.setBlock(pos, DomeContent.FIELD.defaultBlockState().setValue(DomeFieldBlock.WATERLOGGED, water), Block.UPDATE_CLIENTS);
 		} else {
 			clear(level, pos, state);
+		}
+	}
+
+	/** Lo que queda por encima se quedaria sin raiz: se quita sin soltar nada, que en un bosque de algas serian cientos de objetos. */
+	private static void cutKelp(ServerLevel level, BlockPos pos) {
+		BlockPos.MutableBlockPos above = pos.mutable().move(Direction.UP);
+		while (DomeReach.isKelp(level.getBlockState(above))) {
+			level.setBlock(above, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			above.move(Direction.UP);
 		}
 	}
 

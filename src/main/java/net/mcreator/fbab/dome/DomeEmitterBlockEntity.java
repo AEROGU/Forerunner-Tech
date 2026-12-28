@@ -1,5 +1,21 @@
 package net.mcreator.fbab.dome;
 
+import java.util.List;
+import org.jetbrains.annotations.Nullable;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
@@ -14,9 +30,20 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** Guarda el radio elegido y mantiene al dia el campo de su domo. */
-public class DomeEmitterBlockEntity extends BlockEntity {
+public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos> {
 	private int radius = Dome.DEFAULT_RADIUS;
 	private int time;
+	private final SimpleContainer fuel = new SimpleContainer(1) {
+		@Override
+		public void setChanged() {
+			super.setChanged();
+			DomeEmitterBlockEntity.this.setChanged();
+		}
+	};
+	/** Ticks que lleva sobrecalentandose para evaporar el agua, o 0. */
+	private int heat;
+	@Nullable
+	private DomeDrain drain;
 
 	public DomeEmitterBlockEntity(BlockPos pos, BlockState state) {
 		super(DomeContent.EMITTER_ENTITY, pos, state);
@@ -36,20 +63,112 @@ public class DomeEmitterBlockEntity extends BlockEntity {
 			level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
 	}
 
+	SimpleContainer fuel() {
+		return fuel;
+	}
+
+	boolean isHeating() {
+		return heat > 0;
+	}
+
+	/** Gasta el polvo de blaze y empieza a sobrecalentarse. Si no hay agua que quitar no gasta nada. */
+	boolean evaporate(ServerPlayer player) {
+		if (heat > 0 || !(level instanceof ServerLevel server) || !getBlockState().getValue(DomeEmitterBlock.POWERED) || fuel.getItem(0).getCount() < DomeEmitterMenu.FUEL)
+			return false;
+		DomeReach reach = DomeFields.get(server).closed(worldPosition);
+		if (reach != null && DomeDrain.find(server, reach).isEmpty()) {
+			player.sendOverlayMessage(Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.dry"));
+			player.closeContainer();
+			return false;
+		}
+		fuel.removeItem(0, DomeEmitterMenu.FUEL);
+		heat = 1;
+		setChanged();
+		return true;
+	}
+
+	private void overheat(ServerLevel level, BlockState state) {
+		if (!state.getValue(DomeEmitterBlock.POWERED)) {
+			// Se ha apagado o ha caido: se queda a medias.
+			heat = 0;
+			drain = null;
+			setChanged();
+			return;
+		}
+		if (drain != null) {
+			if (drain.tick(level)) {
+				heat = 0;
+				drain = null;
+				setChanged();
+			}
+			return;
+		}
+		DomeReach reach = DomeFields.get(level).closed(worldPosition);
+		if (heat < Dome.HEAT_TICKS) {
+			if (heat % 15 == 1)
+				level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.5f, 0.7f + 0.2f * (heat / 15));
+			if (heat % 20 == 1)
+				send(level, reach, heat);
+			heat++;
+		} else if (reach != null) {
+			drain = new DomeDrain(level, reach);
+			send(level, reach, Dome.HEAT_TICKS);
+			level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 3, 0.6f);
+			level.playSound(null, worldPosition, ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_ACTIVATION, SoundSource.BLOCKS, 3, 1.5f);
+			drain.tick(level);
+		}
+	}
+
+	private void send(ServerLevel level, @Nullable DomeReach reach, int age) {
+		DomeHeatPayload payload = new DomeHeatPayload(reach == null ? List.of(worldPosition) : reach.union().stream().map(Dome::center).toList(), age);
+		for (ServerPlayer player : PlayerLookup.tracking(this))
+			ServerPlayNetworking.send(player, payload);
+	}
+
+	@Override
+	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+		super.preRemoveSideEffects(pos, state);
+		if (level != null)
+			Containers.dropContents(level, pos, fuel);
+	}
+
+	@Override
+	public Component getDisplayName() {
+		return Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.title");
+	}
+
+	@Override
+	public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+		return new DomeEmitterMenu(id, inventory, this);
+	}
+
+	@Override
+	public BlockPos getScreenOpeningData(ServerPlayer player) {
+		return worldPosition;
+	}
+
 	void serverTick(ServerLevel level, BlockState state) {
 		DomeFields.get(level).update(level, worldPosition, state.getValue(DomeEmitterBlock.POWERED) ? radius : 0, time++ & 0xFFFFFF);
+		if (heat > 0)
+			overheat(level, state);
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		radius = Dome.clampRadius(input.getIntOr("radius", Dome.DEFAULT_RADIUS));
+		heat = input.getIntOr("heat", 0);
+		fuel.setItem(0, input.read("fuel", ItemStack.CODEC).orElse(ItemStack.EMPTY));
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putInt("radius", radius);
+		if (heat > 0)
+			output.putInt("heat", heat);
+		if (!fuel.isEmpty())
+			output.store("fuel", ItemStack.CODEC, fuel.getItem(0));
 	}
 
 	@Override

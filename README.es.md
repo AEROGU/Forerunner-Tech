@@ -25,6 +25,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 - El campo se debilita lejos del aire libre: por un agujero de un bloque se desvanece a los 3 bloques, más o menos, con un borde que ondula, y cuanto más ancha es la abertura, más lejos llega. Un emisor al borde de un acantilado se cierra contra la roca, pero sobre una plataforma delgada el domo deja un hueco por debajo.
 - Deja pasar la luz del sol e ilumina como las demás luces.
 - Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos. Un arco de energía conecta sus emisores, aunque cada uno sigue necesitando su propia señal de redstone.
+- **Construye bajo el mar.** Pon 4 de polvo de blaze en la interfaz del emisor y pulsa *Evaporar el agua*: el domo se sobrecalienta, suelta rayos y, en un destello, elimina toda el agua de dentro. Tarda unos 3 segundos. Los domos unidos se secan a la vez, los bloques anegados pierden su agua, y las cuevas cerradas y los acuíferos adonde no llega el campo conservan la suya. El polvo no se gasta si no hay agua, pero se pierde si el domo se apaga a mitad.
 - Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre.
 
 ### Barrera de luz blanda

@@ -13,6 +13,7 @@ import java.util.function.BiConsumer;
 import java.util.function.LongPredicate;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +32,8 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -38,6 +41,9 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -49,6 +55,7 @@ import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeContent;
 import net.mcreator.fbab.dome.DomeEmitterBlock;
 import net.mcreator.fbab.dome.DomeEmitterBlockEntity;
+import net.mcreator.fbab.dome.DomeEmitterMenu;
 import net.mcreator.fbab.dome.DomeReach;
 
 /**
@@ -63,6 +70,15 @@ public final class DomeRenderer {
 	/** Lo que la cupula deja pasar: con esto, un brillo dibujado encima se ve igual que debajo de ella. */
 	private static final float OVER_DOME = 0.62f;
 	private static final float FLASH_ALPHA = 0.3f;
+	/** Brillo del destello que evapora el agua, y capas que lo forman. */
+	private static final float BURST_ALPHA = 0.7f;
+	private static final int BURST_LAYERS = 4;
+	/** Lo que dura y lo que tapa el destello a quien le pasa por encima. */
+	private static final int DAZZLE_TICKS = 11;
+	private static final float DAZZLE = 1.3f;
+	private static final float EYE_BOX = 0.3f;
+	/** Niebla de la distancia de renderizado en este fotograma. */
+	private static float fogStart, fogEnd;
 	private static final double HANDOVER_TICKS = 20;
 	private static final int LIT_TICKS = 10;
 	/** Posiciones que revisa cada domo por tick, y cada cuanto se puede volver a calcular hasta donde llega. */
@@ -156,11 +172,8 @@ public final class DomeRenderer {
 	}
 
 	public static void register() {
-		DomeEmitterBlock.screenOpener = pos -> {
-			Minecraft minecraft = Minecraft.getInstance();
-			if (minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
-				minecraft.gui.setScreen(new DomeEmitterScreen(emitter));
-		};
+		registerScreen();
+		DomeHeat.register();
 		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> context.state().is(DomeContent.FIELD) ? new DomeFieldModel(model) : model));
 		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> {
 			if (entity instanceof DomeEmitterBlockEntity emitter)
@@ -188,6 +201,11 @@ public final class DomeRenderer {
 			ClientLevel level = Minecraft.getInstance().level;
 			return level == null || !level.getBlockState(outline.pos()).is(DomeContent.FIELD);
 		});
+	}
+
+	private static void registerScreen() {
+		MenuScreens.ScreenConstructor<DomeEmitterMenu, DomeEmitterScreen> screen = DomeEmitterScreen::new;
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(DomeContent.EMITTER_MENU), screen);
 	}
 
 	private static void tick(ClientLevel level) {
@@ -767,12 +785,17 @@ public final class DomeRenderer {
 		turnOffStale(level);
 		double now = ticks + context.levelState().worldPartialTicks;
 		Vec3 camera = context.levelState().cameraRenderState.pos;
+		fogStart = context.levelState().cameraRenderState.fogData.renderDistanceStart;
+		fogEnd = context.levelState().cameraRenderState.fogData.renderDistanceEnd;
 		eyeWet = !level.getFluidState(BlockPos.containing(camera)).isEmpty();
 		for (View view : VIEWS) {
 			if (!view.visible.isEmpty())
 				renderForming(context, view, now, camera);
 			renderEdges(context, view, now, camera);
 			renderEnergy(context, view, now, camera);
+			double burst = DomeHeat.burstAge(view.dome.center(), context.levelState().worldPartialTicks);
+			if (burst >= 0)
+				renderBurst(context, view, burst, camera);
 		}
 		DomeArcs.render(context, now, camera);
 		for (Ghost ghost : GHOSTS)
@@ -973,6 +996,58 @@ public final class DomeRenderer {
 		pose.popPose();
 	}
 
+	/** El destello que evapora el agua: una esfera de luz que sale del emisor, y la cupula que se enciende cuando llega. */
+	private static void renderBurst(LevelSubmitContext context, View view, double age, Vec3 camera) {
+		int radius = view.dome.radius(), ticks = DomeHeat.burstTicks(radius);
+		float most = Minecraft.getInstance().options.hideLightningFlash().get() ? 0.15f : BURST_ALPHA;
+		// Mientras crece esta dentro de la cupula: desde fuera se ve a traves de ella. Al llegar va por delante.
+		boolean arrived = age >= ticks, clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()), arrived ? view.dome : null);
+		PoseStack pose = context.poseStack();
+		pose.pushPose();
+		Vector3f eye = moveTo(pose, view.dome, camera);
+		// Varias capas seguidas, cada vez mas tenues hacia dentro, para que la onda tenga cuerpo.
+		for (int layer = 0; layer < BURST_LAYERS; layer++) {
+			float size = (float) Math.min(1, (age - layer * 0.45) / ticks), left = 1 - layer / (float) BURST_LAYERS;
+			float alpha = age < ticks ? most * left * left : layer == 0 ? most * (float) Math.max(0, 1 - (age - ticks) / DomeHeat.AFTERGLOW_TICKS) : 0;
+			if (size <= 0.02f || alpha <= 0)
+				continue;
+			pose.pushPose();
+			// Un pelo menor que la cupula, para no coincidir con ella.
+			float scale = arrived ? 1 : size * (1 - 0.02f / radius);
+			pose.scale(scale, scale, scale);
+			Vector3f from = new Vector3f(eye).div(scale);
+			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
+				for (DomeMesh.Patch patch : view.mesh.patches) {
+					boolean inside = seenFromInside(patch, from);
+					quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, alpha, alpha, alpha, alpha, a, b, c, d));
+				}
+			});
+			pose.popPose();
+		}
+		pose.popPose();
+		renderDazzle(context, view, age, eye.length() / radius, most);
+	}
+
+	/** Al pasar, el destello deslumbra un momento a quien este dentro. Tapa ademas los chunks que aun no se han rehecho sin su agua. */
+	private static void renderDazzle(LevelSubmitContext context, View view, double age, float distance, float most) {
+		double since = age - Dome.burstTicks(view.dome.radius()) * distance + 1;
+		if (distance >= 1 || since <= 0 || since >= DAZZLE_TICKS)
+			return;
+		float alpha = most * DAZZLE * (float) Math.min(1, Math.min(since, (DAZZLE_TICKS - since) / (DAZZLE_TICKS - 4)));
+		PoseStack pose = context.poseStack();
+		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 4, true, (p, buffer) -> {
+			// Un cubo pegado a los ojos.
+			for (Direction face : Direction.values()) {
+				Vector3f out = face.step(), side = (face.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP).step(), along = new Vector3f(out).cross(side);
+				for (int i = 0; i < 4; i++) {
+					int u = i == 0 || i == 3 ? -1 : 1, v = i < 2 ? -1 : 1;
+					Vector3f at = new Vector3f(out).add(new Vector3f(side).mul(u)).add(new Vector3f(along).mul(v)).mul(EYE_BOX);
+					LightSheets.glowing(buffer.addVertex(p, at.x(), at.y(), at.z()), p, alpha);
+				}
+			}
+		});
+	}
+
 	/** Brillo a cierta distancia de la cima: maximo en el frente y nulo a GLOW_LENGTH bloques de el. */
 	private static float glowAt(float distance, float front) {
 		return LightSheets.GLOW_ALPHA * Math.clamp(1 - (front - distance) / LightSheets.GLOW_LENGTH, 0, 1);
@@ -1064,18 +1139,29 @@ public final class DomeRenderer {
 		}
 	}
 
+	/**
+	 * Lo que deja ver la niebla que tapa el final de lo cargado. El sombreador de estos trozos la mide de frente,
+	 * no por distancia: a los lados de la pantalla se quedaba corta y flotaban en ella.
+	 */
+	static float clearOfFog(PoseStack.Pose pose, DomeMesh.Vertex p) {
+		Matrix4f at = pose.pose();
+		float x = p.x() * at.m00() + at.m30(), y = p.y() * at.m11() + at.m31(), z = p.z() * at.m22() + at.m32();
+		float distance = Math.max((float) Math.sqrt(x * x + z * z), Math.abs(y));
+		return distance <= fogStart || fogEnd <= fogStart ? 1 : Math.max(0, 1 - (distance - fogStart) / (fogEnd - fogStart));
+	}
+
 	static void surface(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, int opacity, DomeMesh.Vertex... corners) {
-		int alpha = Math.round(opacity * LightLook.alpha());
+		float alpha = opacity * LightLook.alpha();
 		for (DomeMesh.Vertex p : corners)
-			buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(SHADE, SHADE, SHADE, alpha).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+			buffer.addVertex(pose, p.x(), p.y(), p.z()).setColor(SHADE, SHADE, SHADE, Math.round(alpha * clearOfFog(pose, p))).setUv(sprite.getU(p.u()), sprite.getV(p.v())).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightSheets.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
 	}
 
 	/** El brillo va un poco por delante de la superficie, hacia quien mira. */
 	static void glow(PoseStack.Pose pose, VertexConsumer buffer, boolean inside, float alphaA, float alphaB, float alphaC, float alphaD, DomeMesh.Vertex a, DomeMesh.Vertex b, DomeMesh.Vertex c, DomeMesh.Vertex d) {
 		float scale = inside ? 0.999f : 1.001f;
-		LightSheets.glowing(buffer.addVertex(pose, a.x() * scale, a.y() * scale, a.z() * scale), pose, alphaA);
-		LightSheets.glowing(buffer.addVertex(pose, b.x() * scale, b.y() * scale, b.z() * scale), pose, alphaB);
-		LightSheets.glowing(buffer.addVertex(pose, c.x() * scale, c.y() * scale, c.z() * scale), pose, alphaC);
-		LightSheets.glowing(buffer.addVertex(pose, d.x() * scale, d.y() * scale, d.z() * scale), pose, alphaD);
+		LightSheets.glowing(buffer.addVertex(pose, a.x() * scale, a.y() * scale, a.z() * scale), pose, alphaA * clearOfFog(pose, a));
+		LightSheets.glowing(buffer.addVertex(pose, b.x() * scale, b.y() * scale, b.z() * scale), pose, alphaB * clearOfFog(pose, b));
+		LightSheets.glowing(buffer.addVertex(pose, c.x() * scale, c.y() * scale, c.z() * scale), pose, alphaC * clearOfFog(pose, c));
+		LightSheets.glowing(buffer.addVertex(pose, d.x() * scale, d.y() * scale, d.z() * scale), pose, alphaD * clearOfFog(pose, d));
 	}
 }

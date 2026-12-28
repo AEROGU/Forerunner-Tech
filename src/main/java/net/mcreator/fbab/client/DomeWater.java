@@ -220,6 +220,7 @@ public final class DomeWater {
 
 	/** Lo que se dibuja en una posicion depende del agua que haya hasta a dos bloques, y el juego solo rehace los que estan a uno. */
 	public static void onBlockChanged(ClientLevel level, BlockPos pos, BlockState oldState, BlockState newState) {
+		DomeHeat.onBlockChanged(level, pos, oldState, newState);
 		if (oldState.getFluidState().isEmpty() == newState.getFluidState().isEmpty() || !DomeRenderer.hasDomes() || DomeRenderer.domeAt(pos) == null)
 			return;
 		DomeRenderer.onWaterChanged(pos);

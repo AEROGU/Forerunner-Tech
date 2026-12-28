@@ -133,6 +133,7 @@ public final class LightSparks {
 			for (BlockPos emitter : group.emitters)
 				UNSTEADY.put(emitter, unrest);
 		}
+		DomeHeat.tick(level, UNSTEADY);
 		SOUNDS.removeIf(EmitterSound::isStopped);
 		for (Group group : GROUPS) {
 			sound(level, group);
@@ -171,6 +172,14 @@ public final class LightSparks {
 	/** Las luces a punto de caer, por emisor. */
 	static Map<BlockPos, Unrest> unsteady() {
 		return UNSTEADY;
+	}
+
+	/** Rayos en un emisor y en su luz, los que toquen de media en este tick. */
+	static void strike(ClientLevel level, BlockPos emitter, float onEmitter, float onLight) {
+		for (int i = times(onEmitter); i > 0; i--)
+			onEmitter(level, emitter, true);
+		for (int i = times(onLight); i > 0; i--)
+			onLight(level, emitter);
 	}
 
 	/** Un numero entero de veces que, de media, da ese. */
