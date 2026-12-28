@@ -160,6 +160,17 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 
 Todos los emisores, el receptor, el elevador y los bloques Forerunner están en la pestaña creativa *Tecnología Forerunner*.
 
+### Datapack opcional: emisor de domo más barato
+
+El emisor de domo es caro a propósito, para equilibrar el PVP en servidores grandes y que no se abuse de él. Para disfrutar del mod en un jugador o en LAN con amigos, este datapack lo abarata: cambia el lingote de netherite por un **bloque de redstone**. Los demás ingredientes son los mismos.
+
+**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.1.0 en Minecraft 26.4)
+
+- **Mundo nuevo:** en *Crear un mundo nuevo*, abre *Más* → *Paquetes de datos*, arrastra ahí el .zip y pásalo a *Seleccionados*.
+- **Mundo existente o servidor:** pon el .zip, sin descomprimirlo, en la carpeta `datapacks` del mundo y usa `/reload`.
+
+**En un servidor, decide el admin:** sin el datapack, la receta usa netherite; con él, la receta barata vale para todos. Los jugadores no tienen que instalar nada. Para volver a la receta original, usa `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
+
 ## Galería
 
 ![Un puente de luz dura cruzando un río](docs/images/hard-light-bridge.png)

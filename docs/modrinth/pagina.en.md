@@ -6,6 +6,8 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 *[Video en español](https://youtu.be/XUdjLnOpfIE)*
 
+> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip) that makes it cheaper, with redstone instead of netherite. The details are under *Crafting*.
+
 ## What it adds
 
 Forerunner Bridges and Barriers takes the ideas of the classic *Light Bridges and Doors* mod and goes further, with devices inspired by the Forerunner technology of the Halo series. Every device is an **emitter**: power it with redstone and it projects light up to **40 blocks** (configurable) in the direction it faces. Cut the signal and the light retracts.
@@ -180,6 +182,17 @@ Use [JEI](https://modrinth.com/mod/jei) or a similar mod for the exact recipe sh
 | Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
 All emitters, the receiver, the gravity lift and the Forerunner blocks are in the *Forerunner Tech* creative tab.
+
+### Optional data pack: a cheaper dome emitter
+
+The dome emitter is expensive on purpose, to keep PVP balanced on large servers and prevent domes from being overused. To enjoy the mod in single player or on LAN with friends, this data pack makes it cheaper: it swaps the netherite ingot for a **block of redstone**. The other ingredients stay the same.
+
+**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.0 on Minecraft 26.4)
+
+- **New world:** in *Create New World*, open *More* → *Data Packs*, drag the .zip in and move it to *Selected*.
+- **Existing world or server:** put the .zip, without extracting it, in the world's `datapacks` folder and run `/reload`.
+
+**On a server, the admin decides:** without the data pack, the recipe uses netherite; with it, the cheaper recipe applies to everyone. Players don't need to install anything. To go back to the original recipe, run `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
 
 ## Gallery
 

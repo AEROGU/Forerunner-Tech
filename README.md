@@ -160,6 +160,17 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 
 All emitters, the receiver, the gravity lift and the Forerunner blocks are in the *Forerunner Tech* creative tab.
 
+### Optional data pack: a cheaper dome emitter
+
+The dome emitter is expensive on purpose, to keep PVP balanced on large servers and prevent domes from being overused. To enjoy the mod in single player or on LAN with friends, this data pack makes it cheaper: it swaps the netherite ingot for a **block of redstone**. The other ingredients stay the same.
+
+**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.0 on Minecraft 26.4)
+
+- **New world:** in *Create New World*, open *More* → *Data Packs*, drag the .zip in and move it to *Selected*.
+- **Existing world or server:** put the .zip, without extracting it, in the world's `datapacks` folder and run `/reload`.
+
+**On a server, the admin decides:** without the data pack, the recipe uses netherite; with it, the cheaper recipe applies to everyone. Players don't need to install anything. To go back to the original recipe, run `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
+
 ## Gallery
 
 ![A hard light bridge spanning a river](docs/images/hard-light-bridge.png)
