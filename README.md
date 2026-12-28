@@ -177,6 +177,13 @@ A data pack is a small file that changes a world's rules or recipes. It goes in 
 3. Open the `datapacks` folder and put the .zip inside.
 4. Go back to the game and open the world. The data pack turns on by itself; no commands or cheats are needed.
 
+**With Prism Launcher (the easiest way for a world you already have):**
+
+1. Close the world, select your instance and click *Edit*.
+2. Open *Worlds*, select the world and click *Data Packs*. Don't use *Resource Packs*: a data pack doesn't work there.
+3. Click *Add File*, choose the .zip and close the window. In older versions of Prism, the button opens the `datapacks` folder instead: put the .zip there.
+4. Open the world. The data pack turns on by itself.
+
 **In a new world:**
 
 1. In *Create New World*, open the *More* tab and click *Data Packs*.

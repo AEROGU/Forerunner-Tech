@@ -177,6 +177,13 @@ Un datapack es un archivo pequeño que cambia reglas o recetas de un mundo. Va e
 3. Abre la carpeta `datapacks` y pon ahí el .zip.
 4. Vuelve al juego y abre el mundo. El datapack se activa solo; no hacen falta comandos ni trucos.
 
+**Con Prism Launcher (lo más fácil para un mundo que ya tienes):**
+
+1. Cierra el mundo, selecciona tu instancia y pulsa *Editar*.
+2. Abre *Mundos*, selecciona el mundo y pulsa *Data Packs*. No uses *Resource Packs* (paquetes de recursos): ahí un datapack no funciona.
+3. Pulsa *Añadir archivo*, elige el .zip y cierra la ventana. En versiones antiguas de Prism, el botón abre la carpeta `datapacks`: pon ahí el .zip.
+4. Abre el mundo. El datapack se activa solo.
+
 **En un mundo nuevo:**
 
 1. En *Crear un mundo nuevo*, abre la pestaña *Más* y pulsa *Paquetes de datos*.
