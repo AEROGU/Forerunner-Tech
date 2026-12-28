@@ -82,6 +82,40 @@ final class DomeBeam {
 		return distance < straight ? BASE + distance : curve(throat, control, rimHeight, opening(distance));
 	}
 
+	/** A que distancia del emisor llega a esa altura, contada desde el centro del domo. */
+	private float distanceAt(float height) {
+		if (height <= BASE)
+			return 0;
+		if (height <= throat)
+			return height - BASE;
+		float distance = straight;
+		while (distance < length && heightAt(distance) < height)
+			distance += 0.25f;
+		return Math.min(distance, length);
+	}
+
+	/** Dibuja un tramo. clear es si no tiene nada translucido delante. */
+	@FunctionalInterface
+	interface Part {
+		void draw(float from, float to, boolean clear);
+	}
+
+	/**
+	 * Lo parte por la superficie del agua: al otro lado de donde estan los ojos se ve a traves de ella.
+	 *
+	 * @param surface  altura del agua que cubre el emisor, desde el centro del domo, o negativo infinito si no la hay
+	 * @param screened si hay otra cosa translucida delante de todo el haz
+	 */
+	void split(float surface, boolean eyeWet, boolean screened, Part part) {
+		float wet = distanceAt(surface);
+		if (screened || wet <= 0 || wet >= length) {
+			part.draw(0, length, !screened && wet > 0 == eyeWet);
+		} else {
+			part.draw(0, wet, eyeWet);
+			part.draw(wet, length, !eyeWet);
+		}
+	}
+
 	/** Brillo segun la distancia recorrida. */
 	@FunctionalInterface
 	private interface Alpha {
@@ -96,20 +130,26 @@ final class DomeBeam {
 	 * @param clear    si no hay nada translucido delante
 	 */
 	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front, boolean clear) {
-		if (tip <= 0 || strength <= 0)
+		submit(context, pose, eye, 0, length, tip, strength, pulse, now, front, clear);
+	}
+
+	/** Solo el tramo entre esas dos distancias. */
+	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float from, float to, float tip, float strength, float pulse, double now, float front, boolean clear) {
+		float end = Math.min(tip, to);
+		if (end <= from || strength <= 0)
 			return;
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
 		// Antes que la cupula, para que se vea a traves de ella, y sin escribir profundidad, para no taparla.
 		// Si no tiene nada delante, despues de todo: si no, el agua que hay detras se pintaria encima.
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true), clear ? 2 : -2, clear,
-				(p, buffer) -> tube(p, buffer, sprite, eye, tip, strength, distance -> strength * (1 - Mth.square(opening(distance)))));
+				(p, buffer) -> tube(p, buffer, sprite, eye, from, end, strength, distance -> strength * (1 - Mth.square(opening(distance)))));
 		Alpha extra = distance -> {
 			float light = pulse < 0 ? 0 : 0.6f * Math.max(0, 1 - Math.abs(distance - pulse) / PULSE_LENGTH);
 			return Math.max(light, front * LightSheets.GLOW_ALPHA * Math.max(0, 1 - (tip - distance) / LightSheets.GLOW_LENGTH));
 		};
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
-			tube(p, buffer, null, eye, Math.min(tip, straight + (length - straight) * 0.4f), 0.4f * strength, distance -> strength * CORE_ALPHA * Math.max(0, 1 - opening(distance) * 2.5f));
-			tube(p, buffer, null, eye, tip, 1.9f * strength, distance -> {
+			tube(p, buffer, null, eye, from, Math.min(end, straight + (length - straight) * 0.4f), 0.4f * strength, distance -> strength * CORE_ALPHA * Math.max(0, 1 - opening(distance) * 2.5f));
+			tube(p, buffer, null, eye, from, end, 1.9f * strength, distance -> {
 				float flicker = 0.75f + 0.25f * Mth.sin((float) (now * 0.35 % Mth.TWO_PI) - distance * 1.3f);
 				float open = opening(distance), funnel = FUNNEL_ALPHA * open * (1 - open) * 4;
 				return Math.min(1, strength * ((HALO_ALPHA * flicker + funnel) * (1 - open) + extra.at(distance) * (1 - 0.6f * open)));
@@ -119,11 +159,16 @@ final class DomeBeam {
 
 	/** Que el nucleo tape el agua que tenga detras, si se ve a traves de otra. */
 	void submitDepth(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
-		LightSheets.submitDepth(context, pose, (p, buffer) -> tube(p, buffer, null, eye, Math.min(tip, straight + (length - straight) * 0.4f), 0.9f * strength, distance -> 1));
+		LightSheets.submitDepth(context, pose, (p, buffer) -> tube(p, buffer, null, eye, 0, Math.min(tip, straight + (length - straight) * 0.4f), 0.9f * strength, distance -> 1));
 	}
 
 	/** Rayos como los de los arcos entre domos, que suben por el haz y se abren con el embudo. */
 	void submitBolts(LevelSubmitContext context, PoseStack pose, Vector3f eye, LightSparks.Unrest unrest, double now, boolean clear) {
+		submitBolts(context, pose, eye, 0, length, unrest, now, clear);
+	}
+
+	/** Solo el tramo entre esas dos distancias. */
+	void submitBolts(LevelSubmitContext context, PoseStack pose, Vector3f eye, float from, float to, LightSparks.Unrest unrest, double now, boolean clear) {
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 			for (int bolt = 0; bolt < BOLTS; bolt++) {
 				int seed = unrest.seed() + bolt * 7919;
@@ -134,12 +179,12 @@ final class DomeBeam {
 				if (chance.y > 0.2f + 0.8f * unrest.amount())
 					continue;
 				float age = (float) (turn - place), light = Math.min(1, Math.min(age * 6, (1 - age) * 3));
-				bolt(p, buffer, eye, seed, chance.x * Mth.PI, light, 0.8f + 0.5f * unrest.amount(), now);
+				bolt(p, buffer, eye, from, to, seed, chance.x * Mth.PI, light, 0.8f + 0.5f * unrest.amount(), now);
 			}
 		});
 	}
 
-	private void bolt(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, int seed, float angle, float light, float wild, double now) {
+	private void bolt(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, float from, float to, int seed, float angle, float light, float wild, double now) {
 		float scale = width / (BASE_WIDTH + Dome.DEFAULT_RADIUS * WIDTH_PER_BLOCK), distance = eye.distance(0, Math.clamp(eye.y, BASE, rimHeight), 0);
 		int pieces = Mth.ceil(length / (distance < 24 ? 0.4f : distance < 64 ? 0.7f : 1.2f));
 		Vector3f before = null;
@@ -153,7 +198,8 @@ final class DomeBeam {
 			if (point.length() > limit)
 				point.normalize(limit);
 			float alpha = light * (1 - open * open);
-			if (before != null) {
+			float middle = length * (i - 0.5f) / pieces;
+			if (before != null && middle >= from && middle < to) {
 				DomeArcs.ribbon(pose, buffer, eye, before, point, 0.15f * scale, 0.15f * scale, 0.3f * alphaBefore, 0.3f * alpha, true, false);
 				DomeArcs.ribbon(pose, buffer, eye, before, point, 0.024f * scale, 0.024f * scale, 0.95f * alphaBefore, 0.95f * alpha, false, true);
 			}
@@ -162,18 +208,19 @@ final class DomeBeam {
 		}
 	}
 
-	/** Un tubo que sigue el haz. El grosor solo cambia el tramo recto: el embudo siempre acaba en la cupula. */
 	/**
 	 * Lo mismo, pero solo una tira por detras del tramo recto: el agua que hay detras no se pinta encima,
 	 * y el haz conserva todo su brillo y no deja un hueco al mirarlo desde arriba.
 	 */
-	void submitBacking(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
+	void submitBacking(LevelSubmitContext context, PoseStack pose, Vector3f eye, float start, float limit, float tip, float strength) {
 		float across = Mth.sqrt(eye.x * eye.x + eye.z * eye.z);
 		if (across < 0.01f || strength <= 0 || tip <= 0)
 			return;
-		float awayX = -eye.x / across, awayZ = -eye.z / across, top = straight + (length - straight) * BACKING, end = Math.min(tip, top);
+		float awayX = -eye.x / across, awayZ = -eye.z / across, top = straight + (length - straight) * BACKING, end = Math.min(Math.min(tip, limit), top);
+		if (end <= start)
+			return;
 		LightSheets.submitDepth(context, pose, (p, buffer) -> {
-			for (float from = 0; from < end;) {
+			for (float from = start; from < end;) {
 				float to = Math.min(end, from + 0.25f), y0 = heightAt(from), y1 = heightAt(to);
 				float r0 = Math.min(width, radiusAt(from)) * strength * backing(from, top), r1 = Math.min(width, radiusAt(to)) * strength * backing(to, top);
 				float x0 = awayX * r0, z0 = awayZ * r0, x1 = awayX * r1, z1 = awayZ * r1;
@@ -196,9 +243,11 @@ final class DomeBeam {
 		return Mth.sqrt(Math.clamp((top - distance) / (top - taper), 0, 1));
 	}
 
-	private void tube(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Vector3f eye, float tip, float thickness, Alpha alpha) {
-		for (float from = 0; from < tip;) {
-			float to = Math.min(tip, from + 0.5f);
+	/** Un tubo que sigue el haz. El grosor solo cambia el tramo recto: el embudo siempre acaba en la cupula. */
+	private void tube(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Vector3f eye, float start, float tip, float thickness, Alpha alpha) {
+		for (float from = start; from < tip;) {
+			// Los cortes caen siempre en los mismos sitios, para que la textura no se salga de su sprite.
+			float to = Math.min(tip, (float) Math.floor(from * 2 + 1e-3) / 2 + 0.5f);
 			float radius0 = radiusAt(from) * Mth.lerp(opening(from), thickness, 1), radius1 = radiusAt(to) * Mth.lerp(opening(to), thickness, 1), y0 = heightAt(from), y1 = heightAt(to);
 			// Un sprite por bloque de contorno, para que los pixeles no se estiren al abrirse.
 			int tiles = 1 << Math.clamp(Math.round(Math.log(Mth.TWO_PI * (radius0 + radius1) / 2) / Math.log(2)), 0, 5), sides = tiles * Math.max(2, 16 / tiles);

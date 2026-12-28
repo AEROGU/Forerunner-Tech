@@ -437,7 +437,13 @@ public final class LightSheets {
 	/** Si es probable que haya algo translucido del mundo entre los ojos y ese punto. */
 	static boolean isVeiled(ClientLevel level, Vec3 eye, Vec3 target, @Nullable Dome except) {
 		BlockPos at = BlockPos.containing(eye);
-		return level.getFluidState(at).isEmpty() != level.getFluidState(BlockPos.containing(target)).isEmpty() || LightShape.of(level.getBlockState(at)) == LightShape.SOFT_BARRIER && !isHidden(at) || DomeRenderer.separates(eye, target, except);
+		return level.getFluidState(at).isEmpty() != level.getFluidState(BlockPos.containing(target)).isEmpty() || isScreened(level, eye, target, except);
+	}
+
+	/** Lo mismo sin contar el agua, para lo que ya mira por partes cual queda bajo su superficie. */
+	static boolean isScreened(ClientLevel level, Vec3 eye, Vec3 target, @Nullable Dome except) {
+		BlockPos at = BlockPos.containing(eye);
+		return LightShape.of(level.getBlockState(at)) == LightShape.SOFT_BARRIER && !isHidden(at) || DomeRenderer.separates(eye, target, except);
 	}
 
 	/** Una superficie que se ve sin nada translucido delante, o la que hay detras. */

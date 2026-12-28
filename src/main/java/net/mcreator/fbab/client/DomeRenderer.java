@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.LongPredicate;
+import java.util.stream.IntStream;
 
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -125,6 +126,7 @@ public final class DomeRenderer {
 		/** Cuando se construyo la malla de cada posicion, para relevar a la animacion. */
 		final Map<Long, MeshSwap> redrawn = new ConcurrentHashMap<>();
 		List<DomeMesh.Patch> visible = List.of();
+		final Split split = new Split();
 		/** A punto de caer: la cupula deja las mallas de los chunks para poder parpadear. */
 		volatile boolean loose;
 		@Nullable
@@ -165,7 +167,7 @@ public final class DomeRenderer {
 	}
 
 	/** Una superficie que se desintegra, con su haz si es un domo entero. */
-	private record Ghost(DomeMesh mesh, List<DomeMesh.Patch> patches, double start, @Nullable DomeBeam beam, float beamGrowth) {
+	private record Ghost(DomeMesh mesh, List<DomeMesh.Patch> patches, double start, @Nullable DomeBeam beam, float beamGrowth, List<DomeWater.Side> sides) {
 	}
 
 	private DomeRenderer() {
@@ -350,7 +352,7 @@ public final class DomeRenderer {
 			if (patch.middle().y >= height)
 				patches.add(patch);
 		}
-		GHOSTS.add(new Ghost(view.mesh, patches, ticks, view.beam(ticks), view.beamGrowth(ticks)));
+		GHOSTS.add(new Ghost(view.mesh, patches, ticks, view.beam(ticks), view.beamGrowth(ticks), sides(level, view.dome, patches)));
 		if (view.shown)
 			redraw(level, patches);
 		reclipNeighbors(level, view, false);
@@ -393,7 +395,8 @@ public final class DomeRenderer {
 				if (middle.distanceSquared(other.getX() - center.getX(), other.getY() - center.getY(), other.getZ() - center.getZ()) < radius * radius)
 					inside.add(patch);
 			}
-			GHOSTS.add(new Ghost(old, lit(level, old, before, inside, before::holds), ticks, null, 0));
+			List<DomeMesh.Patch> gone = lit(level, old, before, inside, before::holds);
+			GHOSTS.add(new Ghost(old, gone, ticks, null, 0, sides(level, view.dome, gone)));
 		}
 	}
 
@@ -581,6 +584,75 @@ public final class DomeRenderer {
 	private static List<DomeWater.Side> sides(ClientLevel level, Dome dome, List<DomeMesh.Patch> patches) {
 		DomeCrossings.Water water = new DomeCrossings.Water(level, dome);
 		return patches.stream().map(patch -> water.sideOf(patch.cell(), patch.middle())).toList();
+	}
+
+	/** Altura del agua que cubre un emisor, desde el centro de su bloque: negativo infinito si no la hay, e infinito si pasa del limite. */
+	static float waterOver(ClientLevel level, BlockPos emitter, double limit) {
+		BlockPos.MutableBlockPos pos = emitter.mutable().move(0, 1, 0);
+		FluidState fluid = level.getFluidState(pos);
+		if (fluid.isEmpty())
+			fluid = level.getFluidState(pos.move(0, -1, 0));
+		float surface = Float.NEGATIVE_INFINITY;
+		while (!fluid.isEmpty()) {
+			surface = pos.getY() - emitter.getY() - 0.5f + fluid.getOwnHeight();
+			if (surface > limit)
+				return Float.POSITIVE_INFINITY;
+			fluid = level.getFluidState(pos.move(0, 1, 0));
+		}
+		return surface;
+	}
+
+	/** Los trozos que se mueven aparte de los chunks, repartidos segun se vean o no a traves del agua. */
+	private static final class Split {
+		private List<DomeMesh.Patch> patches;
+		private List<Part> parts;
+		private DomeCrossings crossings;
+
+		/** Un trozo, o lo que queda de el a un lado de la superficie del agua. */
+		record Part(DomeMesh.Patch patch, List<DomeMesh.Vertex> shape, DomeWater.Side side) {
+		}
+
+		/** @param water los cruces con el agua: se rehacen cuando esta cambia, y entonces tambien esto. En los domos grandes cuesta. */
+		List<Part> parts(Dome dome, List<DomeMesh.Patch> current, DomeCrossings water) {
+			if (crossings == water && patches != current && isSame(patches, current))
+				patches = current;
+			if (patches != current || crossings != water) {
+				patches = current;
+				crossings = water;
+				ClientLevel level = Minecraft.getInstance().level;
+				List<DomeWater.Side> sides = sides(level, dome, current);
+				BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+				parts = new ArrayList<>(current.size());
+				for (int i = 0; i < current.size(); i++) {
+					DomeMesh.Patch patch = current.get(i);
+					float surface = sides.get(i) == DomeWater.Side.HELD ? Float.NaN : DomeCrossings.surfaceAt(level, pos.set(patch.cell())) - dome.center().getY() - 0.5f;
+					if (Float.isNaN(surface) || !DomeCrossings.crosses(patch.shape(), surface)) {
+						parts.add(new Part(patch, patch.shape(), sides.get(i)));
+					} else {
+						parts.add(new Part(patch, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), DomeWater.Side.AIR));
+						parts.add(new Part(patch, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), DomeWater.Side.WATER));
+					}
+				}
+			}
+			return parts;
+		}
+
+		/** Mientras parpadea se vuelven a buscar cada poco, y casi siempre son los mismos. */
+		private static boolean isSame(@Nullable List<DomeMesh.Patch> before, List<DomeMesh.Patch> now) {
+			if (before == null || before.size() != now.size())
+				return false;
+			for (int i = 0; i < now.size(); i++) {
+				DomeMesh.Patch a = before.get(i), b = now.get(i);
+				if (a != b && (a.cell() != b.cell() || !a.shape().equals(b.shape())))
+					return false;
+			}
+			return true;
+		}
+
+		/** Los trozos enteros que van antes que el agua, o los demas. */
+		static List<DomeMesh.Patch> whole(List<DomeMesh.Patch> patches, List<DomeWater.Side> sides, boolean behind, boolean outside) {
+			return IntStream.range(0, patches.size()).filter(i -> sides.get(i).isBehindWater(outside, eyeWet) == behind).mapToObj(patches::get).toList();
+		}
 	}
 
 	/** Si los ojos estan dentro del agua: entonces es lo de fuera lo que se ve a traves de su superficie. */
@@ -843,8 +915,12 @@ public final class DomeRenderer {
 		return true;
 	}
 
+	/**
+	 * Si se ve a traves de otra luz. El agua no cuenta: cada trozo de la cupula sabe a que lado de su superficie
+	 * esta, y el emisor puede tener agua dentro o no sin que eso diga nada del resto.
+	 */
 	private static boolean isVeiled(Dome dome, Vec3 camera) {
-		return LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(dome.center()), dome);
+		return LightSheets.isScreened(Minecraft.getInstance().level, camera, Vec3.atCenterOf(dome.center()), dome);
 	}
 
 	private static Vector3f moveTo(PoseStack pose, Dome dome, Vec3 camera) {
@@ -902,15 +978,18 @@ public final class DomeRenderer {
 		}
 		DomeBeam beam = view.beam(now);
 		// Desde dentro del domo no hay nada delante del haz. Desde fuera se ve a traves de la cupula.
-		boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()).add(0, radius * 0.5, 0), null);
+		boolean screened = LightSheets.isScreened(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()).add(0, radius * 0.5, 0), null);
 		// Inestable: se estrecha y se apaga a tirones, sin seguir a la cupula, y lo rodean los rayos.
 		float steady = view.loose ? 0.45f + 0.55f * view.unrest.opacity(now + 500) : 1;
-		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), steady, wave, now, view.beamFront(now), clear);
-		// Visto a traves de la cupula se dibuja antes que el agua, y el mar de detras lo apagaria.
-		if (!clear)
-			beam.submitBacking(context, pose, eye, beam.length * view.beamGrowth(now), steady);
-		if (view.loose)
-			beam.submitBolts(context, pose, eye, view.unrest, now, clear);
+		float pulse = wave, tip = beam.length * view.beamGrowth(now);
+		beam.split(waterOver(Minecraft.getInstance().level, view.dome.center(), radius), eyeWet, screened, (from, to, clear) -> {
+			beam.submit(context, pose, eye, from, to, tip, steady, pulse, now, view.beamFront(now), clear);
+			// Visto a traves de la cupula se dibuja antes que el agua, y el mar de detras lo apagaria.
+			if (!clear)
+				beam.submitBacking(context, pose, eye, from, to, tip, steady);
+			if (view.loose)
+				beam.submitBolts(context, pose, eye, from, to, view.unrest, now, clear);
+		});
 		float onDome = wave < 0 ? -1 : wave - view.beam.straight;
 		if (onDome > 0) {
 			DomeMesh mesh = view.mesh;
@@ -959,7 +1038,7 @@ public final class DomeRenderer {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
-		boolean clear = !isVeiled(view.dome, camera);
+		boolean veiled = isVeiled(view.dome, camera), outside = eye.length() > view.dome.radius();
 		int radius = view.dome.radius();
 		boolean closed = view.shown;
 		double angle = view.angle(now);
@@ -971,8 +1050,11 @@ public final class DomeRenderer {
 		float flash = closed && !view.loose && !view.quiet ? (float) Math.max(0, 1 - (now - view.finished) / LightSheets.FLASH_TICKS) : 0;
 		List<DomeMesh.Patch> drawn = new ArrayList<>();
 		List<List<DomeMesh.Vertex>> shapes = new ArrayList<>();
+		List<Boolean> handed = new ArrayList<>();
 		DomeMesh.Cut above = new DomeMesh.Cut(0, -1, 0, -height);
-		for (DomeMesh.Patch patch : view.visible) {
+		List<List<Integer>> parts = List.of(new ArrayList<>(), new ArrayList<>());
+		for (Split.Part piece : view.split.parts(view.dome, view.visible, view.crossings)) {
+			DomeMesh.Patch patch = piece.patch;
 			boolean handedOver;
 			if (view.loose) {
 				handedOver = !view.crossings.cells.contains(patch.cell()) && !isSwapped(view.released, patch.cell());
@@ -981,27 +1063,35 @@ public final class DomeRenderer {
 			}
 			if (handedOver && flash <= 0 || patch.middle().y < height - 1.5f)
 				continue;
-			List<DomeMesh.Vertex> shape = closed ? patch.shape() : DomeMesh.clip(patch.shape(), above);
+			List<DomeMesh.Vertex> shape = closed ? piece.shape : DomeMesh.clip(piece.shape, above);
 			if (shape.size() < 3)
 				continue;
+			parts.get(veiled || piece.side.isBehindWater(outside, eyeWet) ? 0 : 1).add(drawn.size());
 			drawn.add(patch);
-			shapes.add(handedOver ? null : shape);
+			shapes.add(shape);
+			handed.add(handedOver);
 		}
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
 		int opacity = view.loose ? Math.round(255 * view.unrest.opacity(now)) : 255;
-		LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
-			for (int i = 0; i < drawn.size(); i++) {
-				if (shapes.get(i) != null)
-					quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
-			}
-		});
-		if (!closed || flash > 0) {
+		for (int part = 0; part < 2; part++) {
+			List<Integer> own = parts.get(part);
+			boolean clear = part == 1;
+			if (own.isEmpty())
+				continue;
+			LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
+				for (int i : own) {
+					if (!handed.get(i))
+						quads(shapes.get(i), seenFromInside(drawn.get(i), eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
+				}
+			});
+			if (closed && flash <= 0)
+				continue;
 			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
-				for (int i = 0; i < drawn.size(); i++) {
+				for (int i : own) {
 					DomeMesh.Patch patch = drawn.get(i);
 					boolean inside = seenFromInside(patch, eye);
 					if (closed) {
-						quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, FLASH_ALPHA * flash, FLASH_ALPHA * flash, FLASH_ALPHA * flash, FLASH_ALPHA * flash, a, b, c, d));
+						quads(shapes.get(i), inside, (a, b, c, d) -> glow(p, buffer, inside, FLASH_ALPHA * flash, FLASH_ALPHA * flash, FLASH_ALPHA * flash, FLASH_ALPHA * flash, a, b, c, d));
 					} else if (view.mesh.fromTop(patch.middle().y) > front - LightSheets.GLOW_LENGTH - 1) {
 						quads(shapes.get(i), inside, (a, b, c, d) -> glow(p, buffer, inside, glowAt(view.mesh.fromTop(a.y()), front), glowAt(view.mesh.fromTop(b.y()), front), glowAt(view.mesh.fromTop(c.y()), front), glowAt(view.mesh.fromTop(d.y()), front), a, b, c, d));
 					}
@@ -1016,10 +1106,11 @@ public final class DomeRenderer {
 		int radius = view.dome.radius(), ticks = DomeHeat.burstTicks(radius);
 		float most = Minecraft.getInstance().options.hideLightningFlash().get() ? 0.15f : BURST_ALPHA;
 		// Mientras crece esta dentro de la cupula: desde fuera se ve a traves de ella. Al llegar va por delante.
-		boolean arrived = age >= ticks, clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()), arrived ? view.dome : null);
+		boolean arrived = age >= ticks, screened = LightSheets.isScreened(Minecraft.getInstance().level, camera, Vec3.atCenterOf(view.dome.center()), arrived ? view.dome : null);
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
+		float surface = waterOver(Minecraft.getInstance().level, view.dome.center(), radius);
 		// Varias capas seguidas, cada vez mas tenues hacia dentro, para que la onda tenga cuerpo.
 		for (int layer = 0; layer < BURST_LAYERS; layer++) {
 			float size = (float) Math.min(1, (age - layer * 0.45) / ticks), left = 1 - layer / (float) BURST_LAYERS;
@@ -1031,12 +1122,17 @@ public final class DomeRenderer {
 			float scale = arrived ? 1 : size * (1 - 0.02f / radius);
 			pose.scale(scale, scale, scale);
 			Vector3f from = new Vector3f(eye).div(scale);
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
-				for (DomeMesh.Patch patch : view.mesh.patches) {
-					boolean inside = seenFromInside(patch, from);
-					quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, alpha, alpha, alpha, alpha, a, b, c, d));
-				}
-			});
+			for (boolean wet : surface == Float.NEGATIVE_INFINITY ? new boolean[] {false} : new boolean[] {false, true}) {
+				boolean clear = !screened && wet == eyeWet;
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
+					for (DomeMesh.Patch patch : view.mesh.patches) {
+						if (patch.middle().y * scale < surface != wet)
+							continue;
+						boolean inside = seenFromInside(patch, from);
+						quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, alpha, alpha, alpha, alpha, a, b, c, d));
+					}
+				});
+			}
 			pose.popPose();
 		}
 		pose.popPose();
@@ -1076,25 +1172,36 @@ public final class DomeRenderer {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, ghost.mesh.dome, camera);
-		boolean clear = !isVeiled(ghost.mesh.dome, camera);
+		Dome dome = ghost.mesh.dome;
+		boolean veiled = isVeiled(dome, camera);
 		if (ghost.beam != null)
-			ghost.beam.submit(context, pose, eye, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0, clear && eye.length() < ghost.mesh.dome.radius());
+			ghost.beam.split(waterOver(Minecraft.getInstance().level, dome.center(), dome.radius()), eyeWet, veiled || eye.length() >= dome.radius(),
+					(from, to, ahead) -> ghost.beam.submit(context, pose, eye, from, to, ghost.beam.length * ghost.beamGrowth, 1 - age, -1, now, 0, ahead));
 		int opacity = Math.round(255 * (1 - 0.5f * age));
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
+		boolean outside = eye.length() > dome.radius();
+		List<DomeMesh.Patch> hidden = veiled ? ghost.patches : Split.whole(ghost.patches, ghost.sides, true, outside), clear = veiled ? List.of() : Split.whole(ghost.patches, ghost.sides, false, outside);
+		if (!hidden.isEmpty())
+			dissolve(context, pose, ghost, eye, gone, opacity, sprite, hidden, false);
+		if (!clear.isEmpty())
+			dissolve(context, pose, ghost, eye, gone, opacity, sprite, clear, true);
+		pose.popPose();
+	}
+
+	private static void dissolve(LevelSubmitContext context, PoseStack pose, Ghost ghost, Vector3f eye, float gone, int opacity, TextureAtlasSprite sprite, List<DomeMesh.Patch> patches, boolean clear) {
 		LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
-			for (DomeMesh.Patch patch : ghost.patches)
+			for (DomeMesh.Patch patch : patches)
 				scan(ghost.mesh, patch, eye, gone, 2, (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 		}, (p, buffer) -> {
-			for (DomeMesh.Patch patch : ghost.patches)
+			for (DomeMesh.Patch patch : patches)
 				quads(patch.shape(), seenFromInside(patch, eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 		});
 		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
-			for (DomeMesh.Patch patch : ghost.patches) {
+			for (DomeMesh.Patch patch : patches) {
 				boolean inside = seenFromInside(patch, eye);
 				scan(ghost.mesh, patch, eye, gone, gone + LightSheets.DISSOLVE_EDGE, (a, b, c, d) -> glow(p, buffer, inside, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, a, b, c, d));
 			}
 		});
-		pose.popPose();
 	}
 
 	/** Los pixeles de un trozo que desaparecen entre min y max, uniendo los seguidos de cada fila. */

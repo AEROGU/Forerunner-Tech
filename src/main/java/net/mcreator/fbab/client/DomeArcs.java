@@ -14,6 +14,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -167,21 +168,37 @@ final class DomeArcs {
 			pose.translate(x, y, z);
 			// Como el haz: antes que la cupula, para que se vea a traves de ella, salvo desde dentro.
 			Vector3f top = arc.at(0.5f);
-			boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(origin).add(top.x, top.y, top.z), null);
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, false));
-			// Y como el haz, con una tira por detras para que el agua del fondo no lo apague.
-			if (!clear)
-				LightSheets.submitDepth(context, pose, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, true));
+			ClientLevel level = Minecraft.getInstance().level;
+			boolean screened = LightSheets.isScreened(level, camera, Vec3.atCenterOf(origin).add(top.x, top.y, top.z), null), eyeWet = DomeRenderer.isEyeWet();
+			// Lo que sale de un emisor sumergido, hasta la superficie, esta al otro lado de ella.
+			BlockPos other = arc.to.dome.center();
+			float near = DomeRenderer.waterOver(level, origin, MAX_RISE), far = DomeRenderer.waterOver(level, other, MAX_RISE) + other.getY() - origin.getY();
+			for (boolean wet : new boolean[] {false, true}) {
+				if (wet && near == Float.NEGATIVE_INFINITY && far == Float.NEGATIVE_INFINITY)
+					continue;
+				boolean clear = !screened && wet == eyeWet;
+				Shown shown = (t, height) -> height < (t < 0.5f ? near : far) == wet;
+				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, false, shown));
+				// Y como el haz, con una tira por detras para que el agua del fondo no lo apague.
+				if (!clear)
+					LightSheets.submitDepth(context, pose, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, true, shown));
+			}
 			pose.popPose();
 		}
 	}
 
-	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float grown, float strength, double now, boolean backing) {
+	/** Que trozos tocan, segun por donde van, de 0 a 1, y su altura. */
+	@FunctionalInterface
+	private interface Shown {
+		boolean test(float t, float height);
+	}
+
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float grown, float strength, double now, boolean backing, Shown shown) {
 		if (arc.mutual && grown < 1) {
-			draw(pose, buffer, arc, eye, 0, grown / 2, grown / 2, strength, now, backing);
-			draw(pose, buffer, arc, eye, 1 - grown / 2, 1, 1 - grown / 2, strength, now, backing);
+			draw(pose, buffer, arc, eye, 0, grown / 2, grown / 2, strength, now, backing, shown);
+			draw(pose, buffer, arc, eye, 1 - grown / 2, 1, 1 - grown / 2, strength, now, backing, shown);
 		} else {
-			draw(pose, buffer, arc, eye, 0, grown, grown < 1 ? grown : -1, strength, now, backing);
+			draw(pose, buffer, arc, eye, 0, grown, grown < 1 ? grown : -1, strength, now, backing, shown);
 		}
 	}
 
@@ -192,7 +209,7 @@ final class DomeArcs {
 	}
 
 	/** El tramo del arco entre dos puntos, de 0 a 1. front es donde va la punta que avanza, o negativo si ya ha llegado. */
-	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float from, float to, float front, float strength, double now, boolean backing) {
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float from, float to, float front, float strength, double now, boolean backing, Shown shown) {
 		// De lejos no se distinguen los quiebros.
 		float distance = Math.min(eye.distance(arc.at(0)), Math.min(eye.distance(arc.at(0.5f)), eye.distance(arc.at(1))));
 		int pieces = Math.max(8, Math.min(120, (int) (arc.length * (distance < 24 ? 2.5f : distance < 64 ? 1.5f : 0.8f))));
@@ -211,6 +228,11 @@ final class DomeArcs {
 				float light = Math.max(0, 1 - Math.abs(t * arc.length - pulse) / PULSE_LENGTH);
 				if (front >= 0)
 					light = Math.max(light, Math.max(0, 1 - Math.abs(t - front) * arc.length / 2.5f));
+				if (before != null && !shown.test(t, (before.y + point.y) / 2)) {
+					before = point;
+					lightBefore = light;
+					continue;
+				}
 				if (before != null && backing) {
 					back(pose, buffer, eye, before, point, strand < 0 ? arc.scale * 0.035f * strength : 0.016f * arc.scale);
 				} else if (before != null) {
