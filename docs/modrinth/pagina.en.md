@@ -51,7 +51,7 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 
 Building blocks with the same grey concrete and faint circuitry, so your walls match the conduit blocks. The *Forerunner block* is the plain one, and the *Forerunner light* glows like a torch while it gets redstone, for example from a conduit block. Its panel stretches away from the block you place it against, so you can lay it flat or stand it upright on walls; on a floor or ceiling, it follows the direction you're facing. *Forerunner slabs* and *stairs* match them. The *Forerunner glass* is a dark tinted glass for floors with a view into the depths: panes placed together share a single frame.
 
-Creepers and TNT can't break the concrete, the lights or the conduit blocks, and neither can the wither. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
+Creepers and TNT can't break the concrete, the lights or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
 
 ### Gravity lift
 
