@@ -2,6 +2,8 @@
   "multipart": [
     {
       "when": {
+        "axis": "x",
+        "upright": "false",
         "lit": "false"
       },
       "apply": {
@@ -10,6 +12,8 @@
     },
     {
       "when": {
+        "axis": "x",
+        "upright": "false",
         "lit": "true"
       },
       "apply": {
@@ -18,10 +22,102 @@
     },
     {
       "when": {
+        "axis": "x",
+        "upright": "false",
         "lit": "true"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_glow"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "false",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_z"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_z_on"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "false",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_z_glow"
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "upright": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright"
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "upright": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright_on"
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "upright": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright_glow"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright_z"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright_z_on"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "upright": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_upright_z_glow"
       }
     }
   ]

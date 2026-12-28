@@ -48,7 +48,7 @@ public final class BuildingContent {
 		register("forerunner_stairs", properties -> new StairBlock(block.defaultBlockState(), properties), state -> 0);
 		register("forerunner_glass", properties -> new ForerunnerGlassBlock(properties.sound(BlockSoundSets.GLASS).explosionResistance(6).noOcclusion().isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false)), state -> 0);
 		// Se enciende con redstone igual que la lampara del juego, y alumbra como una antorcha.
-		LAMP = register("forerunner_lamp", RedstoneLampBlock::new, state -> state.getValue(RedstoneLampBlock.LIT) ? 14 : 0);
+		LAMP = register("forerunner_lamp", ForerunnerLampBlock::new, state -> state.getValue(RedstoneLampBlock.LIT) ? 14 : 0);
 	}
 
 	/** Con la dureza de los ladrillos del juego. */

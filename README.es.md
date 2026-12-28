@@ -49,7 +49,7 @@ Cemento gris Forerunner, pensado para construir los pilares que sostienen tus em
 
 ### Bloques Forerunner
 
-Bloques de construcción con el mismo cemento gris y la misma circuitería tenue, para que tus paredes combinen con los bloques conductores. El *Bloque Forerunner* es el liso, y la *Luz Forerunner* alumbra como una antorcha mientras recibe redstone, por ejemplo de un bloque conductor. Las *Losas* y *Escaleras Forerunner* combinan con ellos. El *Vidrio Forerunner* es un vidrio oscuro para suelos con vista a las profundidades: los que se ponen juntos comparten un solo marco.
+Bloques de construcción con el mismo cemento gris y la misma circuitería tenue, para que tus paredes combinen con los bloques conductores. El *Bloque Forerunner* es el liso, y la *Luz Forerunner* alumbra como una antorcha mientras recibe redstone, por ejemplo de un bloque conductor. Su panel se alarga desde el bloque en el que la apoyas, así que en las paredes puede ir acostado o de pie; en el suelo y el techo, sigue la dirección en la que miras. Las *Losas* y *Escaleras Forerunner* combinan con ellos. El *Vidrio Forerunner* es un vidrio oscuro para suelos con vista a las profundidades: los que se ponen juntos comparten un solo marco.
 
 Ni los creepers ni la TNT rompen el cemento, las luces o los bloques conductores, y el wither tampoco. Un cristal del End o un creeper eléctrico abren un hueco en la primera capa del muro, así que hazlos gruesos. El vidrio es el punto débil: cualquiera de ellos lo rompe.
 

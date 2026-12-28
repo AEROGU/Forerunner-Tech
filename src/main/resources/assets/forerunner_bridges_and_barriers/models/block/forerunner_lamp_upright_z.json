@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forerunner_bridges_and_barriers:block/forerunner_lamp_vertical",
+    "side": "forerunner_bridges_and_barriers:block/forerunner_lamp_vertical"
+  }
+}
