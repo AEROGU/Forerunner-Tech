@@ -6,7 +6,7 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 *[Video en español](https://youtu.be/XUdjLnOpfIE)*
 
-> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4) for **Minecraft 26.4** that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
+> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.1-fabric-26.4) for **Minecraft 26.4** that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
 
 ## What it adds
 
@@ -190,9 +190,9 @@ The dome emitter is expensive on purpose, to keep PVP balanced on large servers 
 
 ![Dome emitter recipe: a netherite ingot by default, a block of redstone with the data pack](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/dome-emitter-datapack-recipe.png)
 
-**Compatibility: Minecraft 26.4, with version 3.1.0 of the mod.** Data packs are made for a specific Minecraft version, so don't use this one on another version.
+**Compatibility: Minecraft 26.4, with version 3.1.1 of the mod.** Data packs are made for a specific Minecraft version, so don't use this one on another version.
 
-**[Get the data pack on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip`.
+**[Get the data pack on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.1-fabric-26.4)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip`.
 
 #### How to use it
 
