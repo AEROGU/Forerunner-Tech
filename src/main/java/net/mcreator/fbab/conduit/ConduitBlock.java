@@ -38,6 +38,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.redstone.Orientation;
 
+import net.mcreator.fbab.building.BuildingContent;
+
 /**
  * Cemento Forerunner que conduce la redstone y brilla cuando lleva senal.
  *
@@ -77,7 +79,7 @@ public class ConduitBlock extends Block {
 
 	public ConduitBlock(BlockBehaviour.Properties properties) {
 		// No es conductor en el sentido del juego: si lo fuera, una senal lo cruzaria sin encenderlo.
-		super(properties.sound(BlockSoundSets.STONE).strength(3f, 10f).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(POWER) > 0 ? 8 : 0).isRedstoneConductor((state, level, pos) -> false));
+		super(properties.sound(BlockSoundSets.STONE).strength(3f, BuildingContent.RESISTANCE).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(POWER) > 0 ? 8 : 0).isRedstoneConductor((state, level, pos) -> false));
 		BlockState state = stateDefinition.any().setValue(POWER, 0);
 		for (BooleanProperty side : JOINED.values())
 			state = state.setValue(side, false);

@@ -1,0 +1,37 @@
+{
+  "variants": {
+    "type=bottom": [
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab_2"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab_3"
+      }
+    ],
+    "type=double": [
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block_2"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block_3"
+      }
+    ],
+    "type=top": [
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab_top"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab_top_2"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_slab_top_3"
+      }
+    ]
+  }
+}

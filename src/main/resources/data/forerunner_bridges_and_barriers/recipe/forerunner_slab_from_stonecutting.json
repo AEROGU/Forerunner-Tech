@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": "forerunner_bridges_and_barriers:forerunner_block",
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_slab",
+    "count": 2
+  }
+}

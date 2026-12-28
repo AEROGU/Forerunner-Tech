@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "bbb"
+  ],
+  "key": {
+    "b": "forerunner_bridges_and_barriers:forerunner_block"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_slab",
+    "count": 6
+  }
+}

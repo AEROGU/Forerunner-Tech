@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "ggg",
+    "gbg",
+    "ggg"
+  ],
+  "key": {
+    "g": "minecraft:glass",
+    "b": "forerunner_bridges_and_barriers:forerunner_block"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_glass",
+    "count": 8
+  }
+}

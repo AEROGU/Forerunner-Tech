@@ -1,0 +1,130 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge"
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_post"
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "false",
+        "north": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_post",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "false",
+        "east": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_post",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_edge",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "false",
+        "south": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_glass_post",
+        "y": 270
+      }
+    }
+  ]
+}

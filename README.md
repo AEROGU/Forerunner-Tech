@@ -25,7 +25,7 @@ Power a *Dome emitter* and it fires a beam straight up that opens like a funnel 
 - The field weakens away from open air: through a one-block hole it fades out after about 3 blocks, leaving a rippling edge, and the wider the opening, the further it reaches. An emitter at the edge of a cliff closes against the rock, but on a thin platform the dome leaves a gap underneath.
 - Sunlight passes through it, and it glows like every other light.
 - Domes whose fields touch merge into a single, larger one, with open passage between them. An arc of energy links their emitters, though each one still needs its own redstone signal.
-- **Build under the sea.** Put 4 blaze powder in the emitter's screen and press *Evaporate water*: the dome overheats, throws bolts and, in a flash, removes all the water inside. It takes about 3 seconds. Linked domes dry out together, waterlogged blocks lose their water, and closed caves and aquifers where the field doesn't reach keep theirs. The powder is not used if there is no water, but it is lost if the dome goes off halfway.
+- **Build under the sea.** Store up to a stack of blaze powder in the emitter's screen and press *Evaporate water*, which uses 4: the dome overheats, throws bolts and, in a flash, removes all the water inside. It takes about 3 seconds. Linked domes dry out together, waterlogged blocks lose their water, and closed caves and aquifers where the field doesn't reach keep theirs. The rest stays in the emitter, so if the dome falls and the water comes back, anyone inside can dry it again once it recovers. The powder is not used if there is no water, but those 4 are lost if the dome goes off halfway.
 - **Seal a tunnel.** Turn on a dome emitter inside a tunnel and there is no dome: the beam reaches the ceiling, splits into currents of energy that follow the tunnel around its bends and branches, and a wall of light closes each end. The *Evaporate water* button then dries only the inside of the tunnel. It works in dug tunnels up to 9 blocks wide, clearly longer than they are wide, with the ceiling at most 8 blocks above the emitter. In natural caves and crevices of any shape, with at least 3 blocks of rock overhead and the ceiling within 16 blocks, the light takes the shape of each opening and looks for the smallest surface that closes it. A shelter you build yourself works too, even with a one-block roof, as long as its entrance is almost as big as its inside. In a house with ordinary doors, in a cavern too big to close or in the open you get the usual dome, and tunnels dug under a dome still let you in.
 - A light bridge or barrier switched on later stops at the dome; one that was already on goes through it. Light power beams always pass through, without opening a gap for anything else.
 
@@ -48,7 +48,9 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 
 ### Forerunner blocks
 
-Building blocks with the same grey concrete and faint circuitry, so your walls match the conduit blocks. The *Forerunner block* is the plain one, as tough as bricks, and the *Forerunner light* glows like a torch while it gets redstone, for example from a conduit block.
+Building blocks with the same grey concrete and faint circuitry, so your walls match the conduit blocks. The *Forerunner block* is the plain one, and the *Forerunner light* glows like a torch while it gets redstone, for example from a conduit block. *Forerunner slabs* and *stairs* match them. The *Forerunner glass* is a dark tinted glass for floors with a view into the depths: panes placed together share a single frame.
+
+Creepers and TNT can't break the concrete, the lights or the conduit blocks, and neither can the wither. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
 
 ### Gravity lift
 
@@ -150,6 +152,9 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Forerunner conduit block | 16 | 7 chiseled stone bricks, redstone dust, glowstone dust |
 | Forerunner block | 8 | 8 stone, iron ingot |
 | Forerunner light | 8 | 8 Forerunner blocks, redstone lamp |
+| Forerunner slab | 6 | 3 Forerunner blocks (2 per block in a stonecutter) |
+| Forerunner stairs | 4 | 6 Forerunner blocks (1 per block in a stonecutter) |
+| Forerunner glass | 8 | 8 glass, Forerunner block |
 | Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
 All emitters, the receiver, the gravity lift and the Forerunner blocks are in the *Forerunner Tech* creative tab.

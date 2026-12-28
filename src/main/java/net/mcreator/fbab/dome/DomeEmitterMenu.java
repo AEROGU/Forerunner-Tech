@@ -17,7 +17,7 @@ import net.minecraft.world.item.Items;
 
 /** Lo que se guarda en un emisor de domo: el polvo de blaze con el que evapora su agua. */
 public class DomeEmitterMenu extends AbstractContainerMenu {
-	/** Polvo de blaze que gasta cada vez, y el maximo que cabe. */
+	/** Polvo de blaze que gasta cada vez. Cabe un monton entero, que se queda guardado para las siguientes. */
 	public static final int FUEL = 4;
 	public static final int EVAPORATE = 0;
 	public static final int FUEL_X = 9, FUEL_Y = 59, INVENTORY_X = 8, INVENTORY_Y = 116;
@@ -45,11 +45,6 @@ public class DomeEmitterMenu extends AbstractContainerMenu {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Items.BLAZE_POWDER);
-			}
-
-			@Override
-			public int getMaxStackSize() {
-				return FUEL;
 			}
 
 			@Override
