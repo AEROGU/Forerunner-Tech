@@ -1,10 +1,10 @@
 Halo-inspired hard light technology for Minecraft: redstone-controlled bridges and barriers, domes that shelter a whole village, gravity lifts, and beams of light that carry redstone signals, even underwater.
 
 <div align="center">
-<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/wz0dehych3M" frameborder="0" allowfullscreen></iframe>
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/KLXS3RFlAPw" frameborder="0" allowfullscreen></iframe>
 </div>
 
-*[Video en español](https://youtu.be/qCDqswS6bDY)*
+*[Video en español](https://youtu.be/XUdjLnOpfIE)*
 
 ## What it adds
 
