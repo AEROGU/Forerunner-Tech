@@ -41,9 +41,9 @@ final class DomeContact {
 	 * @param distances lo que hay de cada esquina al bloque solido mas cercano
 	 * @param left      lo que le queda ahi al campo, o null si tiene toda su fuerza
 	 * @param power     lo fuerte que es ahi, de 0 a 1, o null igual que left
-	 * @param wet       si esta dentro del agua
+	 * @param side      si toca agua
 	 */
-	private record Piece(DomeMesh.Vertex[] corners, float[] distances, @Nullable float[] left, @Nullable float[] power, Vector3f middle, boolean wet) {
+	private record Piece(DomeMesh.Vertex[] corners, float[] distances, @Nullable float[] left, @Nullable float[] power, Vector3f middle, DomeWater.Side side) {
 	}
 
 	private DomeContact(List<Piece> pieces) {
@@ -75,7 +75,7 @@ final class DomeContact {
 					cells.add(cell);
 			}
 		}
-		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome.center());
+		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome);
 		List<Piece> pieces = new ArrayList<>();
 		for (long cell : cells) {
 			List<DomeMesh.Patch> patches = mesh.byCell.get(cell);
@@ -168,7 +168,7 @@ final class DomeContact {
 				most = Math.max(most, left[i]);
 			}
 			if (left == null || most > DomeFade.LEAST)
-				pieces.add(new Piece(corners, distances, left, power, middle, water.covers(middle)));
+				pieces.add(new Piece(corners, distances, left, power, middle, water.sideOf(cell, middle)));
 		}
 	}
 
@@ -204,7 +204,7 @@ final class DomeContact {
 			for (Piece piece : pieces) {
 				Vector3f middle = piece.middle;
 				boolean inside = DomeRenderer.seenFromInside(middle, eye);
-				if (middle.y < height || !side.test(inside, piece.wet))
+				if (middle.y < height || !side.test(inside, piece.side))
 					continue;
 				float a = strength * glowAt(piece, 0, now), b = strength * glowAt(piece, 1, now), c = strength * glowAt(piece, 2, now), d = strength * glowAt(piece, 3, now);
 				if (a + b + c + d <= 0)

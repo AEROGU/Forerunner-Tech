@@ -72,10 +72,10 @@ final class DomeFade {
 	}
 
 	/**
-	 * @param wet    si esta dentro del agua
+	 * @param side   si toca agua
 	 * @param detail si es de los que solo se dibujan de cerca o solo de lejos; si no, null
 	 */
-	private record Piece(Point[] shape, Vector3f middle, float weakest, boolean wet, @Nullable Detail detail) {
+	private record Piece(Point[] shape, Vector3f middle, float weakest, DomeWater.Side side, @Nullable Detail detail) {
 	}
 
 	/** Un cuarto por el que pasa el borde esta dos veces: entero para verlo de lejos, y en trozos pequenos para verlo de cerca. */
@@ -120,10 +120,12 @@ final class DomeFade {
 			}
 		}
 		DomeFade fade = new DomeFade(cells, new ArrayList<>(), mesh, energy, border);
-		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome.center());
+		DomeCrossings.Water water = new DomeCrossings.Water(level, mesh.dome);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (long cell : cells) {
-			float surface = DomeCrossings.surfaceAt(level, pos.set(cell));
+			float surface = DomeWater.heldTop(level, pos.set(cell), mesh.dome);
+			if (Float.isNaN(surface))
+				surface = DomeCrossings.surfaceAt(level, pos.set(cell));
 			if (Float.isNaN(surface))
 				surface = DomeCrossings.surfaceBeside(level, pos.set(cell));
 			surface -= mesh.dome.center().getY() + 0.5f;
@@ -193,7 +195,7 @@ final class DomeFade {
 			middle.add(vertex.x(), vertex.y(), vertex.z());
 		}
 		if (strongest > LEAST)
-			pieces.add(new Piece(points, middle.div(points.length), weakest, water.covers(middle), detail));
+			pieces.add(new Piece(points, middle.div(points.length), weakest, water.sideOf(cell, middle), detail));
 	}
 
 	/** Los valores de un mapa hasta tres posiciones alrededor de una; las coordenadas son relativas al centro del domo. */
@@ -340,7 +342,7 @@ final class DomeFade {
 					reversed[i] = shape[shape.length - 1 - i];
 				shape = reversed;
 			}
-			boolean covered = veiled || inner && outside || piece.wet != wet;
+			boolean covered = veiled || inner && outside || piece.side.isBehindWater(outside, wet);
 			(covered ? behind : clear).add(shape);
 			if (edge)
 				(covered ? behindEdges : clearEdges).add(shape);

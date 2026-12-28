@@ -41,8 +41,9 @@ final class DomeCrossings {
 	/**
 	 * @param surface altura del agua, desde el centro del domo
 	 * @param side    1 si esta por encima del agua, -1 si esta por debajo y 0 si no la cruza
+	 * @param held    si el domo retiene ahi el agua: desde dentro no se ve a traves de ella
 	 */
-	private record Piece(List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side) {
+	private record Piece(List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held) {
 	}
 
 	private DomeCrossings(LongSet cells, LongSet lights, List<Piece> pieces) {
@@ -72,24 +73,28 @@ final class DomeCrossings {
 			long cell = key;
 			if (!reach.holds(cell) || skipped.contains(cell))
 				return;
-			float surface = surfaceAt(level, pos.set(cell)) - mesh.dome.center().getY() - 0.5f;
-			if (Float.isNaN(surface) || patches.stream().noneMatch(patch -> crosses(patch.shape(), surface))) {
+			float top = DomeWater.heldTop(level, pos.set(cell), mesh.dome);
+			boolean held = !Float.isNaN(top);
+			// Donde la esponja solo ha secado parte del borde, lo que parece la superficie no lo es.
+			float surface = (held ? top : surfaceAt(level, pos.set(cell))) - mesh.dome.center().getY() - 0.5f;
+			// Con el agua retenida la superficie queda toda fuera de la cupula, y en la malla del chunk va en su sitio.
+			if (Float.isNaN(surface) || held && !cells.contains(cell) || patches.stream().noneMatch(patch -> crosses(patch.shape(), surface))) {
 				if (cells.contains(cell))
-					patches.forEach(patch -> add(pieces, patch.shape(), patch.middle(), 0, 0));
+					patches.forEach(patch -> add(pieces, patch.shape(), patch.middle(), 0, 0, held));
 				return;
 			}
 			cells.add(cell);
 			for (DomeMesh.Patch patch : patches) {
-				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), patch.middle(), surface, 1);
-				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), patch.middle(), surface, -1);
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), patch.middle(), surface, 1, held);
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), patch.middle(), surface, -1, held);
 			}
 		});
 		return cells.isEmpty() && lights.isEmpty() ? NONE : new DomeCrossings(cells, lights, pieces);
 	}
 
-	private static void add(List<Piece> pieces, List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side) {
+	private static void add(List<Piece> pieces, List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held) {
 		if (shape.size() >= 3)
-			pieces.add(new Piece(shape, middle, surface, side));
+			pieces.add(new Piece(shape, middle, surface, side, held));
 	}
 
 	/** Si se ha encendido o apagado otra luz en alguna de esas posiciones del borde, contadas desde una y dando la vuelta. */
@@ -134,18 +139,28 @@ final class DomeCrossings {
 	/** Hasta donde llega el agua en cada posicion, para preguntarlo una sola vez por cada una. */
 	static final class Water {
 		private final ClientLevel level;
+		private final Dome dome;
 		private final BlockPos center;
-		private final Long2FloatOpenHashMap surfaces = new Long2FloatOpenHashMap();
+		private final Long2FloatOpenHashMap surfaces = new Long2FloatOpenHashMap(), held = new Long2FloatOpenHashMap();
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-		Water(ClientLevel level, BlockPos center) {
+		Water(ClientLevel level, Dome dome) {
 			this.level = level;
-			this.center = center;
+			this.dome = dome;
+			center = dome.center();
 			surfaces.defaultReturnValue(Float.NaN);
 		}
 
+		/** Lo que toca un punto de la cupula, relativo a su centro, de esa posicion de campo. */
+		DomeWater.Side sideOf(long cell, Vector3f point) {
+			float top = held.computeIfAbsent(cell, key -> DomeWater.heldTop(level, BlockPos.of(key), dome));
+			if (center.getY() + 0.5f + point.y < top)
+				return DomeWater.Side.HELD;
+			return Float.isNaN(top) && covers(point) ? DomeWater.Side.WATER : DomeWater.Side.AIR;
+		}
+
 		/** Si un punto, relativo al centro del domo, esta dentro del agua. */
-		boolean covers(Vector3f point) {
+		private boolean covers(Vector3f point) {
 			long cell = pos.set(center.getX() + Math.round(point.x), center.getY() + Math.round(point.y), center.getZ() + Math.round(point.z)).asLong();
 			float surface = surfaces.get(cell);
 			if (Float.isNaN(surface)) {
@@ -193,7 +208,7 @@ final class DomeCrossings {
 		boolean outside = eye.length() > radius;
 		List<Piece> behind = new ArrayList<>(), clear = new ArrayList<>();
 		for (Piece piece : pieces) {
-			boolean covered = veiled || outside && DomeRenderer.seenFromInside(piece.middle, eye) || piece.side != 0 && eye.y > piece.surface != piece.side > 0;
+			boolean covered = veiled || outside && DomeRenderer.seenFromInside(piece.middle, eye) || piece.side != 0 && (outside || !piece.held) && eye.y > piece.surface != piece.side > 0;
 			(covered ? behind : clear).add(piece);
 		}
 		submit(context, pose, eye, behind, false);

@@ -1,7 +1,6 @@
 package net.mcreator.fbab.client;
 
 import java.util.ArrayList;
-import java.util.BitSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -84,7 +83,7 @@ public final class DomeRenderer {
 	private static boolean changed;
 
 	/** Trozos de un anillo con campo, y cuando se miro. */
-	private record Lit(long time, List<DomeMesh.Patch> patches, BitSet wet) {
+	private record Lit(long time, List<DomeMesh.Patch> patches, List<DomeWater.Side> sides) {
 	}
 
 	/** Un domo encendido. */
@@ -102,6 +101,8 @@ public final class DomeRenderer {
 		/** Ha cambiado el terreno y falta rehacer su brillo: va en el tick siguiente, para repartir el trabajo. */
 		boolean contactPending;
 		volatile DomeCrossings crossings = DomeCrossings.NONE;
+		/** Ha entrado o salido agua junto a la cupula y falta rehacer lo que depende de ella. */
+		boolean waterChanged;
 		/** Cerrado: lo dibujan los bloques. */
 		volatile boolean shown;
 		volatile double finished = -1;
@@ -230,7 +231,7 @@ public final class DomeRenderer {
 			}
 			if (view.contactPending)
 				updateContact(level, view);
-			else if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK))
+			else if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && (view.waterChanged || view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)))
 				updateReach(level, view, true);
 			if (view.shown && view.crossings.isStale(level, view.dome, view.reach, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)) {
 				LongSet before = view.crossings.cells;
@@ -372,6 +373,7 @@ public final class DomeRenderer {
 	/** Calcula hasta donde llega el campo: sus bloques pueden no haber llegado o no estar ya. */
 	private static void updateReach(ClientLevel level, View view, boolean redraw) {
 		LongSet before = view.fade.cells, crossed = view.crossings.cells;
+		view.waterChanged = false;
 		view.reach = new DomeReach(level, others(view), view.dome);
 		view.fade = DomeFade.of(level, view.mesh, view.reach);
 		if (redraw)
@@ -538,23 +540,20 @@ public final class DomeRenderer {
 		if (lit == null || ticks - lit.time >= LIT_TICKS) {
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 			List<DomeMesh.Patch> patches = lit(level, mesh, view.reach, mesh.rings.get(ring), cell -> !view.fade.cells.contains(cell) && level.getBlockState(pos.set(cell)).is(DomeContent.FIELD));
-			lit = new Lit(ticks, patches, wet(level, view.dome, patches));
+			lit = new Lit(ticks, patches, sides(level, view.dome, patches));
 			view.lit.put(ring, lit);
 		}
 		return lit;
 	}
 
 	/** Trozos de una cupula que rodean a un punto. */
-	record Area(View view, List<DomeMesh.Patch> patches, BitSet wet) {
+	record Area(View view, List<DomeMesh.Patch> patches, List<DomeWater.Side> sides) {
 	}
 
-	/** Cuales de esos trozos estan dentro del agua. */
-	private static BitSet wet(ClientLevel level, Dome dome, List<DomeMesh.Patch> patches) {
-		BitSet wet = new BitSet();
-		DomeCrossings.Water water = new DomeCrossings.Water(level, dome.center());
-		for (int i = 0; i < patches.size(); i++)
-			wet.set(i, water.covers(patches.get(i).middle()));
-		return wet;
+	/** Lo que toca cada uno de esos trozos. */
+	private static List<DomeWater.Side> sides(ClientLevel level, Dome dome, List<DomeMesh.Patch> patches) {
+		DomeCrossings.Water water = new DomeCrossings.Water(level, dome);
+		return patches.stream().map(patch -> water.sideOf(patch.cell(), patch.middle())).toList();
 	}
 
 	/** Si los ojos estan dentro del agua: entonces es lo de fuera lo que se ve a traves de su superficie. */
@@ -577,7 +576,7 @@ public final class DomeRenderer {
 			}
 			near = lit(level, view.mesh, view.reach, near, cell -> level.getBlockState(pos.set(cell)).is(DomeContent.FIELD));
 			if (!near.isEmpty())
-				areas.add(new Area(view, near, wet(level, view.dome, near)));
+				areas.add(new Area(view, near, sides(level, view.dome, near)));
 		}
 		return areas;
 	}
@@ -624,7 +623,7 @@ public final class DomeRenderer {
 			for (int n = 0; n < area.patches.size(); n++) {
 				DomeMesh.Patch patch = area.patches.get(n);
 				boolean inside = seenFromInside(patch, eye);
-				if (!side.test(inside, area.wet.get(n)) || !touches.test(patch.middle().distance(hit)))
+				if (!side.test(inside, area.sides.get(n)) || !touches.test(patch.middle().distance(hit)))
 					continue;
 				if (patch.shape().size() != 4 || patch.shape().get(0) != patch.corners()[0]) {
 					quads(patch.shape(), inside, draw[inside ? 1 : 0]);
@@ -659,6 +658,49 @@ public final class DomeRenderer {
 		int reach = dome.radius() + 2;
 		level.setSectionRangeDirty(SectionPos.blockToSectionCoord(center.getX() - reach), SectionPos.blockToSectionCoord(center.getY() - reach), SectionPos.blockToSectionCoord(center.getZ() - reach), SectionPos.blockToSectionCoord(center.getX() + reach),
 				SectionPos.blockToSectionCoord(center.getY() + reach), SectionPos.blockToSectionCoord(center.getZ() + reach));
+	}
+
+	static void onWaterChanged(BlockPos pos) {
+		for (View view : VIEWS)
+			view.waterChanged |= Math.abs(Math.sqrt(view.dome.center().distSqr(pos)) - view.dome.radius()) < 3;
+	}
+
+	static boolean hasDomes() {
+		return !VIEWS.isEmpty();
+	}
+
+	/** El domo cuya superficie pasa por esa posicion o a menos de tres bloques, o null. Si hay varios, el mas cercano. */
+	@Nullable
+	static Dome domeAt(BlockPos pos) {
+		Dome best = null;
+		double nearest = 3;
+		for (View view : VIEWS) {
+			double distance = Math.abs(Math.sqrt(view.dome.center().distSqr(pos)) - view.dome.radius());
+			if (view.mesh != null && distance < nearest) {
+				nearest = distance;
+				best = view.dome;
+			}
+		}
+		return best;
+	}
+
+	/** Todos los trozos de cupula de esa posicion, los dibuje quien los dibuje. */
+	static void forEachCell(BlockPos pos, BiConsumer<DomeMesh, List<DomeMesh.Patch>> action) {
+		for (View view : VIEWS) {
+			DomeMesh mesh = view.mesh;
+			List<DomeMesh.Patch> patches = mesh == null ? null : mesh.byCell.get(pos.asLong());
+			if (patches != null)
+				action.accept(mesh, patches);
+		}
+	}
+
+	/** Si los trozos de esa posicion no estan en la malla del chunk, sino que se dibujan aparte. */
+	static boolean isApart(DomeMesh mesh, long cell) {
+		for (View view : VIEWS) {
+			if (view.mesh == mesh)
+				return !view.shown || view.loose || view.fade.cells.contains(cell) || view.crossings.cells.contains(cell);
+		}
+		return false;
 	}
 
 	/** Trozos que dibuja un bloque de campo: los suyos y los de las posiciones vecinas que ocupa el terreno. */
@@ -788,7 +830,7 @@ public final class DomeRenderer {
 	/** Que caras tocan: segun se vean desde dentro o desde fuera del domo, y segun esten o no en el agua. */
 	@FunctionalInterface
 	interface GlowSide {
-		boolean test(boolean inside, boolean wet);
+		boolean test(boolean inside, DomeWater.Side side);
 	}
 
 	/** Dibuja el brillo de las caras que tocan. */
@@ -804,12 +846,12 @@ public final class DomeRenderer {
 	static void submitGlow(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, GlowPart part) {
 		RenderType type = RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true);
 		if (veiled) {
-			LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, (inside, wet) -> true, 1));
+			LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, (inside, side) -> true, 1));
 			return;
 		}
 		boolean outside = eye.length() >= radius, eyeWet = DomeRenderer.eyeWet;
-		LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, (inside, wet) -> outside && inside || wet != eyeWet, 1));
-		LightSheets.submit(context, pose, type, 1, true, (p, buffer) -> part.draw(p, buffer, (inside, wet) -> !(outside && inside || wet != eyeWet), OVER_DOME));
+		LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, (inside, side) -> outside && inside || side.isBehindWater(outside, eyeWet), 1));
+		LightSheets.submit(context, pose, type, 1, true, (p, buffer) -> part.draw(p, buffer, (inside, side) -> !(outside && inside || side.isBehindWater(outside, eyeWet)), OVER_DOME));
 	}
 
 	private static void renderEnergy(LevelSubmitContext context, View view, double now, Vec3 camera) {
@@ -842,7 +884,7 @@ public final class DomeRenderer {
 					for (int i = 0; i < lit.patches.size(); i++) {
 						DomeMesh.Patch patch = lit.patches.get(i);
 						boolean inside = seenFromInside(patch, eye);
-						if (side.test(inside, lit.wet.get(i)))
+						if (side.test(inside, lit.sides.get(i)))
 							quads(patch.shape(), inside, (a, b, c, d) -> glow(p, buffer, inside, strength * waveAt(mesh, a, onDome, reach), strength * waveAt(mesh, b, onDome, reach), strength * waveAt(mesh, c, onDome, reach), strength * waveAt(mesh, d, onDome, reach), a, b, c, d));
 					}
 				}

@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 
+import net.mcreator.fbab.client.DomeWater;
 import net.mcreator.fbab.client.LightSheets;
 
 /** Avisa a LightSheets de cada bloque que cambia. Los chunks que se cargan no pasan por aqui. */
@@ -17,5 +18,6 @@ public abstract class ClientLevelMixin {
 	@Inject(method = "setBlocksDirty", at = @At("HEAD"))
 	private void fbab$onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo ci) {
 		LightSheets.onBlockChanged(pos, oldState, newState);
+		DomeWater.onBlockChanged((ClientLevel) (Object) this, pos, oldState, newState);
 	}
 }
