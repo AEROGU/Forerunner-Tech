@@ -185,6 +185,9 @@ public final class LightShields extends SavedData {
 	@Nullable
 	static BlockPos emitterOf(ServerLevel level, LightKind kind, BlockState state, BlockPos pos, Vec3 point) {
 		if (kind == LightKind.DOME) {
+			BlockPos sealer = DomeFields.get(level).sealerOf(pos);
+			if (sealer != null)
+				return sealer;
 			BlockPos nearest = null;
 			double best = Double.MAX_VALUE;
 			for (Dome dome : DomeFields.get(level).domes()) {

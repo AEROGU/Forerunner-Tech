@@ -192,6 +192,7 @@ public final class DomeRenderer {
 			VIEWS.clear();
 			GHOSTS.clear();
 			DomeArcs.clear();
+			TunnelRenderer.clear();
 			EMITTERS.removeIf(emitter -> emitter.getLevel() != level);
 			LOADED_WITH_CHUNK.clear();
 		});
@@ -210,6 +211,7 @@ public final class DomeRenderer {
 
 	private static void tick(ClientLevel level) {
 		ticks++;
+		TunnelRenderer.tick();
 		GHOSTS.removeIf(ghost -> ticks - ghost.start >= LightSheets.DISSOLVE_TICKS);
 		Map<BlockPos, View> known = new HashMap<>();
 		for (View view : VIEWS)
@@ -224,17 +226,24 @@ public final class DomeRenderer {
 					continue;
 				if (view != null)
 					turnOff(level, view, level.hasChunk(SectionPos.blockToSectionCoord(center.getX()), SectionPos.blockToSectionCoord(center.getZ())));
+				if (!(level.getBlockEntity(center) instanceof DomeEmitterBlockEntity))
+					TunnelRenderer.remove(center, level.hasChunk(SectionPos.blockToSectionCoord(center.getX()), SectionPos.blockToSectionCoord(center.getZ())));
 				continue;
 			}
 			boolean on = emitter.getBlockState().getValue(DomeEmitterBlock.POWERED);
-			if (view != null && (!on || view.dome.radius() != emitter.radius())) {
+			if (!on)
+				TunnelRenderer.remove(center, true);
+			// En un tunel no hay cupula: solo se cierran sus lados.
+			boolean tunnel = on && TunnelRenderer.update(level, emitter, LOADED_WITH_CHUNK.contains(emitter));
+			if (view != null && (!on || tunnel || view.dome.radius() != emitter.radius())) {
 				turnOff(level, view, true);
 				view = null;
 			}
-			if (view == null && on)
+			if (view == null && on && !tunnel)
 				turnOn(level, new Dome(center.immutable(), emitter.radius()), LOADED_WITH_CHUNK.contains(emitter));
 		}
 		LOADED_WITH_CHUNK.clear();
+		TunnelRenderer.finishTick(level);
 		if (changed)
 			DomeArcs.update(VIEWS.stream().map(view -> view.end).toList(), ticks);
 		changed = false;
@@ -798,6 +807,7 @@ public final class DomeRenderer {
 				renderBurst(context, view, burst, camera);
 		}
 		DomeArcs.render(context, now, camera);
+		TunnelRenderer.render(context, level, context.levelState().worldPartialTicks, camera);
 		for (Ghost ghost : GHOSTS)
 			renderDissolving(context, ghost, now, camera);
 	}
@@ -805,6 +815,8 @@ public final class DomeRenderer {
 	/** Coloca el origen en el centro del emisor y devuelve la camara vista desde ahi. */
 	/** Si los ojos y ese punto estan a distinto lado de algun domo ya formado. */
 	static boolean separates(Vec3 eye, Vec3 target, @Nullable Dome except) {
+		if (TunnelRenderer.separates(eye, target))
+			return true;
 		for (View view : VIEWS) {
 			if (!view.shown || view.dome.equals(except))
 				continue;
@@ -1025,12 +1037,12 @@ public final class DomeRenderer {
 			pose.popPose();
 		}
 		pose.popPose();
-		renderDazzle(context, view, age, eye.length() / radius, most);
+		renderDazzle(context, radius, age, eye.length() / radius, most);
 	}
 
 	/** Al pasar, el destello deslumbra un momento a quien este dentro. Tapa ademas los chunks que aun no se han rehecho sin su agua. */
-	private static void renderDazzle(LevelSubmitContext context, View view, double age, float distance, float most) {
-		double since = age - Dome.burstTicks(view.dome.radius()) * distance + 1;
+	static void renderDazzle(LevelSubmitContext context, int radius, double age, float distance, float most) {
+		double since = age - Dome.burstTicks(radius) * distance + 1;
 		if (distance >= 1 || since <= 0 || since >= DAZZLE_TICKS)
 			return;
 		float alpha = most * DAZZLE * (float) Math.min(1, Math.min(since, (DAZZLE_TICKS - since) / (DAZZLE_TICKS - 4)));

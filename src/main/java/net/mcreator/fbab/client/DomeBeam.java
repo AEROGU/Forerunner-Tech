@@ -52,6 +52,17 @@ final class DomeBeam {
 		length = straight + funnel;
 	}
 
+	/** El de un tunel: choca con el techo y se abre un poco contra el. */
+	DomeBeam(float height) {
+		width = BASE_WIDTH + 0.05f;
+		throat = Math.max(BASE + 0.1f, height - 0.9f);
+		control = height - 0.05f;
+		rimRadius = 0.85f;
+		rimHeight = height - 0.03f;
+		straight = throat - BASE;
+		length = straight + 1.3f;
+	}
+
 	private static float curve(float from, float control, float to, float t) {
 		return (1 - t) * (1 - t) * from + 2 * t * (1 - t) * control + t * t * to;
 	}
@@ -102,6 +113,11 @@ final class DomeBeam {
 				return Math.min(1, strength * ((HALO_ALPHA * flicker + funnel) * (1 - open) + extra.at(distance) * (1 - 0.6f * open)));
 			});
 		});
+	}
+
+	/** Que el nucleo tape el agua que tenga detras, si se ve a traves de otra. */
+	void submitDepth(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
+		LightSheets.submitDepth(context, pose, (p, buffer) -> tube(p, buffer, null, eye, Math.min(tip, straight + (length - straight) * 0.4f), 0.9f * strength, distance -> 1));
 	}
 
 	/** Rayos como los de los arcos entre domos, que suben por el haz y se abren con el embudo. */

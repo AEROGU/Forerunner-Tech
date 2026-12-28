@@ -26,6 +26,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 - Deja pasar la luz del sol e ilumina como las demás luces.
 - Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos. Un arco de energía conecta sus emisores, aunque cada uno sigue necesitando su propia señal de redstone.
 - **Construye bajo el mar.** Pon 4 de polvo de blaze en la interfaz del emisor y pulsa *Evaporar el agua*: el domo se sobrecalienta, suelta rayos y, en un destello, elimina toda el agua de dentro. Tarda unos 3 segundos. Los domos unidos se secan a la vez, los bloques anegados pierden su agua, y las cuevas cerradas y los acuíferos adonde no llega el campo conservan la suya. El polvo no se gasta si no hay agua, pero se pierde si el domo se apaga a mitad.
+- **Cierra un túnel.** Si enciendes un emisor de domo dentro de un túnel, no se forma un domo: el haz llega al techo, se divide en corrientes de energía que siguen el túnel por sus curvas y ramas, y una pared de luz cierra cada extremo. El botón *Evaporar el agua* seca entonces solo el interior del túnel. Funciona en túneles de hasta 9 bloques de ancho, claramente más largos que anchos, con el techo a 8 bloques del emisor como máximo. En una casa o al aire libre sale el domo de siempre, y los túneles excavados bajo un domo siguen dejando pasar.
 - Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre.
 
 ### Barrera de luz blanda

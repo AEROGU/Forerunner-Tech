@@ -9,11 +9,15 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
@@ -38,7 +42,7 @@ import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
  */
 public final class DomeFields extends SavedData {
 	private static final SavedDataType<DomeFields> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "domes"), DomeFields::new,
-			Dome.CODEC.listOf().xmap(DomeFields::new, fields -> List.copyOf(fields.domes.values())), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+			Saved.CODEC.listOf().xmap(DomeFields::new, DomeFields::save), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
 
 	/** Bloques que se quitan, como mucho, en un tick. */
 	private static final int CHANGES_PER_TICK = 3000;
@@ -47,7 +51,21 @@ public final class DomeFields extends SavedData {
 	/** Ticks que se espera, como poco, para volver a calcular hasta donde llega un campo. */
 	private static final int RECOMPUTE_TICKS = 10;
 
+	/** Un emisor encendido, con su cupula o cerrando el tunel en el que esta. */
+	private record Saved(BlockPos center, int radius, boolean tunnel) {
+		static final Codec<Saved> CODEC = RecordCodecBuilder.create(instance -> instance.group(BlockPos.CODEC.fieldOf("center").forGetter(Saved::center), Codec.intRange(Dome.MIN_RADIUS, Dome.MAX_RADIUS).fieldOf("radius").forGetter(Saved::radius),
+				Codec.BOOL.optionalFieldOf("tunnel", false).forGetter(Saved::tunnel)).apply(instance, Saved::new));
+	}
+
 	private final Map<BlockPos, Dome> domes = new HashMap<>();
+	/** Radio de los emisores encendidos que cierran un tunel, esten cargados o no. */
+	private final Map<BlockPos, Integer> sealed = new HashMap<>();
+	/** Donde esta cada emisor encendido y cargado, sea un tunel o no. */
+	private final Map<BlockPos, DomeTunnel> tunnels = new HashMap<>();
+	/** Tuneles que se estan cerrando, y desde cuando. */
+	private final Map<BlockPos, Long> closing = new HashMap<>();
+	/** Posiciones de los cierres que ya les toca estar. */
+	private LongSet caps = new LongOpenHashSet();
 	private final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
 	/**
 	 * Lo que deja de ser campo espera un tick. Los clientes reciben cada chunk por separado: si se quitara a la vez
@@ -75,9 +93,21 @@ public final class DomeFields extends SavedData {
 	private DomeFields() {
 	}
 
-	private DomeFields(List<Dome> saved) {
-		for (Dome dome : saved)
-			domes.put(dome.center(), dome);
+	private DomeFields(List<Saved> saved) {
+		for (Saved emitter : saved) {
+			if (emitter.tunnel) {
+				sealed.put(emitter.center, emitter.radius);
+			} else {
+				domes.put(emitter.center, new Dome(emitter.center, emitter.radius));
+			}
+		}
+	}
+
+	private List<Saved> save() {
+		List<Saved> saved = new ArrayList<>();
+		domes.values().forEach(dome -> saved.add(new Saved(dome.center(), dome.radius(), false)));
+		sealed.forEach((center, radius) -> saved.add(new Saved(center, radius, true)));
+		return saved;
 	}
 
 	public static DomeFields get(ServerLevel level) {
@@ -98,8 +128,119 @@ public final class DomeFields extends SavedData {
 		return domes.containsKey(center) ? reaches.get(center) : null;
 	}
 
+	/** Los tuneles que forman uno solo con el de ese emisor, o vacio si no esta en uno o aun no se ha cerrado. */
+	List<DomeTunnel> closedTunnels(BlockPos center) {
+		List<DomeTunnel> union = new ArrayList<>();
+		if (!sealed.containsKey(center) || closing.containsKey(center) || !tunnels.containsKey(center))
+			return union;
+		union.add(tunnels.get(center));
+		for (int i = 0; i < union.size(); i++) {
+			for (DomeTunnel other : tunnels.values()) {
+				if (other.isValid() && !closing.containsKey(other.center()) && !union.contains(other) && other.overlaps(union.get(i)))
+					union.add(other);
+			}
+		}
+		return union;
+	}
+
+	/** El emisor que cierra un tunel con esa posicion de campo, o null. */
+	@Nullable
+	public BlockPos sealerOf(BlockPos pos) {
+		BlockPos nearest = null;
+		int least = Integer.MAX_VALUE;
+		for (DomeTunnel tunnel : caps.contains(pos.asLong()) ? tunnels.values() : List.<DomeTunnel>of()) {
+			int distance = tunnel.isValid() ? tunnel.inside().get(pos.asLong()) : -1;
+			if (distance >= 0 && distance < least) {
+				least = distance;
+				nearest = tunnel.center();
+			}
+		}
+		return nearest;
+	}
+
+	/** Mira si el emisor esta en un tunel y, si lo esta, lo cierra. */
+	private boolean updateTunnel(ServerLevel level, BlockPos center, int radius, int time) {
+		DomeTunnel old = tunnels.get(center);
+		if (radius == 0) {
+			if (old != null || sealed.containsKey(center))
+				forgetTunnel(level, center);
+			return false;
+		}
+		// Con una parte sin cargar no hace falta mirarlo en cada tick.
+		if (old == null && sealed.containsKey(center) && time % RECOMPUTE_TICKS != 0)
+			return true;
+		if (old == null || old.radius() != radius || old.age(level) >= RECOMPUTE_TICKS && old.isStale(level, (long) time * REPAIRS_PER_TICK, REPAIRS_PER_TICK)) {
+			DomeTunnel now = new DomeTunnel(level, center, radius);
+			boolean known = sealed.containsKey(center);
+			// Falta por cargar una parte: el tunel guardado se queda como esta.
+			if (known && now.isIncomplete()) {
+				return true;
+			}
+			tunnels.put(center.immutable(), now);
+			if (now.isValid()) {
+				sealed.put(center.immutable(), radius);
+				if (!known)
+					closing.put(center.immutable(), level.getGameTime());
+				setDirty();
+			} else if (known) {
+				sealed.remove(center);
+				closing.remove(center);
+				setDirty();
+			}
+			refreshCaps(level);
+		}
+		return sealed.containsKey(center);
+	}
+
+	private void forgetTunnel(ServerLevel level, BlockPos center) {
+		tunnels.remove(center);
+		closing.remove(center);
+		if (sealed.remove(center) != null) {
+			setDirty();
+			refreshCaps(level);
+		}
+	}
+
+	/** Vuelve a mirar que cierres tocan ahora: los que se estan formando esperan a que les llegue la energia. */
+	private void refreshCaps(ServerLevel level) {
+		LongSet now = new LongOpenHashSet(DomeTunnel.capCells(tunnels.values()).keySet());
+		for (Map.Entry<BlockPos, Long> entry : closing.entrySet()) {
+			DomeTunnel tunnel = tunnels.get(entry.getKey());
+			for (DomeTunnel.Cap cap : tunnel.caps()) {
+				if (level.getGameTime() - entry.getValue() < tunnel.arrival(cap))
+					now.removeAll(cap.cells());
+			}
+		}
+		for (long cell : caps) {
+			if (!now.contains(cell))
+				leaving.enqueue(cell);
+		}
+		for (long cell : now) {
+			if (!caps.contains(cell))
+				pending.enqueue(cell);
+		}
+		caps = now;
+	}
+
+	private void tickTunnels(ServerLevel level) {
+		if (!closing.isEmpty()) {
+			refreshCaps(level);
+			closing.entrySet().removeIf(entry -> level.getGameTime() - entry.getValue() >= tunnels.get(entry.getKey()).formTicks());
+		}
+		if (level.getGameTime() % 20 != 0)
+			return;
+		for (BlockPos center : List.copyOf(sealed.keySet())) {
+			if (level.isLoaded(center) && !level.getBlockState(center).is(DomeContent.EMITTER))
+				forgetTunnel(level, center);
+		}
+		// Lo que ocupaba el sitio del campo puede haberse quitado.
+		caps.forEach(pending::enqueue);
+	}
+
 	/** Lo llama cada emisor en cada tick con su radio, o 0 si esta apagado. */
 	void update(ServerLevel level, BlockPos center, int radius, int time) {
+		if (updateTunnel(level, center, radius, time))
+			radius = 0;
 		Dome old = domes.get(center);
 		if ((old == null ? 0 : old.radius()) != radius) {
 			change(level, center.immutable(), old, radius == 0 ? null : new Dome(center.immutable(), radius));
@@ -138,6 +279,7 @@ public final class DomeFields extends SavedData {
 	}
 
 	void remove(ServerLevel level, BlockPos center) {
+		forgetTunnel(level, center);
 		Dome old = domes.get(center);
 		if (old != null)
 			change(level, center, old, null);
@@ -204,6 +346,7 @@ public final class DomeFields extends SavedData {
 	}
 
 	void tick(ServerLevel level) {
+		tickTunnels(level);
 		if (level.getGameTime() % 20 == 0) {
 			// Emisores que han desaparecido sin avisar, por ejemplo con un editor de mundos.
 			for (BlockPos center : List.copyOf(domes.keySet())) {
@@ -252,14 +395,17 @@ public final class DomeFields extends SavedData {
 		boolean isField = state.is(DomeContent.FIELD);
 		if (!isField && !DomeReach.canHold(state))
 			return;
-		boolean known = true, wanted = false;
+		boolean known = true, wanted = caps.contains(pos.asLong());
+		for (Map.Entry<BlockPos, Integer> entry : isField && !wanted ? sealed.entrySet() : Set.<Map.Entry<BlockPos, Integer>>of())
+			known &= tunnels.containsKey(entry.getKey()) || entry.getKey().distChessboard(pos) > entry.getValue() + 1;
 		if (Dome.isShell(domes.values(), pos.getX(), pos.getY(), pos.getZ())) {
-			known = false;
+			boolean reached = false;
 			for (Dome dome : domes.values()) {
 				DomeReach reach = dome.contains(pos.getX(), pos.getY(), pos.getZ()) ? reaches.get(dome.center()) : null;
-				known |= reach != null;
+				reached |= reach != null;
 				wanted |= reach != null && reach.holds(pos.asLong());
 			}
+			known &= reached;
 		}
 		// Sin el emisor cargado no se sabe si llega: se deja como este.
 		if (!known || wanted == isField)

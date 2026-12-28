@@ -225,6 +225,12 @@ public final class LightSparks {
 	private static void onLight(ClientLevel level, BlockPos emitter) {
 		BlockState state = level.getBlockState(emitter);
 		if (state.is(DomeContent.EMITTER)) {
+			Vector3f normal = new Vector3f();
+			Vec3 onWall = TunnelRenderer.pointOn(emitter, RANDOM, RANDOM.nextBoolean() ? lastHit : null, normal);
+			if (onWall != null && !isFar(onWall))
+				add(onWall, direction().mul(0.5f + 0.8f * RANDOM.nextFloat()), 1, normal, null);
+			if (TunnelRenderer.isTunnel(emitter))
+				return;
 			Vec3 from = DomeRenderer.pointOn(level, emitter, RANDOM, RANDOM.nextBoolean() ? lastHit : null);
 			if (from != null && !isFar(from))
 				add(from, direction().mul(0.8f + 1.4f * RANDOM.nextFloat()), 1.1f, null, Vec3.atCenterOf(emitter));

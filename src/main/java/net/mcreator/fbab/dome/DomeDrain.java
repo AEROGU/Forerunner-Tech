@@ -3,6 +3,8 @@ package net.mcreator.fbab.dome;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
@@ -32,12 +34,72 @@ final class DomeDrain {
 	/** Los vecinos no se enteran hasta el final: si no, el agua que queda echaria a correr. */
 	private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
+	/** De donde se quita: de unos domos o, si no, de unos tuneles. */
+	@Nullable
 	private final DomeReach reach;
+	private final List<DomeTunnel> tunnels;
 	private final List<LongList> waves = new ArrayList<>();
 	private int age;
 
+	/** Vacia un tunel cerrado: solo lo que queda entre sus cierres. */
+	DomeDrain(ServerLevel level, List<DomeTunnel> tunnels) {
+		reach = null;
+		this.tunnels = tunnels;
+		int ticks = tunnelTicks(tunnels);
+		for (int i = 0; i < ticks; i++)
+			waves.add(new LongArrayList());
+		for (long cell : find(level, tunnels))
+			waves.get(Math.min(ticks - 1, distance(tunnels, cell) * ticks / length(tunnels))).add(cell);
+	}
+
+	private static int length(List<DomeTunnel> tunnels) {
+		int length = 1;
+		for (DomeTunnel tunnel : tunnels)
+			length = Math.max(length, tunnel.radius());
+		return length;
+	}
+
+	private static int tunnelTicks(List<DomeTunnel> tunnels) {
+		return Dome.burstTicks(length(tunnels));
+	}
+
+	/** Bloques hasta el emisor mas cercano, siguiendo el tunel. */
+	private static int distance(List<DomeTunnel> tunnels, long cell) {
+		int least = Integer.MAX_VALUE;
+		for (DomeTunnel tunnel : tunnels) {
+			for (int i = -1; i < 6; i++) {
+				int distance = tunnel.inside().get(i < 0 ? cell : BlockPos.offset(cell, Direction.from3DDataValue(i)));
+				if (distance >= 0)
+					least = Math.min(least, distance);
+			}
+		}
+		return least == Integer.MAX_VALUE ? 0 : least;
+	}
+
+	/** Las posiciones con agua de dentro de unos tuneles, y las losas y demas mojadas de sus paredes. */
+	static LongList find(ServerLevel level, List<DomeTunnel> tunnels) {
+		LongArrayList water = new LongArrayList();
+		LongOpenHashSet seen = new LongOpenHashSet();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		for (DomeTunnel tunnel : tunnels) {
+			for (long cell : tunnel.inside().keySet()) {
+				if (!tunnel.isInterior(cell))
+					continue;
+				for (int i = -1; i < 6; i++) {
+					long at = i < 0 ? cell : BlockPos.offset(cell, Direction.from3DDataValue(i));
+					if (i >= 0 && (tunnel.inside().containsKey(at) || tunnel.isOpen(at)) || !seen.add(at) || !level.isLoaded(pos.set(at)))
+						continue;
+					if (isWet(level.getBlockState(pos)))
+						water.add(at);
+				}
+			}
+		}
+		return water;
+	}
+
 	DomeDrain(ServerLevel level, DomeReach reach) {
 		this.reach = reach;
+		tunnels = List.of();
 		int ticks = burstTicks(reach.union());
 		for (int i = 0; i < ticks; i++)
 			waves.add(new LongArrayList());
@@ -71,7 +133,7 @@ final class DomeDrain {
 					settle(level, wave);
 			}
 		} else if (age >= waves.size() + SETTLE_TICKS) {
-			LongList left = find(level, reach);
+			LongList left = reach == null ? find(level, tunnels) : find(level, reach);
 			for (long cell : left)
 				dry(level, BlockPos.of(cell));
 			settle(level, left);

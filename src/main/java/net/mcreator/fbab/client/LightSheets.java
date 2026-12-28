@@ -452,6 +452,11 @@ public final class LightSheets {
 			submit(context, pose, DEPTH, DEPTH_ORDER, true, depth);
 	}
 
+	/** Para algo que se dibuja antes que el agua: la que tenga detras ya no se pinta encima. */
+	static void submitDepth(LevelSubmitContext context, PoseStack pose, SubmitNodeCollector.CustomGeometryRenderer depth) {
+		submit(context, pose, DEPTH, DEPTH_ORDER, false, depth);
+	}
+
 	/**
 	 * @param afterWater se dibuja despues de lo translucido del mundo: encima del agua que haya detras,
 	 *                   pero no se ve a traves de lo que haya delante. Si no, se dibuja antes, y al reves.

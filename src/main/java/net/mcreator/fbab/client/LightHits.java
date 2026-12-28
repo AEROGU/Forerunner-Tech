@@ -231,6 +231,7 @@ public final class LightHits {
 			if (ripple.point.distanceToSqr(camera) > VIEW_DISTANCE * VIEW_DISTANCE)
 				continue;
 			if (ripple.plane == null) {
+				TunnelRenderer.submitHit(context, Minecraft.getInstance().level, ripple.point, ripple.range, camera, distance -> ripple.at(distance, now));
 				for (DomeRenderer.Area area : ripple.areas)
 					DomeRenderer.submitArea(context, area, ripple.point, camera, distance -> ripple.at(distance, now), distance -> ripple.touches(distance, 1, now));
 			} else {

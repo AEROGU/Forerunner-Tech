@@ -76,7 +76,8 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 		if (heat > 0 || !(level instanceof ServerLevel server) || !getBlockState().getValue(DomeEmitterBlock.POWERED) || fuel.getItem(0).getCount() < DomeEmitterMenu.FUEL)
 			return false;
 		DomeReach reach = DomeFields.get(server).closed(worldPosition);
-		if (reach != null && DomeDrain.find(server, reach).isEmpty()) {
+		List<DomeTunnel> tunnels = DomeFields.get(server).closedTunnels(worldPosition);
+		if (reach != null && DomeDrain.find(server, reach).isEmpty() || !tunnels.isEmpty() && DomeDrain.find(server, tunnels).isEmpty()) {
 			player.sendOverlayMessage(Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.dry"));
 			player.closeContainer();
 			return false;
@@ -104,23 +105,25 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 			return;
 		}
 		DomeReach reach = DomeFields.get(level).closed(worldPosition);
+		List<DomeTunnel> tunnels = DomeFields.get(level).closedTunnels(worldPosition);
 		if (heat < Dome.HEAT_TICKS) {
 			if (heat % 15 == 1)
 				level.playSound(null, worldPosition, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.5f, 0.7f + 0.2f * (heat / 15));
 			if (heat % 20 == 1)
-				send(level, reach, heat);
+				send(level, reach, tunnels, heat);
 			heat++;
-		} else if (reach != null) {
-			drain = new DomeDrain(level, reach);
-			send(level, reach, Dome.HEAT_TICKS);
+		} else if (reach != null || !tunnels.isEmpty()) {
+			drain = reach != null ? new DomeDrain(level, reach) : new DomeDrain(level, tunnels);
+			send(level, reach, tunnels, Dome.HEAT_TICKS);
 			level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 3, 0.6f);
 			level.playSound(null, worldPosition, ForerunnerBridgesAndBarriersModSounds.ENERGY_BRIDGE_ACTIVATION, SoundSource.BLOCKS, 3, 1.5f);
 			drain.tick(level);
 		}
 	}
 
-	private void send(ServerLevel level, @Nullable DomeReach reach, int age) {
-		DomeHeatPayload payload = new DomeHeatPayload(reach == null ? List.of(worldPosition) : reach.union().stream().map(Dome::center).toList(), age);
+	private void send(ServerLevel level, @Nullable DomeReach reach, List<DomeTunnel> tunnels, int age) {
+		List<BlockPos> emitters = reach != null ? reach.union().stream().map(Dome::center).toList() : tunnels.isEmpty() ? List.of(worldPosition) : tunnels.stream().map(DomeTunnel::center).toList();
+		DomeHeatPayload payload = new DomeHeatPayload(emitters, age);
 		for (ServerPlayer player : PlayerLookup.tracking(this))
 			ServerPlayNetworking.send(player, payload);
 	}
