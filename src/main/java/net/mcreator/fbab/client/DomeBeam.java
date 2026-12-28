@@ -25,6 +25,8 @@ final class DomeBeam {
 	private static final float BASE = 0.3f, BASE_WIDTH = 0.15f, WIDTH_PER_BLOCK = 0.009f;
 	/** Parte del radio a la que empieza a abrirse. */
 	private static final float THROAT = 0.56f;
+	/** Parte del embudo hasta la que llega la tira de detras, y del tramo recto a la que empieza a afinarse. */
+	private static final float BACKING = 0.14f, BACKING_TAPER = 0.55f;
 	private static final float CORE_ALPHA = 0.7f, HALO_ALPHA = 0.16f, FUNNEL_ALPHA = 0.3f, PULSE_LENGTH = 1.5f;
 
 	/** Rayos que lo recorren cuando el domo esta a punto de caer, y cada cuantos ticks cambia cada uno de sitio. */
@@ -161,6 +163,39 @@ final class DomeBeam {
 	}
 
 	/** Un tubo que sigue el haz. El grosor solo cambia el tramo recto: el embudo siempre acaba en la cupula. */
+	/**
+	 * Lo mismo, pero solo una tira por detras del tramo recto: el agua que hay detras no se pinta encima,
+	 * y el haz conserva todo su brillo y no deja un hueco al mirarlo desde arriba.
+	 */
+	void submitBacking(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
+		float across = Mth.sqrt(eye.x * eye.x + eye.z * eye.z);
+		if (across < 0.01f || strength <= 0 || tip <= 0)
+			return;
+		float awayX = -eye.x / across, awayZ = -eye.z / across, top = straight + (length - straight) * BACKING, end = Math.min(tip, top);
+		LightSheets.submitDepth(context, pose, (p, buffer) -> {
+			for (float from = 0; from < end;) {
+				float to = Math.min(end, from + 0.25f), y0 = heightAt(from), y1 = heightAt(to);
+				float r0 = Math.min(width, radiusAt(from)) * strength * backing(from, top), r1 = Math.min(width, radiusAt(to)) * strength * backing(to, top);
+				float x0 = awayX * r0, z0 = awayZ * r0, x1 = awayX * r1, z1 = awayZ * r1;
+				vertex(p, buffer, null, x0 - z0, y0, z0 + x0, 0, 0, 1);
+				vertex(p, buffer, null, x0 + z0, y0, z0 - x0, 0, 0, 1);
+				vertex(p, buffer, null, x1 + z1, y1, z1 - x1, 0, 0, 1);
+				vertex(p, buffer, null, x1 - z1, y1, z1 + x1, 0, 0, 1);
+				vertex(p, buffer, null, x1 - z1, y1, z1 + x1, 0, 0, 1);
+				vertex(p, buffer, null, x1 + z1, y1, z1 - x1, 0, 0, 1);
+				vertex(p, buffer, null, x0 + z0, y0, z0 - x0, 0, 0, 1);
+				vertex(p, buffer, null, x0 - z0, y0, z0 + x0, 0, 0, 1);
+				from = to;
+			}
+		});
+	}
+
+	/** Acaba en punta: mas arriba el haz es tan tenue que sin nada detras se veria oscuro. */
+	private float backing(float distance, float top) {
+		float taper = straight * BACKING_TAPER;
+		return Mth.sqrt(Math.clamp((top - distance) / (top - taper), 0, 1));
+	}
+
 	private void tube(PoseStack.Pose pose, VertexConsumer buffer, TextureAtlasSprite sprite, Vector3f eye, float tip, float thickness, Alpha alpha) {
 		for (float from = 0; from < tip;) {
 			float to = Math.min(tip, from + 0.5f);

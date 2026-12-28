@@ -36,6 +36,8 @@ final class DomeArcs {
 	/** Donde nace, sobre el centro del bloque emisor. */
 	private static final float BASE = 0.22f;
 	private static final int STRANDS = 2;
+	/** Cuanto mas atras va la tira que lo separa del agua. */
+	private static final float BACKING = 0.05f;
 	/** Cada cuantos ticks cambia de forma un rayo, y cuanto se aparta del centro. */
 	private static final float CRACKLE_TICKS = 2.5f, CRACKLE = 0.32f;
 	private static final float PULSE_SPEED = 0.9f, PULSE_GAP = 40, PULSE_LENGTH = 2;
@@ -166,20 +168,31 @@ final class DomeArcs {
 			// Como el haz: antes que la cupula, para que se vea a traves de ella, salvo desde dentro.
 			Vector3f top = arc.at(0.5f);
 			boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, Vec3.atCenterOf(origin).add(top.x, top.y, top.z), null);
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
-				if (arc.mutual && grown < 1) {
-					draw(p, buffer, arc, eye, 0, grown / 2, grown / 2, strength, now);
-					draw(p, buffer, arc, eye, 1 - grown / 2, 1, 1 - grown / 2, strength, now);
-				} else {
-					draw(p, buffer, arc, eye, 0, grown, grown < 1 ? grown : -1, strength, now);
-				}
-			});
+			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, false));
+			// Y como el haz, con una tira por detras para que el agua del fondo no lo apague.
+			if (!clear)
+				LightSheets.submitDepth(context, pose, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, true));
 			pose.popPose();
 		}
 	}
 
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float grown, float strength, double now, boolean backing) {
+		if (arc.mutual && grown < 1) {
+			draw(pose, buffer, arc, eye, 0, grown / 2, grown / 2, strength, now, backing);
+			draw(pose, buffer, arc, eye, 1 - grown / 2, 1, 1 - grown / 2, strength, now, backing);
+		} else {
+			draw(pose, buffer, arc, eye, 0, grown, grown < 1 ? grown : -1, strength, now, backing);
+		}
+	}
+
+	/** Solo lo mas brillante, un poco por detras de donde se dibuja: es para la profundidad. */
+	private static void back(PoseStack.Pose pose, VertexConsumer buffer, Vector3f eye, Vector3f a, Vector3f b, float width) {
+		Vector3f from = new Vector3f(a).sub(eye).normalize(BACKING).add(a), to = new Vector3f(b).sub(eye).normalize(BACKING).add(b);
+		ribbon(pose, buffer, eye, from, to, width, width, 1, 1, false, true);
+	}
+
 	/** El tramo del arco entre dos puntos, de 0 a 1. front es donde va la punta que avanza, o negativo si ya ha llegado. */
-	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float from, float to, float front, float strength, double now) {
+	private static void draw(PoseStack.Pose pose, VertexConsumer buffer, Arc arc, Vector3f eye, float from, float to, float front, float strength, double now, boolean backing) {
 		// De lejos no se distinguen los quiebros.
 		float distance = Math.min(eye.distance(arc.at(0)), Math.min(eye.distance(arc.at(0.5f)), eye.distance(arc.at(1))));
 		int pieces = Math.max(8, Math.min(120, (int) (arc.length * (distance < 24 ? 2.5f : distance < 64 ? 1.5f : 0.8f))));
@@ -198,7 +211,9 @@ final class DomeArcs {
 				float light = Math.max(0, 1 - Math.abs(t * arc.length - pulse) / PULSE_LENGTH);
 				if (front >= 0)
 					light = Math.max(light, Math.max(0, 1 - Math.abs(t - front) * arc.length / 2.5f));
-				if (before != null) {
+				if (before != null && backing) {
+					back(pose, buffer, eye, before, point, strand < 0 ? arc.scale * 0.035f * strength : 0.016f * arc.scale);
+				} else if (before != null) {
 					if (strand < 0) {
 						float flicker = 0.85f + 0.15f * Mth.sin(time + i * 0.9f);
 						ribbon(pose, buffer, eye, before, point, arc.scale * (0.2f + 0.16f * lightBefore), arc.scale * (0.2f + 0.16f * light), strength * (0.26f * flicker + 0.5f * lightBefore), strength * (0.26f * flicker + 0.5f * light), true, false);

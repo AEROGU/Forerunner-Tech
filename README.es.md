@@ -25,6 +25,7 @@ Alimenta un *Emisor de domo* y lanzará un haz hacia arriba que se abre como un 
 - El campo se debilita lejos del aire libre: por un agujero de un bloque se desvanece a los 3 bloques, más o menos, con un borde que ondula, y cuanto más ancha es la abertura, más lejos llega. Un emisor al borde de un acantilado se cierra contra la roca, pero sobre una plataforma delgada el domo deja un hueco por debajo.
 - Deja pasar la luz del sol e ilumina como las demás luces.
 - Los domos cuyos campos se tocan se unen en uno más grande, con paso libre entre ellos. Un arco de energía conecta sus emisores, aunque cada uno sigue necesitando su propia señal de redstone.
+- La lluvia y la nieve se detienen en el domo, así que dentro no llueve.
 - **Construye bajo el mar.** Guarda hasta un stack de polvo de blaze en la interfaz del emisor y pulsa *Evaporar el agua*, que gasta 4: el domo se sobrecalienta, suelta rayos y, en un destello, elimina toda el agua de dentro. Tarda unos 3 segundos. Los domos unidos se secan a la vez, los bloques anegados pierden su agua, y las cuevas cerradas y los acuíferos adonde no llega el campo conservan la suya. El resto se queda en el emisor, así que si el domo cae y vuelve a entrar el agua, cualquiera que esté dentro puede secarlo otra vez cuando se recupere. El polvo no se gasta si no hay agua, pero esos 4 se pierden si el domo se apaga a mitad.
 - **Cierra un túnel.** Si enciendes un emisor de domo dentro de un túnel, no se forma un domo: el haz llega al techo, se divide en corrientes de energía que siguen el túnel por sus curvas y ramas, y una pared de luz cierra cada extremo. El botón *Evaporar el agua* seca entonces solo el interior del túnel. Funciona en túneles excavados de hasta 9 bloques de ancho, claramente más largos que anchos, con el techo a 8 bloques del emisor como máximo. En cuevas y grietas naturales de cualquier forma, con al menos 3 bloques de roca encima y el techo a 16 bloques como máximo, la luz toma la forma de cada abertura y busca la menor superficie que la cierra. También vale un refugio hecho a mano, aunque el techo sea de un solo bloque, si su entrada es casi tan grande como el interior. En una casa con puertas normales, en una caverna demasiado grande para cerrarla o al aire libre sale el domo de siempre, y los túneles excavados bajo un domo siguen dejando pasar.
 - Un puente o una barrera de luz que se encienda después se detiene en el domo; si ya estaba encendido, lo atraviesa. Los haces de energía luminosa pasan siempre, sin abrir un hueco para nada más.
@@ -115,7 +116,7 @@ lift_speed=0
 explosion_damage=100
 heal_seconds=6
 recharge_seconds=10
-light_transparency=75
+light_transparency=80
 projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 ```
 
@@ -153,7 +154,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Bloque Forerunner | 8 | 8 de piedra, lingote de hierro |
 | Luz Forerunner | 8 | 8 bloques Forerunner, lámpara de redstone |
 | Losa Forerunner | 6 | 3 bloques Forerunner (2 por bloque en el cortapiedras) |
-| Escaleras Forerunner | 4 | 6 bloques Forerunner (1 por bloque en el cortapiedras) |
+| Escaleras Forerunner | 6 | 6 bloques Forerunner (8 por bloque en el cortapiedras) |
 | Vidrio Forerunner | 8 | 8 de vidrio, bloque Forerunner |
 | Elevador gravitatorio | 1 | 2 fragmentos de amatista, piedra luminosa, perla de ender, 4 lingotes de hierro, bloque de redstone |
 

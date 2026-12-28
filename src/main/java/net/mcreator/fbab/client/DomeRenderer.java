@@ -906,6 +906,9 @@ public final class DomeRenderer {
 		// Inestable: se estrecha y se apaga a tirones, sin seguir a la cupula, y lo rodean los rayos.
 		float steady = view.loose ? 0.45f + 0.55f * view.unrest.opacity(now + 500) : 1;
 		beam.submit(context, pose, eye, beam.length * view.beamGrowth(now), steady, wave, now, view.beamFront(now), clear);
+		// Visto a traves de la cupula se dibuja antes que el agua, y el mar de detras lo apagaria.
+		if (!clear)
+			beam.submitBacking(context, pose, eye, beam.length * view.beamGrowth(now), steady);
 		if (view.loose)
 			beam.submitBolts(context, pose, eye, view.unrest, now, clear);
 		float onDome = wave < 0 ? -1 : wave - view.beam.straight;

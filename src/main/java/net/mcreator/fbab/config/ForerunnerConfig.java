@@ -90,7 +90,7 @@ public final class ForerunnerConfig {
 		RECHARGE_SECONDS(10, 1, 3600, """
 				seconds an overloaded emitter stays off before it turns on again.
 				Segundos que un emisor sobrecargado sigue apagado antes de volver a encenderse."""), //
-		LIGHT_TRANSPARENCY(75, 45, 90, """
+		LIGHT_TRANSPARENCY(80, 45, 90, """
 				how see-through bridges, barriers, soft light and domes look, in percent. It only
 				changes what this player sees; a server does not use it.
 				Lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos, en

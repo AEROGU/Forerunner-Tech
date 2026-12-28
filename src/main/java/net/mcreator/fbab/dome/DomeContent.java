@@ -6,9 +6,11 @@ import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.inventory.MenuType;
+import java.util.EnumSet;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -18,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -26,6 +29,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 import net.mcreator.fbab.block.LightWireBlock;
@@ -43,6 +49,9 @@ public final class DomeContent {
 	public static MenuType<DomeEmitterMenu> EMITTER_MENU;
 	public static SimpleParticleType STEAM;
 
+	/** Lo que detiene la lluvia y la nieve: el juego lo decide por etiquetas, no por la forma del bloque. */
+	private static final TagKey<Block> STOPS_RAIN = TagKey.create(Registries.BLOCK, id("stops_rain"));
+
 	private DomeContent() {
 	}
 
@@ -58,6 +67,17 @@ public final class DomeContent {
 		PayloadTypeRegistry.clientboundPlay().register(DomeHeatPayload.TYPE, DomeHeatPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetDomeRadiusPayload.TYPE, (payload, context) -> payload.handle(context.player()));
 		ServerTickEvents.END_LEVEL_TICK.register(level -> DomeFields.get(level).tick(level));
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> findRainCover(chunk));
+	}
+
+	/** Los mundos guardados antes de que esos bloques detuvieran la lluvia aun la dejan pasar: la altura a la que cae se guarda. */
+	private static void findRainCover(LevelChunk chunk) {
+		for (LevelChunkSection section : chunk.getSections()) {
+			if (!section.hasOnlyAir() && section.maybeHas(state -> state.is(STOPS_RAIN))) {
+				Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES));
+				return;
+			}
+		}
 	}
 
 	/** Si ese bloque es parte de un campo: el campo mismo, o un haz de energia que lo cruza. */
