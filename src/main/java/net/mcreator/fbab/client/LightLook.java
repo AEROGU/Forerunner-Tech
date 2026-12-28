@@ -9,6 +9,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 
+import net.mcreator.fbab.building.BuildingContent;
+import net.mcreator.fbab.conduit.ConduitContent;
 import net.mcreator.fbab.config.ForerunnerConfig;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
@@ -35,6 +37,11 @@ final class LightLook {
 		read();
 		// La luz que hay dentro de los emisores encendidos forma parte de sus modelos.
 		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitEmitter(context.state()) ? new LitEmitterModel(model) : model));
+		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitBuilding(context.state()) ? new ShadedLightModel(model) : model));
+	}
+
+	private static boolean isLitBuilding(BlockState state) {
+		return state.getLightEmission() > 0 && (state.is(ConduitContent.CONDUIT) || state.is(BuildingContent.LAMP));
 	}
 
 	private static boolean isLitEmitter(BlockState state) {

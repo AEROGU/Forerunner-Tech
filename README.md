@@ -39,9 +39,14 @@ Power a *Light power emitter* with redstone and it projects a beam of light powe
 
 Grey Forerunner concrete, made for building the pillars that hold your emitters. Give redstone to any block and every conduit block touching it, directly or through others, lights up its circuit lines at once and passes the signal on to emitters, lamps, dust or anything else next to them.
 
+- Its big lines only join other conduit blocks, so you can draw rows, columns and corners. A lone block shows them on every side.
 - The signal keeps its strength across the whole structure, however large.
 - Coming in from redstone dust, it loses one level, just like one more step of dust.
 - It never loads chunks: the signal reaches as far as the world is loaded, and the rest catches up when it loads. To trigger a distant machine with nobody nearby, keep the whole path loaded, for example with `/forceload`.
+
+### Forerunner blocks
+
+Building blocks with the same grey concrete and faint circuitry, so your walls match the conduit blocks. The *Forerunner block* is the plain one, as tough as bricks, and the *Forerunner light* glows like a torch while it gets redstone, for example from a conduit block.
 
 ### Gravity lift
 
@@ -140,10 +145,12 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Soft light barrier emitter | 3 | Prismarine, glass, amethyst shard, iron ingot, redstone, redstone repeater |
 | Light power emitter | 2 | Glass, amethyst shard, gold ingot, iron ingot, redstone repeater |
 | Light power receiver | 2 | Daylight detector, redstone comparator, gold ingot, iron ingot, redstone repeater |
-| Forerunner conduit block | 16 | 7 stone, redstone dust, glowstone dust |
+| Forerunner conduit block | 16 | 7 chiseled stone bricks, redstone dust, glowstone dust |
+| Forerunner block | 8 | 8 stone, iron ingot |
+| Forerunner light | 8 | 8 Forerunner blocks, redstone lamp |
 | Gravity lift | 1 | 2 amethyst shards, glowstone, ender pearl, 4 iron ingots, block of redstone |
 
-All emitters, the receiver, the conduit block and the gravity lift are in the *Forerunner Tech* creative tab.
+All emitters, the receiver, the gravity lift and the Forerunner blocks are in the *Forerunner Tech* creative tab.
 
 ## Gallery
 

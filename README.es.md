@@ -39,9 +39,14 @@ Alimenta un *Emisor de energía luminosa* con redstone y proyectará un haz de e
 
 Cemento gris Forerunner, pensado para construir los pilares que sostienen tus emisores. Dale redstone a un bloque y todos los bloques conductores pegados a él, directamente o a través de otros, encienden a la vez sus líneas de circuito y pasan la señal a los emisores, lámparas, cable o cualquier otra cosa que tengan al lado.
 
+- Sus líneas grandes solo se unen a otros bloques conductores, así que puedes trazar hileras, columnas y esquinas. Un bloque solo las muestra por todos lados.
 - La señal conserva su fuerza en toda la estructura, por grande que sea.
 - Al entrar desde polvo de redstone pierde un nivel, igual que al avanzar un paso más por el cable.
 - Nunca carga chunks: la señal llega hasta donde el mundo está cargado, y el resto se pone al día cuando se carga. Para activar una máquina lejana sin nadie cerca, mantén cargado todo el recorrido, por ejemplo con `/forceload`.
+
+### Bloques Forerunner
+
+Bloques de construcción con el mismo cemento gris y la misma circuitería tenue, para que tus paredes combinen con los bloques conductores. El *Bloque Forerunner* es el liso, tan resistente como los ladrillos, y la *Luz Forerunner* alumbra como una antorcha mientras recibe redstone, por ejemplo de un bloque conductor.
 
 ### Elevador gravitatorio
 
@@ -140,10 +145,12 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Emisor de barrera de luz blanda | 3 | Prismarina, vidrio, fragmento de amatista, lingote de hierro, polvo de redstone, repetidor de redstone |
 | Emisor de energía luminosa | 2 | Vidrio, fragmento de amatista, lingote de oro, lingote de hierro, repetidor de redstone |
 | Receptor de energía luminosa | 2 | Sensor de luz solar, comparador de redstone, lingote de oro, lingote de hierro, repetidor de redstone |
-| Bloque conductor Forerunner | 16 | 7 de piedra, polvo de redstone, polvo de piedra luminosa |
+| Bloque conductor Forerunner | 16 | 7 ladrillos de piedra cincelados, polvo de redstone, polvo de piedra luminosa |
+| Bloque Forerunner | 8 | 8 de piedra, lingote de hierro |
+| Luz Forerunner | 8 | 8 bloques Forerunner, lámpara de redstone |
 | Elevador gravitatorio | 1 | 2 fragmentos de amatista, piedra luminosa, perla de ender, 4 lingotes de hierro, bloque de redstone |
 
-Todos los emisores, el receptor, el bloque conductor y el elevador están en la pestaña creativa *Tecnología Forerunner*.
+Todos los emisores, el receptor, el elevador y los bloques Forerunner están en la pestaña creativa *Tecnología Forerunner*.
 
 ## Galería
 

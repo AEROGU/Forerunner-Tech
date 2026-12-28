@@ -16,16 +16,23 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -39,12 +46,17 @@ import net.minecraft.world.level.redstone.Orientation;
  * perderse por el camino. Entre el cable y el conductor se pierde un nivel, y eso basta para que
  * no se mantengan encendidos el uno al otro cuando se quita la fuente.
  *
+ * Su dibujo solo se abre hacia los conductores de al lado; el que esta solo lo lleva abierto por
+ * todos. Eso no afecta a la senal.
+ *
  * Nunca carga chunks: el conductor acaba donde acaba el mundo cargado. La parte que quedo fuera se
  * pone al dia cuando su chunk vuelve a cargarse.
  */
 public class ConduitBlock extends Block {
 	public static final IntegerProperty POWER = BlockStateProperties.POWER;
 	private static final Direction[] DIRECTIONS = Direction.values();
+	/** Por que lados toca a otro conductor. */
+	private static final Map<Direction, BooleanProperty> JOINED = PipeBlock.PROPERTY_BY_DIRECTION;
 
 	/** Bloques cuyo conductor ya se ha revisado en este tick, para no recorrerlo una vez por cada uno. */
 	private static final Map<Level, Checked> CHECKED = new WeakHashMap<>();
@@ -66,12 +78,52 @@ public class ConduitBlock extends Block {
 	public ConduitBlock(BlockBehaviour.Properties properties) {
 		// No es conductor en el sentido del juego: si lo fuera, una senal lo cruzaria sin encenderlo.
 		super(properties.sound(BlockSoundSets.STONE).strength(3f, 10f).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(POWER) > 0 ? 8 : 0).isRedstoneConductor((state, level, pos) -> false));
-		registerDefaultState(stateDefinition.any().setValue(POWER, 0));
+		BlockState state = stateDefinition.any().setValue(POWER, 0);
+		for (BooleanProperty side : JOINED.values())
+			state = state.setValue(side, false);
+		registerDefaultState(state);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(POWER);
+		JOINED.values().forEach(builder::add);
+	}
+
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context) {
+		return joined(context.getLevel(), context.getClickedPos(), defaultBlockState());
+	}
+
+	@Override
+	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random).setValue(JOINED.get(direction), neighbor.is(this));
+	}
+
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation) {
+		BlockState turned = state;
+		for (Direction direction : Direction.Plane.HORIZONTAL)
+			turned = turned.setValue(JOINED.get(rotation.rotate(direction)), state.getValue(JOINED.get(direction)));
+		return turned;
+	}
+
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror) {
+		BlockState turned = state;
+		for (Direction direction : Direction.Plane.HORIZONTAL)
+			turned = turned.setValue(JOINED.get(mirror.mirror(direction)), state.getValue(JOINED.get(direction)));
+		return turned;
+	}
+
+	/** Ese bloque con los lados que tocan a otro conductor. Los que no estan cargados se dejan como estaban. */
+	private BlockState joined(Level level, BlockPos pos, BlockState state) {
+		for (Direction direction : DIRECTIONS) {
+			BlockPos next = pos.relative(direction);
+			if (isLoaded(level, next))
+				state = state.setValue(JOINED.get(direction), level.getBlockState(next).is(this));
+		}
+		return state;
 	}
 
 	@Override
@@ -189,8 +241,41 @@ public class ConduitBlock extends Block {
 				chunks.add(chunk);
 			return chunk != null || level.getGameTime() > entry.getLongValue();
 		});
-		for (LevelChunk chunk : chunks)
+		for (LevelChunk chunk : chunks) {
+			redraw(level, chunk);
 			rejoin(level, chunk);
+		}
+	}
+
+	/** Pone al dia el dibujo de los conductores de un chunk y de los que los tocan: los de mundos anteriores no traen sus lados. */
+	private void redraw(ServerLevel level, LevelChunk chunk) {
+		LevelChunkSection[] sections = chunk.getSections();
+		for (int index = 0; index < sections.length; index++) {
+			LevelChunkSection section = sections[index];
+			if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(this)))
+				continue;
+			int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+			for (int i = 0; i < 4096; i++) {
+				int x = i & 15, z = i >> 4 & 15, y = i >> 8;
+				if (!section.getBlockState(x, y, z).is(this))
+					continue;
+				BlockPos pos = chunk.getPos().getBlockAt(x, bottom + y, z);
+				redraw(level, pos);
+				if (x == 0 || x == 15 || z == 0 || z == 15) {
+					for (Direction side : Direction.Plane.HORIZONTAL) {
+						BlockPos next = pos.relative(side);
+						if (at(level, next).is(this))
+							redraw(level, next);
+					}
+				}
+			}
+		}
+	}
+
+	private void redraw(ServerLevel level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos), drawn = joined(level, pos, state);
+		if (drawn != state)
+			level.setBlock(pos, drawn, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
 	}
 
 	/** Revisa los conductores del borde que no llevan la misma senal que su continuacion en el chunk de al lado. */

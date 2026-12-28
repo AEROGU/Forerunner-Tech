@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block_2"
+      },
+      {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_block_3"
+      }
+    ]
+  }
+}

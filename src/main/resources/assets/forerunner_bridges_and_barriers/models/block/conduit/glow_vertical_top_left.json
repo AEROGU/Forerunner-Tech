@@ -1,0 +1,6 @@
+{
+  "parent": "forerunner_bridges_and_barriers:block/conduit/glow_top_left",
+  "textures": {
+    "face": "forerunner_bridges_and_barriers:block/forerunner_conduit_vertical_glow"
+  }
+}

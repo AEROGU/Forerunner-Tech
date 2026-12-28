@@ -1,8 +1,8 @@
 {
   "ambientocclusion": false,
   "textures": {
-    "glow": "forerunner_bridges_and_barriers:block/forerunner_conduit_glow",
-    "particle": "forerunner_bridges_and_barriers:block/forerunner_metal_hd"
+    "glow": "forerunner_bridges_and_barriers:block/forerunner_lamp_glow",
+    "particle": "forerunner_bridges_and_barriers:block/forerunner_lamp_on"
   },
   "elements": [
     {

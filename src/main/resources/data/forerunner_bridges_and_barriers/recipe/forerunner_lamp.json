@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "bbb",
+    "blb",
+    "bbb"
+  ],
+  "key": {
+    "b": "forerunner_bridges_and_barriers:forerunner_block",
+    "l": "minecraft:redstone_lamp"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_lamp",
+    "count": 8
+  }
+}

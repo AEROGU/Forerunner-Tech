@@ -7,7 +7,7 @@
     "sgs"
   ],
   "key": {
-    "s": "minecraft:stone",
+    "s": "minecraft:chiseled_stone_bricks",
     "r": "minecraft:redstone",
     "g": "minecraft:glowstone_dust"
   },

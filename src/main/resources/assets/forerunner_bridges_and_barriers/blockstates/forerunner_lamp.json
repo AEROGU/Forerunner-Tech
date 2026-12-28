@@ -1,0 +1,28 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "lit": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp"
+      }
+    },
+    {
+      "when": {
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_on"
+      }
+    },
+    {
+      "when": {
+        "lit": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_lamp_glow"
+      }
+    }
+  ]
+}

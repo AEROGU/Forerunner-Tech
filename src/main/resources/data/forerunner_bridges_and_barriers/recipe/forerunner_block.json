@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "sss",
+    "sis",
+    "sss"
+  ],
+  "key": {
+    "s": "minecraft:stone",
+    "i": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_block",
+    "count": 8
+  }
+}
