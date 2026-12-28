@@ -6,7 +6,7 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 *[Video en español](https://youtu.be/XUdjLnOpfIE)*
 
-> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip) that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
+> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4) that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
 
 ## What it adds
 
@@ -187,7 +187,7 @@ All emitters, the receiver, the gravity lift and the Forerunner blocks are in th
 
 The dome emitter is expensive on purpose, to keep PVP balanced on large servers and prevent domes from being overused. To enjoy the mod in single player or on LAN with friends, this data pack makes it cheaper: it swaps the netherite ingot for a **block of redstone**. The other ingredients stay the same.
 
-**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.0 on Minecraft 26.4)
+**[Get the data pack on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.0-fabric-26.4)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip` (for version 3.1.0 on Minecraft 26.4).
 
 #### How to use it
 
