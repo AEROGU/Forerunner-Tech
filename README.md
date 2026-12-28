@@ -3,9 +3,9 @@
 **English** | [Español](README.es.md)
 
 > [!IMPORTANT]
-> **The latest version is 3.1.1, for Fabric and Minecraft 26.4.** It adds hard light domes that can keep a base dry under the sea, gravity lifts, Forerunner building blocks and lights that can be brought down.
+> **The latest version is 3.1.2, for Fabric and Minecraft 26.4.** It adds hard light domes that can keep a base dry under the sea, gravity lifts, Forerunner building blocks and lights that can be brought down.
 >
-> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.1-fabric-26.4) · [Watch the video](https://youtu.be/KLXS3RFlAPw) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
+> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.1.2-fabric-26.4) · [Watch the video](https://youtu.be/KLXS3RFlAPw) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
 >
 > The rest of this page describes the version for NeoForge and Minecraft 26.1.2, which doesn't include those features.
 
@@ -74,7 +74,7 @@ All emitters and the receiver are in the *Forerunner Tech* creative tab.
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.1.1) |
+| 26.4 | Fabric | Current version (3.1.2) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |
