@@ -61,6 +61,7 @@ Una base violeta de estilo Covenant con un haz que te sube. Basta con rozar el h
 - La altura se cuenta desde el suelo donde está la base hasta el suelo al que quieres llegar. Deja un hueco de un bloque en ese piso, justo encima de la base.
 - Si un bloque tapa hacia donde miras, sales por el lado libre más cercano a tu mirada, mejor si tiene suelo.
 - Pulsa saltar mientras subes para salir antes, lanzado igual que arriba. Así un solo elevador sirve para una torre de varios pisos, con un hueco en cada uno.
+- También funciona bajo el agua: úsalo para salir de una base sumergida o para sacar a alguien del agua y dejarlo en tierra firme.
 - Se enciende con una señal de redstone y se apaga cuando la señal se corta, como los emisores.
 - Un bloque sólido en el camino corta el haz: sales justo debajo, aunque hayas elegido más altura.
 - También sube a las criaturas, y caer dentro del haz no hace daño. Si arriba no hay suelo donde te deja, caerás.
@@ -96,7 +97,7 @@ Los puentes, las barreras, la luz blanda y los domos reciben daño. Si los golpe
 - **En cualquier dirección.** Los emisores pueden apuntar en cualquiera de las seis direcciones, así que la luz también puede ir en vertical.
 - **Los obstáculos detienen la luz sin destruirse.** La luz solo ocupa espacio vacío: aire, agua, lava y plantas reemplazables como el pasto. Se detiene ante cualquier otra cosa y vuelve a crecer sola cuando el camino queda libre.
 - **La luz más fuerte corta a la más débil.** La luz dura (puentes y barreras duras) atraviesa las barreras de luz blanda y los haces de energía luminosa. Cuando la luz más fuerte se apaga, la que cortó vuelve a crecer. Las luces de igual fuerza se bloquean entre sí. Las barreras de luz blanda y los haces de energía luminosa no se estorban: el haz entra por un lado y sale por el otro, y la barrera sigue conteniendo los fluidos.
-- **Amigable con el agua.** Los puentes, las barreras duras y los haces de energía luminosa conservan el agua del espacio que ocupan, así que colocarlos o quitarlos bajo el agua nunca deja bolsas de aire. Las barreras de luz blanda sacan el agua: para eso existen.
+- **Amigable con el agua.** Los puentes, las barreras duras y los haces de energía luminosa conservan el agua del espacio que ocupan, así que colocarlos o quitarlos bajo el agua nunca deja bolsas de aire. Las barreras de luz blanda sacan el agua: para eso existen. El emisor de domo y la base del elevador también guardan el agua si los colocas en ella.
 - **Visibles desde dentro.** Las barreras de luz blanda y los haces de energía luminosa se dibujan por ambos lados, así que se siguen viendo aunque estés dentro de uno.
 - **Luminosas y permanentes.** Todas las luces iluminan, y cada pocos segundos un pulso de energía recorre los puentes, las barreras y los domos. Los puentes y las barreras brillan donde salen del emisor y donde chocan con un bloque; si acaban en el aire, los últimos 5 bloques se desvanecen con un borde que ondula, pero solo cambia el aspecto: funcionan igual hasta el final. No se pueden minar: apaga el emisor para quitarlas. La energía luminosa es la excepción: coloca un bloque en su camino y el haz se corta, igual que al tapar una luz real. Los emisores y el receptor se minan con pico.
 

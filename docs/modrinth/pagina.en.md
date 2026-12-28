@@ -61,6 +61,7 @@ A purple, Covenant-style pad with a beam that carries you up. Just brush against
 - The height goes from the floor the pad stands on to the floor you want to reach. Leave a one-block hole in that floor, right above the pad.
 - If a block is in the way you are looking, you come out on the free side closest to it, preferably one with a floor.
 - Press jump on the way up to get off early, thrown just like at the top. A single lift can serve a tower with several floors, with a hole in each one.
+- It works underwater too: use it to leave a sunken base or to lift someone out of the water and onto dry land.
 - A redstone signal turns it on, and it turns off when the signal stops, just like the emitters.
 - A solid block in the way cuts the beam: you get off right below it, even if you chose a greater height.
 - It also lifts mobs, and falling into the beam does no damage. If there is no floor where it drops you off, you will fall.
@@ -119,7 +120,7 @@ A dome is strong, but it is not a safe room. If you play PVP, keep this in mind.
 - **Any direction.** Emitters can face any of the six directions, so light can also run vertically.
 - **Obstacles stop the light without destroying them.** Light only fills empty space: air, water, lava and replaceable plants such as grass. It stops at anything else, and grows back on its own once the way is clear.
 - **Stronger light cuts weaker light.** Hard light (bridges and hard barriers) cuts through soft light barriers and light power beams. When the stronger light switches off, the one it cut grows back. Lights of equal strength block each other. Soft light barriers and light power beams don't get in each other's way: the beam goes in one side and comes out the other, and the barrier keeps holding back fluids.
-- **Water-friendly.** Bridges, hard barriers and light power beams keep the water in the space they occupy, so placing or removing them underwater never leaves air pockets. Soft barriers push water out; that's their job.
+- **Water-friendly.** Bridges, hard barriers and light power beams keep the water in the space they occupy, so placing or removing them underwater never leaves air pockets. Soft barriers push water out; that's their job. The dome emitter and the gravity lift's pad also hold water when you place them in it.
 - **Visible from inside.** Soft barriers and light power beams are drawn on both sides, so you can still see them while standing inside one.
 - **Glowing and permanent.** All lights glow, and every few seconds a pulse of energy runs along bridges, barriers and domes. Bridges and barriers shimmer where they leave the emitter and where they hit a block; if they end in mid-air, the last 5 blocks fade into a rippling edge, but only the look changes: they work all the way to the end. They can't be mined: switch the emitter off to remove them. Light power is the exception: place a block in its path and the beam is cut, just like blocking real light. Emitters and receivers are mined with a pickaxe.
 
