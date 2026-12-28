@@ -166,10 +166,33 @@ El emisor de domo es caro a propósito, para equilibrar el PVP en servidores gra
 
 **[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.1.0 en Minecraft 26.4)
 
-- **Mundo nuevo:** en *Crear un mundo nuevo*, abre *Más* → *Paquetes de datos*, arrastra ahí el .zip y pásalo a *Seleccionados*.
-- **Mundo existente o servidor:** pon el .zip, sin descomprimirlo, en la carpeta `datapacks` del mundo y usa `/reload`.
+#### Cómo usarlo
 
-**En un servidor, decide el admin:** sin el datapack, la receta usa netherite; con él, la receta barata vale para todos. Los jugadores no tienen que instalar nada. Para volver a la receta original, usa `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
+Un datapack es un archivo pequeño que cambia reglas o recetas de un mundo. Va en la carpeta del mundo, no en la carpeta `mods`. Descarga el .zip y **no lo descomprimas**.
+
+**En un mundo que ya tienes (un jugador o LAN):**
+
+1. Sal del mundo y entra en *Un jugador*.
+2. Selecciona el mundo, pulsa *Editar* y luego *Abrir carpeta del mundo*.
+3. Abre la carpeta `datapacks` y pon ahí el .zip.
+4. Vuelve al juego y abre el mundo. El datapack se activa solo; no hacen falta comandos ni trucos.
+
+**En un mundo nuevo:**
+
+1. En *Crear un mundo nuevo*, abre la pestaña *Más* y pulsa *Paquetes de datos*.
+2. Arrastra el .zip a la ventana del juego y acepta.
+3. Pulsa su flecha para pasarlo a *Seleccionados*, pulsa *Aceptar* y crea el mundo.
+
+**En un servidor (decide el admin):**
+
+1. Pon el .zip en la carpeta `datapacks` dentro de la carpeta del mundo del servidor, que suele ser `world/datapacks`.
+2. Reinicia el servidor o usa `/reload`.
+
+Desde entonces, la receta barata vale para todos; sin el datapack, la receta usa netherite. Los jugadores no tienen que instalar nada, y en LAN solo lo necesita quien abre el mundo.
+
+**Para comprobar que funciona,** pon los ingredientes en una mesa de trabajo con un bloque de redstone donde iría el lingote de netherite: debe aparecer el emisor de domo.
+
+**Para volver a la receta original,** cierra el mundo o detén el servidor, borra el .zip de `datapacks` y vuelve a abrirlo. Con los comandos activados, también puedes usar `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
 
 ## Galería
 

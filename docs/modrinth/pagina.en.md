@@ -6,7 +6,7 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 *[Video en español](https://youtu.be/XUdjLnOpfIE)*
 
-> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip) that makes it cheaper, with redstone instead of netherite. The details are under *Crafting*.
+> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip) that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
 
 ## What it adds
 
@@ -189,10 +189,33 @@ The dome emitter is expensive on purpose, to keep PVP balanced on large servers 
 
 **[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.1.0 on Minecraft 26.4)
 
-- **New world:** in *Create New World*, open *More* → *Data Packs*, drag the .zip in and move it to *Selected*.
-- **Existing world or server:** put the .zip, without extracting it, in the world's `datapacks` folder and run `/reload`.
+#### How to use it
 
-**On a server, the admin decides:** without the data pack, the recipe uses netherite; with it, the cheaper recipe applies to everyone. Players don't need to install anything. To go back to the original recipe, run `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
+A data pack is a small file that changes a world's rules or recipes. It goes in the world's folder, not in the `mods` folder. Download the .zip and **don't extract it**.
+
+**In a world you already have (single player or LAN):**
+
+1. Leave the world and go to *Singleplayer*.
+2. Select the world, click *Edit* and then *Open World Folder*.
+3. Open the `datapacks` folder and put the .zip inside.
+4. Go back to the game and open the world. The data pack turns on by itself; no commands or cheats are needed.
+
+**In a new world:**
+
+1. In *Create New World*, open the *More* tab and click *Data Packs*.
+2. Drag the .zip into the game window and accept.
+3. Click its arrow to move it to *Selected*, click *Done* and create the world.
+
+**On a server (the admin decides):**
+
+1. Put the .zip in the `datapacks` folder inside the server's world folder, usually `world/datapacks`.
+2. Restart the server, or run `/reload`.
+
+The cheaper recipe then applies to everyone; without the data pack, the recipe uses netherite. Players don't need to install anything, and on LAN only the host needs it.
+
+**To check that it works,** place the ingredients on a crafting table with a block of redstone where the netherite ingot would go: the dome emitter should appear.
+
+**To go back to the original recipe,** close the world or stop the server, delete the .zip from `datapacks` and open it again. With commands enabled, you can also run `/datapack disable "file/forerunner-affordable-dome-datapack.zip"`.
 
 ## Gallery
 
