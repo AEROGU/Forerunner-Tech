@@ -116,5 +116,15 @@
   "block.forerunner_bridges_and_barriers.forerunner_panel": "Forerunner panel",
   "item.forerunner_bridges_and_barriers.forerunner_panel": "Forerunner panel",
   "subtitles.forerunner_panel_on": "Forerunner panel turns on",
-  "subtitles.forerunner_panel_off": "Forerunner panel turns off"
+  "subtitles.forerunner_panel_off": "Forerunner panel turns off",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.title": "Forerunner panel",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.lever": "Mode: lever",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.lever.about": "Stays on until you press it again",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button": "Mode: button",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button.about": "Turns itself off when the bars run out",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.seconds": "Stays on for: %s s",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.rests_off": "Resting state: off",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.rests_on": "Resting state: on",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.seconds_off": "Stays off for: %s s",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button.about_on": "Turns back on when the bars run out"
 }

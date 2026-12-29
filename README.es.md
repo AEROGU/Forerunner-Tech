@@ -53,6 +53,8 @@ Bloques de construcción con el mismo cemento gris y la misma circuitería tenue
 
 El *Panel Forerunner* es un interruptor con un holograma flotando delante. Haz clic en el holograma para encenderlo o apagarlo: como una palanca, da energía a lo que tiene alrededor y al bloque de detrás. Si pones uno encima de otro, se unen en un solo panel alto con un holograma más grande, y al pulsar cualquiera de los dos cambian ambos. Solo responde por delante, así que nadie puede pulsarlo desde detrás de la pared.
 
+Agáchate y haz clic en el holograma para abrir su menú y elegir cómo funciona. Como **palanca**, se queda encendido hasta que lo pulses otra vez. Como **botón**, se apaga solo después de 1 a 60 segundos: el holograma se vuelve ámbar y sus barras muestran cuánto falta. Si lo pulsas otra vez, la cuenta vuelve a empezar. También puedes elegir el estado base del botón: si es *encendido*, al pulsarlo se apaga, y vuelve a encenderse cuando termina la cuenta.
+
 Ni los creepers ni la TNT rompen el cemento, las luces, los paneles o los bloques conductores, y el wither y la dragona del End tampoco. La dragona tampoco rompe los emisores, los elevadores ni los receptores de energía luminosa, y los enderman no pueden llevarse nada de esto. Un cristal del End o un creeper eléctrico abren un hueco en la primera capa del muro, así que hazlos gruesos. El vidrio es el punto débil: cualquiera de ellos lo rompe.
 
 ### Elevador gravitatorio

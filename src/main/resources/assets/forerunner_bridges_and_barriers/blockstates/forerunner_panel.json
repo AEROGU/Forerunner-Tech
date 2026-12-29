@@ -13,7 +13,8 @@
       "when": {
         "facing": "north",
         "part": "single",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on"
@@ -23,7 +24,19 @@
       "when": {
         "facing": "north",
         "part": "single",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off"
@@ -31,6 +44,97 @@
     },
     {
       "when": {
+        "facing": "north",
+        "part": "single",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "4"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_4"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_5"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_6"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_7"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_8"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "part": "single"
       },
@@ -43,7 +147,8 @@
       "when": {
         "facing": "east",
         "part": "single",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
@@ -54,10 +159,123 @@
       "when": {
         "facing": "east",
         "part": "single",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "4"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_8",
         "y": 90
       }
     },
@@ -75,7 +293,8 @@
       "when": {
         "facing": "south",
         "part": "single",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
@@ -86,10 +305,123 @@
       "when": {
         "facing": "south",
         "part": "single",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "4"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_8",
         "y": 180
       }
     },
@@ -107,7 +439,8 @@
       "when": {
         "facing": "west",
         "part": "single",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
@@ -118,10 +451,123 @@
       "when": {
         "facing": "west",
         "part": "single",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_single_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "4"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single_8",
         "y": 270
       }
     },
@@ -138,7 +584,8 @@
       "when": {
         "facing": "north",
         "part": "upper",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on"
@@ -148,7 +595,19 @@
       "when": {
         "facing": "north",
         "part": "upper",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off"
@@ -156,6 +615,57 @@
     },
     {
       "when": {
+        "facing": "north",
+        "part": "upper",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_4"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "part": "upper"
       },
@@ -168,7 +678,8 @@
       "when": {
         "facing": "east",
         "part": "upper",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
@@ -179,10 +690,79 @@
       "when": {
         "facing": "east",
         "part": "upper",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_4",
         "y": 90
       }
     },
@@ -200,7 +780,8 @@
       "when": {
         "facing": "south",
         "part": "upper",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
@@ -211,10 +792,79 @@
       "when": {
         "facing": "south",
         "part": "upper",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_4",
         "y": 180
       }
     },
@@ -232,7 +882,8 @@
       "when": {
         "facing": "west",
         "part": "upper",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
@@ -243,10 +894,79 @@
       "when": {
         "facing": "west",
         "part": "upper",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_upper_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "left": "5"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "left": "6"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "left": "7"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "left": "8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_upper_4",
         "y": 270
       }
     },
@@ -263,7 +983,8 @@
       "when": {
         "facing": "north",
         "part": "lower",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on"
@@ -273,7 +994,19 @@
       "when": {
         "facing": "north",
         "part": "lower",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off"
@@ -281,6 +1014,57 @@
     },
     {
       "when": {
+        "facing": "north",
+        "part": "lower",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "left": "4|5|6|7|8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_4"
+      }
+    },
+    {
+      "when": {
         "facing": "east",
         "part": "lower"
       },
@@ -293,7 +1077,8 @@
       "when": {
         "facing": "east",
         "part": "lower",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
@@ -304,10 +1089,79 @@
       "when": {
         "facing": "east",
         "part": "lower",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "left": "4|5|6|7|8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_4",
         "y": 90
       }
     },
@@ -325,7 +1179,8 @@
       "when": {
         "facing": "south",
         "part": "lower",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
@@ -336,10 +1191,79 @@
       "when": {
         "facing": "south",
         "part": "lower",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "left": "4|5|6|7|8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_4",
         "y": 180
       }
     },
@@ -357,7 +1281,8 @@
       "when": {
         "facing": "west",
         "part": "lower",
-        "powered": "true"
+        "powered": "true",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
@@ -368,10 +1293,79 @@
       "when": {
         "facing": "west",
         "part": "lower",
-        "powered": "false"
+        "powered": "true",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "powered": "false",
+        "timed": "false"
       },
       "apply": {
         "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "powered": "false",
+        "timed": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lower_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "left": "1"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "left": "2"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "left": "3"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "left": "4|5|6|7|8"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_lower_4",
         "y": 270
       }
     }

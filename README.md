@@ -53,6 +53,8 @@ Building blocks with the same grey concrete and faint circuitry, so your walls m
 
 The *Forerunner panel* is a switch with a hologram floating in front of it. Click the hologram to turn it on or off: like a lever, it powers what's around it and the block behind it. Put one on top of another and they join into a single tall panel with a bigger hologram, and clicking either half switches both. It only responds from the front, so nobody can press it from behind the wall.
 
+Sneak and click the hologram to open its menu, where you choose how it works. As a **lever**, it stays on until you press it again. As a **button**, it turns itself off after 1 to 60 seconds: the hologram turns amber, and its bars show how much time is left. Pressing it again restarts the countdown. You can also choose the button's resting state: if it's *on*, pressing it turns it off, and it turns back on when the countdown ends.
+
 Creepers and TNT can't break the concrete, the lights, the panels or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
 
 ### Gravity lift

@@ -1,0 +1,105 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "lens": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_lens_single",
+    "frame": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_frame_single_on",
+    "dial": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_pad_single_on",
+    "particle": "forerunner_bridges_and_barriers:block/forerunner_block"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#lens",
+          "cullface": "north"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -2.25
+      ],
+      "to": [
+        16,
+        16,
+        -2.25
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        -3.25
+      ],
+      "to": [
+        16,
+        16,
+        -3.25
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#dial"
+        },
+        "south": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#dial"
+        }
+      }
+    }
+  ]
+}

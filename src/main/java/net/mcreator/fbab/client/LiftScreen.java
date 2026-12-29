@@ -70,9 +70,9 @@ final class LiftScreen extends Screen {
 
 	private void row(int left, int top, String name, int value, int min, int max, IntConsumer changed) {
 		ValueSlider slider = new ValueSlider(left + 24, top, WIDTH - 48, KEY + name, value, min, max, changed);
-		addRenderableWidget(Button.builder(Component.literal("-"), button -> slider.set(slider.current - 1)).bounds(left, top, 20, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("-"), button -> slider.step(-1)).bounds(left, top, 20, 20).build());
 		addRenderableWidget(slider);
-		addRenderableWidget(Button.builder(Component.literal("+"), button -> slider.set(slider.current + 1)).bounds(left + WIDTH - 20, top, 20, 20).build());
+		addRenderableWidget(Button.builder(Component.literal("+"), button -> slider.step(1)).bounds(left + WIDTH - 20, top, 20, 20).build());
 	}
 
 	private void accept() {
@@ -95,7 +95,8 @@ final class LiftScreen extends Screen {
 		return false;
 	}
 
-	private static final class ValueSlider extends AbstractSliderButton {
+	/** Un valor entero entre dos limites. Lo usa tambien el menu del panel. */
+	static final class ValueSlider extends AbstractSliderButton {
 		private final String key;
 		private final int min, max;
 		private final IntConsumer changed;
@@ -111,8 +112,8 @@ final class LiftScreen extends Screen {
 			updateMessage();
 		}
 
-		void set(int newValue) {
-			current = Math.clamp(newValue, min, max);
+		void step(int by) {
+			current = Math.clamp(current + by, min, max);
 			value = (current - min) / (double) (max - min);
 			changed.accept(current);
 			updateMessage();

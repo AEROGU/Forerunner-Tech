@@ -4,6 +4,10 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +23,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,6 +46,7 @@ public final class BuildingContent {
 	 */
 	public static final float RESISTANCE = 18;
 	public static Block LAMP, PANEL;
+	public static BlockEntityType<ForerunnerPanelBlockEntity> PANEL_ENTITY;
 	public static SoundEvent PANEL_ON, PANEL_OFF;
 
 	private BuildingContent() {
@@ -56,15 +62,19 @@ public final class BuildingContent {
 		PANEL_ON = sound("forerunner_panel_on");
 		PANEL_OFF = sound("forerunner_panel_off");
 		PANEL = register("forerunner_panel", ForerunnerPanelBlock::new, state -> state.getValue(ForerunnerPanelBlock.POWERED) ? 7 : 3);
+		PANEL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_panel"), FabricBlockEntityTypeBuilder.create(ForerunnerPanelBlockEntity::new, PANEL).build());
+		PayloadTypeRegistry.serverboundPlay().register(SetPanelPayload.TYPE, SetPanelPayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(SetPanelPayload.TYPE, (payload, context) -> payload.handle(context.player()));
+		UseBlockCallback.EVENT.register(ForerunnerPanelBlock::openMenu);
 	}
 
-	private static SoundEvent sound(String name) {
+	public static SoundEvent sound(String name) {
 		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 
 	/** Con la dureza de los ladrillos del juego. */
-	private static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, ToIntFunction<BlockState> light) {
+	public static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, ToIntFunction<BlockState> light) {
 		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
 		Block block = Blocks.register(ResourceKey.create(Registries.BLOCK, id), factory, BlockBehaviour.Properties.of().sound(BlockSoundSets.STONE).strength(2f, RESISTANCE).requiresCorrectToolForDrops().lightLevel(light));
 		Item item = Items.registerItem(ResourceKey.create(Registries.ITEM, id), properties -> new BlockItem(block, properties), new Item.Properties());

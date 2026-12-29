@@ -116,5 +116,15 @@
   "block.forerunner_bridges_and_barriers.forerunner_panel": "Panel Forerunner",
   "item.forerunner_bridges_and_barriers.forerunner_panel": "Panel Forerunner",
   "subtitles.forerunner_panel_on": "Un panel Forerunner se enciende",
-  "subtitles.forerunner_panel_off": "Un panel Forerunner se apaga"
+  "subtitles.forerunner_panel_off": "Un panel Forerunner se apaga",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.title": "Panel Forerunner",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.lever": "Modo: palanca",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.lever.about": "Queda encendido hasta que lo pulses otra vez",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button": "Modo: botón",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button.about": "Se apaga solo cuando se acaban las barras",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.seconds": "Tiempo encendido: %s s",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.rests_off": "Estado base: apagado",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.rests_on": "Estado base: encendido",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.seconds_off": "Tiempo apagado: %s s",
+  "gui.forerunner_bridges_and_barriers.forerunner_panel.button.about_on": "Vuelve a encenderse cuando se acaban las barras"
 }

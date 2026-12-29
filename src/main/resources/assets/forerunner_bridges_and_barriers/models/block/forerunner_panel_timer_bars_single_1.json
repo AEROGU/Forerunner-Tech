@@ -1,0 +1,43 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "bars": "forerunner_bridges_and_barriers:block/forerunner_panel_timer_bars_single",
+    "particle": "forerunner_bridges_and_barriers:block/forerunner_block"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        -2.75
+      ],
+      "to": [
+        16,
+        4.5625,
+        -2.75
+      ],
+      "shade": false,
+      "light_emission": 15,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            11.4375,
+            16,
+            16
+          ],
+          "texture": "#bars"
+        },
+        "south": {
+          "uv": [
+            16,
+            11.4375,
+            0,
+            16
+          ],
+          "texture": "#bars"
+        }
+      }
+    }
+  ]
+}
