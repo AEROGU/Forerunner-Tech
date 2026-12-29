@@ -12,6 +12,34 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 Forerunner Bridges and Barriers takes the ideas of the classic *Light Bridges and Doors* mod and goes further, with devices inspired by the Forerunner technology of the Halo series. Every device is an **emitter**: power it with redstone and it projects light up to **40 blocks** (configurable) in the direction it faces. Cut the signal and the light retracts.
 
+<table>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/hard-light-bridge.jpg" width="240" alt="A bridge of light across a river"><br><b>Hard light bridge</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/hard-light-barrier.jpg" width="240" alt="A wall of light between two pillars"><br><b>Hard light barrier</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/soft-light-barrier.jpg" width="240" alt="A soft barrier crossed by a beam of light power"><br><b>Soft light barrier</b></td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/hard-light-dome.jpg" width="240" alt="A dome of light over a village"><br><b>Hard light dome</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/undersea-base.jpg" width="240" alt="A dry base under a dome at the bottom of the sea"><br><b>Dry bases under the sea</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/light-power.jpg" width="240" alt="A beam of light power turning on a distant dome"><br><b>Light power emitter and receiver</b></td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/gravity-lift.jpg" width="240" alt="A purple beam rising from its pad to a platform"><br><b>Gravity lift</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/ceiling-gravity-lift.jpg" width="240" alt="A lift hanging from a ceiling with its beam pointing down"><br><b>Gravity lift on the ceiling</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-door.jpg" width="240" alt="A closed sliding door between two panels"><br><b>Forerunner door</b></td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-panel.jpg" width="240" alt="A blue hologram floating in front of a wall"><br><b>Forerunner panel</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-conduit.jpg" width="240" alt="A wall of conduit blocks with their circuit lines lit"><br><b>Forerunner conduit block</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-light.jpg" width="240" alt="Rows of lights, on and off, on a wall and a floor"><br><b>Forerunner light</b></td>
+</tr>
+<tr>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-block.jpg" width="240" alt="A gate built with Forerunner blocks"><br><b>Forerunner block</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-slabs-stairs.jpg" width="240" alt="A hall with wide stairs and slabs"><br><b>Forerunner slabs and stairs</b></td>
+<td align="center"><img src="https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/features/forerunner-glass.jpg" width="240" alt="Dark glass on a floor over a deep shaft"><br><b>Forerunner glass</b></td>
+</tr>
+</table>
+
 ### Hard light
 
 - **Hard light bridge.** A thin platform of solid light you can walk on, projected by the *Hard light bridge emitter*.
