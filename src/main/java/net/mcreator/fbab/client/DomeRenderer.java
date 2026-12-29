@@ -303,11 +303,12 @@ public final class DomeRenderer {
 	/** Un domo que ya estaba encendido al cargar el chunk aparece cerrado. */
 	private static void turnOn(ClientLevel level, Dome dome, boolean alreadyOn) {
 		View view = new View(dome, alreadyOn ? -1 : ticks);
-		view.shown = alreadyOn;
 		VIEWS.add(view);
 		changed = true;
 		view.mesh = mesh(view);
 		updateReach(level, view, false);
+		// Al final: los hilos que construyen los chunks lo dibujan en cuanto esta cerrado, y necesitan todo lo anterior.
+		view.shown = alreadyOn;
 		if (alreadyOn) {
 			reclipNeighbors(level, view, false);
 			redraw(level, dome);
