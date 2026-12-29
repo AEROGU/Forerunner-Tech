@@ -112,5 +112,9 @@
   "gui.forerunner_bridges_and_barriers.config.recharge_seconds": "Segundos de recarga",
   "gui.forerunner_bridges_and_barriers.config.recharge_seconds.about": "Tiempo que un emisor sobrecargado sigue apagado antes de volver a encenderse.",
   "gui.forerunner_bridges_and_barriers.config.light_transparency": "Transparencia de las luces (%)",
-  "gui.forerunner_bridges_and_barriers.config.light_transparency.about": "Lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos. Solo cambia lo que ves tú."
+  "gui.forerunner_bridges_and_barriers.config.light_transparency.about": "Lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos. Solo cambia lo que ves tú.",
+  "block.forerunner_bridges_and_barriers.forerunner_panel": "Panel Forerunner",
+  "item.forerunner_bridges_and_barriers.forerunner_panel": "Panel Forerunner",
+  "subtitles.forerunner_panel_on": "Un panel Forerunner se enciende",
+  "subtitles.forerunner_panel_off": "Un panel Forerunner se apaga"
 }

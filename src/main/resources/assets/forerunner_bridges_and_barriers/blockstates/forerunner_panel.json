@@ -1,0 +1,379 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "part": "single"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "single",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "single",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "single",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "single",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_single_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "upper",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "upper",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "upper",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "upper",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_upper_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "part": "lower",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "part": "lower",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "part": "lower",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "part": "lower",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "forerunner_bridges_and_barriers:block/forerunner_panel_lower_off",
+        "y": 270
+      }
+    }
+  ]
+}

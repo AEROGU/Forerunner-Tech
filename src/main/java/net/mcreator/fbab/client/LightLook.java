@@ -41,7 +41,7 @@ final class LightLook {
 	}
 
 	private static boolean isLitBuilding(BlockState state) {
-		return state.getLightEmission() > 0 && (state.is(ConduitContent.CONDUIT) || state.is(BuildingContent.LAMP));
+		return state.getLightEmission() > 0 && (state.is(ConduitContent.CONDUIT) || state.is(BuildingContent.LAMP) || state.is(BuildingContent.PANEL));
 	}
 
 	private static boolean isLitEmitter(BlockState state) {

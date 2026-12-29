@@ -112,5 +112,9 @@
   "gui.forerunner_bridges_and_barriers.config.recharge_seconds": "Recharge seconds",
   "gui.forerunner_bridges_and_barriers.config.recharge_seconds.about": "Time an overloaded emitter stays off before it turns on again.",
   "gui.forerunner_bridges_and_barriers.config.light_transparency": "Light transparency (%)",
-  "gui.forerunner_bridges_and_barriers.config.light_transparency.about": "How see-through bridges, barriers, soft light and domes look. It only changes what you see."
+  "gui.forerunner_bridges_and_barriers.config.light_transparency.about": "How see-through bridges, barriers, soft light and domes look. It only changes what you see.",
+  "block.forerunner_bridges_and_barriers.forerunner_panel": "Forerunner panel",
+  "item.forerunner_bridges_and_barriers.forerunner_panel": "Forerunner panel",
+  "subtitles.forerunner_panel_on": "Forerunner panel turns on",
+  "subtitles.forerunner_panel_off": "Forerunner panel turns off"
 }

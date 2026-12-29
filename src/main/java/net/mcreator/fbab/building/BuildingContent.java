@@ -4,9 +4,12 @@ import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -37,7 +40,8 @@ public final class BuildingContent {
 	 * abren un hueco en la primera capa.
 	 */
 	public static final float RESISTANCE = 18;
-	public static Block LAMP;
+	public static Block LAMP, PANEL;
+	public static SoundEvent PANEL_ON, PANEL_OFF;
 
 	private BuildingContent() {
 	}
@@ -49,6 +53,14 @@ public final class BuildingContent {
 		register("forerunner_glass", properties -> new ForerunnerGlassBlock(properties.sound(BlockSoundSets.GLASS).explosionResistance(6).noOcclusion().isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false)), state -> 0);
 		// Se enciende con redstone igual que la lampara del juego, y alumbra como una antorcha.
 		LAMP = register("forerunner_lamp", ForerunnerLampBlock::new, state -> state.getValue(RedstoneLampBlock.LIT) ? 14 : 0);
+		PANEL_ON = sound("forerunner_panel_on");
+		PANEL_OFF = sound("forerunner_panel_off");
+		PANEL = register("forerunner_panel", ForerunnerPanelBlock::new, state -> state.getValue(ForerunnerPanelBlock.POWERED) ? 7 : 3);
+	}
+
+	private static SoundEvent sound(String name) {
+		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
+		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 
 	/** Con la dureza de los ladrillos del juego. */

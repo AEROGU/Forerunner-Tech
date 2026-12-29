@@ -51,7 +51,9 @@ Grey Forerunner concrete, made for building the pillars that hold your emitters.
 
 Building blocks with the same grey concrete and faint circuitry, so your walls match the conduit blocks. The *Forerunner block* is the plain one, and the *Forerunner light* glows like a torch while it gets redstone, for example from a conduit block. Its panel stretches away from the block you place it against, so you can lay it flat or stand it upright on walls; on a floor or ceiling, it follows the direction you're facing. *Forerunner slabs* and *stairs* match them. The *Forerunner glass* is a dark tinted glass for floors with a view into the depths: panes placed together share a single frame.
 
-Creepers and TNT can't break the concrete, the lights or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
+The *Forerunner panel* is a switch with a hologram floating in front of it. Click the hologram to turn it on or off: like a lever, it powers what's around it and the block behind it. Put one on top of another and they join into a single tall panel with a bigger hologram, and clicking either half switches both. It only responds from the front, so nobody can press it from behind the wall.
+
+Creepers and TNT can't break the concrete, the lights, the panels or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
 
 ### Gravity lift
 
@@ -154,6 +156,7 @@ Use [JEI](https://github.com/mezz/JustEnoughItems) or a similar mod for the exac
 | Forerunner conduit block | 16 | 7 chiseled stone bricks, redstone dust, glowstone dust |
 | Forerunner block | 8 | 8 stone, iron ingot |
 | Forerunner light | 8 | 8 Forerunner blocks, redstone lamp |
+| Forerunner panel | 2 | 6 Forerunner blocks, amethyst shard, lever, redstone dust |
 | Forerunner slab | 6 | 3 Forerunner blocks (2 per block in a stonecutter) |
 | Forerunner stairs | 6 | 6 Forerunner blocks (2 per block in a stonecutter) |
 | Forerunner glass | 8 | 8 glass, Forerunner block |

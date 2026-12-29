@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "bab",
+    "blb",
+    "brb"
+  ],
+  "key": {
+    "b": "forerunner_bridges_and_barriers:forerunner_block",
+    "a": "minecraft:amethyst_shard",
+    "l": "minecraft:lever",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_panel",
+    "count": 2
+  }
+}

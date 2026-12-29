@@ -81,5 +81,23 @@
         "attenuation_distance": 24
       }
     ]
+  },
+  "forerunner_panel_on": {
+    "subtitle": "subtitles.forerunner_panel_on",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:forerunner_panel_on",
+        "stream": false
+      }
+    ]
+  },
+  "forerunner_panel_off": {
+    "subtitle": "subtitles.forerunner_panel_off",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:forerunner_panel_off",
+        "stream": false
+      }
+    ]
   }
 }

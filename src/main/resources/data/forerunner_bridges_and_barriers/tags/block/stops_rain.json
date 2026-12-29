@@ -5,6 +5,7 @@
     "forerunner_bridges_and_barriers:forerunner_block",
     "forerunner_bridges_and_barriers:forerunner_glass",
     "forerunner_bridges_and_barriers:forerunner_lamp",
-    "forerunner_bridges_and_barriers:forerunner_conduit"
+    "forerunner_bridges_and_barriers:forerunner_conduit",
+    "forerunner_bridges_and_barriers:forerunner_panel"
   ]
 }
