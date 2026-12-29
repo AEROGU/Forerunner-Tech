@@ -173,7 +173,7 @@ Todos los emisores, el receptor, el elevador y los bloques Forerunner están en 
 
 El emisor de domo es caro a propósito, para equilibrar el PVP en servidores grandes y que no se abuse de él. Para disfrutar del mod en un jugador o en LAN con amigos, este datapack lo abarata: cambia el lingote de netherite por un **bloque de redstone**. Los demás ingredientes son los mismos.
 
-**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.1.2-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.1.2 en Minecraft 26.4)
+**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.2.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.2.0 en Minecraft 26.4)
 
 #### Cómo usarlo
 
@@ -228,7 +228,7 @@ Desde entonces, la receta barata vale para todos; sin el datapack, la receta usa
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.1.2) |
+| 26.4 | Fabric | Versión actual (3.2.0) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
 | 1.19.2 | Forge | Versión anterior |
@@ -246,7 +246,7 @@ El mod está hecho con [MCreator](https://mcreator.net). Abre `forerunner_bridge
 - **Configuración.** `ForerunnerConfig` (`src/main/java/net/mcreator/fbab/config/`) es la única fuente de verdad de la longitud configurada. Es código escrito a mano, no generado por MCreator, y no depende de NeoForge ni de Fabric, así que es el mismo archivo en todas las ramas. Los procedimientos lo leen con un bloque `java_code_get` que llama a `ForerunnerConfig.maxLightLength()`. El tope duro, `MAX_SUPPORTED_LIGHT_LENGTH`, debe coincidir con el máximo de la propiedad `lightpower` de los cuatro bloques de luz; subirlo significa más estados de bloque (6 direcciones x valores+1 por bloque).
 - **Agregar un nuevo tipo de luz.** Dale al bloque la propiedad `lightpower` como se describe arriba y agrégalo al procedimiento `LightRank` con su fuerza. `OnEmitterBlockUpdate` y `OnEmittedBlockUpdate` usan `LightRank` para decidir qué puede cortar cada luz.
 - **Portar a Fabric.** Las ramas de Fabric se mantienen con los generadores de Fabric de MCreator. El procedimiento paso a paso, con los arreglos que necesita el elemento bloqueado en cada cargador, está en [docs/PORTING-FABRIC.es.md](docs/PORTING-FABRIC.es.md).
-- **Código bloqueado.** Solo el elemento `FluidBarrier` conserva código bloqueado: agrega `.forceSolidOn()` a las propiedades del bloque para que los fluidos no puedan entrar ni destruir la barrera de luz blanda, una opción que MCreator no expone. Al actualizar MCreator, desbloquea el elemento, regenera el código, vuelve a agregar `.forceSolidOn()` justo después de `.noCollision()` y bloquéalo de nuevo.
+- **Código bloqueado.** Dos elementos conservan código bloqueado. `LightWire` lleva escrito a mano, marcado con `CUSTOM`, lo que hace sólido el haz donde cruza un domo; al actualizar MCreator hay que volver a añadirlo. `FluidBarrier` agrega `.forceSolidOn()` a las propiedades del bloque para que los fluidos no puedan entrar ni destruir la barrera de luz blanda, una opción que MCreator no expone. Al actualizar MCreator, desbloquea el elemento, regenera el código, vuelve a agregar `.forceSolidOn()` justo después de `.noCollision()` y bloquéalo de nuevo.
 
 ## Créditos
 
