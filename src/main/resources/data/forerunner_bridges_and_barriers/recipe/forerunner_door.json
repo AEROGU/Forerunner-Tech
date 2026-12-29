@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "bab",
+    "bdb",
+    "brb"
+  ],
+  "key": {
+    "b": "forerunner_bridges_and_barriers:forerunner_block",
+    "a": "minecraft:amethyst_shard",
+    "d": "minecraft:iron_door",
+    "r": "minecraft:redstone"
+  },
+  "result": {
+    "id": "forerunner_bridges_and_barriers:forerunner_door",
+    "count": 1
+  }
+}

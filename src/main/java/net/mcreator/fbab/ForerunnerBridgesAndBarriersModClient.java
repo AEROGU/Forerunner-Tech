@@ -14,6 +14,7 @@ public class ForerunnerBridgesAndBarriersModClient implements ClientModInitializ
 		net.mcreator.fbab.client.LightSheets.register();
 		net.mcreator.fbab.client.DomeRenderer.register();
 		net.mcreator.fbab.client.LiftRenderer.register();
+		net.mcreator.fbab.client.DoorRenderer.register();
 		net.mcreator.fbab.client.PanelScreen.register();
 		net.mcreator.fbab.client.LightHits.register();
 		net.mcreator.fbab.client.LightSparks.register();

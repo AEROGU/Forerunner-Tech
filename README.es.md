@@ -55,7 +55,9 @@ El *Panel Forerunner* es un interruptor con un holograma flotando delante. Haz c
 
 Agáchate y haz clic en el holograma para abrir su menú y elegir cómo funciona. Como **palanca**, se queda encendido hasta que lo pulses otra vez. Como **botón**, se apaga solo después de 1 a 60 segundos: el holograma se vuelve ámbar y sus barras muestran cuánto falta. Si lo pulsas otra vez, la cuenta vuelve a empezar. También puedes elegir el estado base del botón: si es *encendido*, al pulsarlo se apaga, y vuelve a encenderse cuando termina la cuenta.
 
-Ni los creepers ni la TNT rompen el cemento, las luces, los paneles o los bloques conductores, y el wither y la dragona del End tampoco. La dragona tampoco rompe los emisores, los elevadores ni los receptores de energía luminosa, y los enderman no pueden llevarse nada de esto. Un cristal del End o un creeper eléctrico abren un hueco en la primera capa del muro, así que hazlos gruesos. El vidrio es el punto débil: cualquiera de ellos lo rompe.
+La *Puerta Forerunner* mide 3 bloques de ancho y se coloca como un solo objeto: haz clic en el suelo, en el centro del hueco. Si cabe, mide 4 de alto; si no, 3, con su propio diseño. Se abre mientras cualquiera de sus partes reciba redstone y se cierra al cortar la señal, así que nadie puede abrirla con la mano. Sus dos hojas se esconden en el marco, y no necesitas dejar espacio libre en las paredes. Para los mobs, cerrada es una pared y abierta es un paso libre. El agua nunca pasa, ni con la puerta abierta.
+
+Ni los creepers ni la TNT rompen el cemento, las luces, los paneles, las puertas o los bloques conductores, y el wither y la dragona del End tampoco. La dragona tampoco rompe los emisores, los elevadores ni los receptores de energía luminosa, y los enderman no pueden llevarse nada de esto. Un cristal del End o un creeper eléctrico abren un hueco en la primera capa del muro, así que hazlos gruesos, y tiran una puerta entera. El vidrio es el punto débil: cualquiera de ellos lo rompe.
 
 ### Elevador gravitatorio
 
@@ -159,6 +161,7 @@ Usa [JEI](https://github.com/mezz/JustEnoughItems) o un mod similar para ver la 
 | Bloque Forerunner | 8 | 8 de piedra, lingote de hierro |
 | Luz Forerunner | 8 | 8 bloques Forerunner, lámpara de redstone |
 | Panel Forerunner | 2 | 6 bloques Forerunner, fragmento de amatista, palanca, polvo de redstone |
+| Puerta Forerunner | 1 | 6 bloques Forerunner, fragmento de amatista, puerta de hierro, polvo de redstone |
 | Losa Forerunner | 6 | 3 bloques Forerunner (2 por bloque en el cortapiedras) |
 | Escaleras Forerunner | 6 | 6 bloques Forerunner (2 por bloque en el cortapiedras) |
 | Vidrio Forerunner | 8 | 8 de vidrio, bloque Forerunner |

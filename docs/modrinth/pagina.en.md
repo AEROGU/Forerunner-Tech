@@ -55,7 +55,9 @@ The *Forerunner panel* is a switch with a hologram floating in front of it. Clic
 
 Sneak and click the hologram to open its menu, where you choose how it works. As a **lever**, it stays on until you press it again. As a **button**, it turns itself off after 1 to 60 seconds: the hologram turns amber, and its bars show how much time is left. Pressing it again restarts the countdown. You can also choose the button's resting state: if it's *on*, pressing it turns it off, and it turns back on when the countdown ends.
 
-Creepers and TNT can't break the concrete, the lights, the panels or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones. The glass is the weak spot: any of them breaks it.
+The *Forerunner door* is 3 blocks wide, and you place it as a single item: click the floor in the middle of the gap. If there's room, it's 4 blocks tall; otherwise, it's 3 blocks tall, with its own design. It opens while any part of it gets redstone and closes when the signal stops, so nobody can open it by hand. Its two leaves slide into the frame, so the walls next to it don't need free space. Mobs treat it as a wall while it's closed and walk through once it's open. Water never gets through, even when it's open.
+
+Creepers and TNT can't break the concrete, the lights, the panels, the doors or the conduit blocks, and neither can the wither or the ender dragon. The dragon can't break the emitters, the lifts or the light power receivers either, and endermen can't pick any of these up. An end crystal or a charged creeper blows a hole in the first layer of a wall, so build thick ones, and brings down a whole door. The glass is the weak spot: any of them breaks it.
 
 ### Gravity lift
 
@@ -182,6 +184,7 @@ Use [JEI](https://modrinth.com/mod/jei) or a similar mod for the exact recipe sh
 | Forerunner block | 8 | 8 stone, iron ingot |
 | Forerunner light | 8 | 8 Forerunner blocks, redstone lamp |
 | Forerunner panel | 2 | 6 Forerunner blocks, amethyst shard, lever, redstone dust |
+| Forerunner door | 1 | 6 Forerunner blocks, amethyst shard, iron door, redstone dust |
 | Forerunner slab | 6 | 3 Forerunner blocks (2 per block in a stonecutter) |
 | Forerunner stairs | 6 | 6 Forerunner blocks (2 per block in a stonecutter) |
 | Forerunner glass | 8 | 8 glass, Forerunner block |

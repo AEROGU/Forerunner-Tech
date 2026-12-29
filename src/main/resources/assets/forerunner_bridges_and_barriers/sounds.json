@@ -99,5 +99,23 @@
         "stream": false
       }
     ]
+  },
+  "forerunner_door_open": {
+    "subtitle": "subtitles.forerunner_door_open",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:forerunner_door_open",
+        "stream": false
+      }
+    ]
+  },
+  "forerunner_door_close": {
+    "subtitle": "subtitles.forerunner_door_close",
+    "sounds": [
+      {
+        "name": "forerunner_bridges_and_barriers:forerunner_door_close",
+        "stream": false
+      }
+    ]
   }
 }

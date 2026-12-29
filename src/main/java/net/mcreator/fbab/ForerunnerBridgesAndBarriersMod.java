@@ -48,6 +48,7 @@ public class ForerunnerBridgesAndBarriersMod implements ModInitializer {
 		net.mcreator.fbab.dome.DomeContent.register();
 		net.mcreator.fbab.conduit.ConduitContent.register();
 		net.mcreator.fbab.building.BuildingContent.register();
+		net.mcreator.fbab.door.DoorContent.register();
 		net.mcreator.fbab.lift.LiftContent.register();
 		net.mcreator.fbab.shield.ShieldContent.register();
 		// End of user code block mod init
@@ -96,4 +97,4 @@ public class ForerunnerBridgesAndBarriersMod implements ModInitializer {
 			return null;
 		}
 	}
-}
+}
