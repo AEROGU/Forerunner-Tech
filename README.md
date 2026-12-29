@@ -5,13 +5,13 @@
 > [!IMPORTANT]
 > **The latest version is 3.2.0, for Fabric and Minecraft 26.4.** It adds hard light domes that can keep a base dry under the sea, gravity lifts, sliding doors, holographic panels, Forerunner building blocks and lights that can be brought down.
 >
-> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.0-fabric-26.4) · [Watch the video](https://youtu.be/KLXS3RFlAPw) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
+> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · [Download on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.0-fabric-26.4) · [Watch the video](https://youtu.be/g8F3F2kLyNk) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
 >
 > The rest of this page describes the version for NeoForge and Minecraft 26.1.2, which doesn't include those features.
 
 > Halo-inspired hard light technology for Minecraft: redstone-controlled light bridges, barriers that stop water but not you, and beams of light that carry redstone signals, even underwater.
 
-[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/KLXS3RFlAPw)
+[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/g8F3F2kLyNk)
 
 *▶ Click the image to watch the showcase on YouTube.*
 
