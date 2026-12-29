@@ -4,7 +4,7 @@
 
 > Halo-inspired hard light technology for Minecraft: redstone-controlled light bridges, barriers that stop water but not you, and beams of light that carry redstone signals, even underwater.
 
-[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/KLXS3RFlAPw)
+[![Forerunner Bridges and Barriers showcase video](docs/images/video-thumbnail.jpg)](https://youtu.be/g8F3F2kLyNk)
 
 *▶ Click the image to watch the showcase on YouTube.*
 

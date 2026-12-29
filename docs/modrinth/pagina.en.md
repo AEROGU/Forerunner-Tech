@@ -1,10 +1,10 @@
 Halo-inspired hard light technology for Minecraft: redstone-controlled bridges and barriers, domes that shelter a whole village, gravity lifts, and beams of light that carry redstone signals, even underwater.
 
 <div align="center">
-<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/KLXS3RFlAPw" frameborder="0" allowfullscreen></iframe>
+<iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/g8F3F2kLyNk" frameborder="0" allowfullscreen></iframe>
 </div>
 
-*[Video en español](https://youtu.be/XUdjLnOpfIE)*
+*[Video en español](https://youtu.be/H16Mkj5AITY)*
 
 > **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.0-fabric-26.4) for **Minecraft 26.4** that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
 

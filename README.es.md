@@ -4,7 +4,7 @@
 
 > Tecnología de luz dura inspirada en Halo para Minecraft: puentes de luz controlados con redstone, barreras que detienen el agua pero no a ti, y haces de luz que transportan señales de redstone, incluso bajo el agua.
 
-[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail-es.jpg)](https://youtu.be/XUdjLnOpfIE)
+[![Video de presentación de Forerunner Bridges and Barriers](docs/images/video-thumbnail-es.jpg)](https://youtu.be/H16Mkj5AITY)
 
 *▶ Haz clic en la imagen para ver la presentación en YouTube.*
 
