@@ -226,7 +226,7 @@ The dome emitter is expensive on purpose, to keep PVP balanced on large servers 
 
 ![Dome emitter recipe: a netherite ingot by default, a block of redstone with the data pack](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/dome-emitter-datapack-recipe.png)
 
-**Compatibility: version 3.2.1 of the mod, on Minecraft 26.4 (Fabric) or 1.21.1 (NeoForge).** Each Minecraft version has its own data pack: they have the same file name but are not interchangeable.
+**Compatibility: version 3.2.1 of the mod, on Minecraft 26.4 (Fabric or NeoForge) or 1.21.1 (NeoForge).** Each Minecraft version has its own data pack: they have the same file name but are not interchangeable.
 
 **Get the data pack on GitHub, for [Minecraft 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) or [Minecraft 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip`.
 
