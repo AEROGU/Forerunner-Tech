@@ -54,11 +54,14 @@ final class DomeContact {
 		LongSet cells = new LongOpenHashSet();
 		LongArrayList near = new LongArrayList();
 		for (long solid : reach.solids()) {
+			// El brillo sale del suelo y pasa por detras de una antorcha o de una valla.
+			if (reach.isThin(solid))
+				continue;
 			near.clear();
 			int x = BlockPos.getX(solid), y = BlockPos.getY(solid), z = BlockPos.getZ(solid);
 			for (int side = 0; side < 27; side++) {
 				long cell = BlockPos.asLong(x + side % 3 - 1, y + side / 3 % 3 - 1, z + side / 9 - 1);
-				if (reach.holds(cell) || fade.reaches(cell))
+				if (isLit(reach, fade, cell))
 					near.add(cell);
 			}
 			if (near.isEmpty())
@@ -71,7 +74,7 @@ final class DomeContact {
 				if (Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) < 2)
 					continue;
 				long cell = BlockPos.asLong(x + dx, y + dy, z + dz);
-				if (!cells.contains(cell) && (reach.holds(cell) || fade.reaches(cell)) && reachesGlow(mesh, cell, x, y, z))
+				if (!cells.contains(cell) && isLit(reach, fade, cell) && reachesGlow(mesh, cell, x, y, z))
 					cells.add(cell);
 			}
 		}
@@ -109,6 +112,17 @@ final class DomeContact {
 			}
 		}
 		return pieces.isEmpty() ? NONE : new DomeContact(pieces);
+	}
+
+	/** Si en esa posicion se ve la cupula: tiene campo, o la ocupa algo fino que lo tiene al lado. */
+	private static boolean isLit(DomeReach reach, DomeFade fade, long cell) {
+		if (reach.holds(cell) || fade.reaches(cell))
+			return true;
+		for (int side = 0; side < 27 && reach.isThin(cell); side++) {
+			if (reach.holds(BlockPos.offset(cell, side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1)))
+				return true;
+		}
+		return false;
 	}
 
 	/** Si algun trozo de esa posicion queda a la altura del brillo que sale de un bloque solido. */
@@ -177,7 +191,7 @@ final class DomeContact {
 		List<Vector3i> solids = new ArrayList<>();
 		for (int side = 0; side < 125; side++) {
 			long near = BlockPos.offset(cell, side % 5 - 2, side / 5 % 5 - 2, side / 25 - 2);
-			if (reach.isSolid(near))
+			if (reach.isSolid(near) && !reach.isThin(near))
 				solids.add(new Vector3i(BlockPos.getX(near) - center.getX(), BlockPos.getY(near) - center.getY(), BlockPos.getZ(near) - center.getZ()));
 		}
 		return solids;

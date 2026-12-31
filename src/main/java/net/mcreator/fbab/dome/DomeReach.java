@@ -18,10 +18,21 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BambooSaplingBlock;
+import net.minecraft.world.level.block.BigDripleafStemBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.GrowingPlantBlock;
+import net.minecraft.world.level.block.HangingMossBlock;
+import net.minecraft.world.level.block.HangingRootsBlock;
+import net.minecraft.world.level.block.SporeBlossomBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
 
 import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
@@ -52,7 +63,10 @@ public final class DomeReach {
 	/** Fuerza, en bloques que le quedan por avanzar: la del campo entero, la minima para que haya bloque y la ultima que se calcula. */
 	public static final float FULL = 100, HOLD = 0.5f, FLOOR = -3;
 	private static final float NONE = -100;
-	private static final int SOLID = 0, OPEN = 1, COVERED = 2;
+	/** THIN es terreno que apenas ocupa sitio, como una antorcha o una valla. */
+	private static final int SOLID = 0, OPEN = 1, COVERED = 2, THIN = 3;
+	/** Parte de su sitio que debe ocupar un bloque para que el brillo del borde salga de el. */
+	private static final double THIN_VOLUME = 0.45;
 
 	private final List<Dome> union = new ArrayList<>();
 	/** Como era cada posicion del borde al calcularlo: el domo al que pertenece * 4 + tipo. */
@@ -98,7 +112,17 @@ public final class DomeReach {
 	/** Si esa posicion es del borde y la ocupa el terreno. */
 	public boolean isSolid(long cell) {
 		int kind = kinds.get(cell);
-		return kind >= 0 && (kind & 3) == SOLID;
+		return kind >= 0 && isTerrain(kind & 3);
+	}
+
+	/** Si lo que la ocupa es tan fino que la cupula se ve a su alrededor. */
+	public boolean isThin(long cell) {
+		int kind = kinds.get(cell);
+		return kind >= 0 && (kind & 3) == THIN;
+	}
+
+	private static boolean isTerrain(int kind) {
+		return kind == SOLID || kind == THIN;
 	}
 
 	/** Posiciones del borde que ocupa el terreno. */
@@ -131,10 +155,17 @@ public final class DomeReach {
 
 	/** Si el campo puede ocupar el sitio de ese bloque. */
 	public static boolean canHold(BlockState state) {
-		return state.isAir() || isKelp(state) || state.canBeReplaced() && !IsEmittedBlockProcedure.execute(state);
+		return state.isAir() || isPlant(state) || state.canBeReplaced() && !IsEmittedBlockProcedure.execute(state);
 	}
 
-	/** Las algas altas no se pueden reemplazar a mano, pero no paran a nadie: sin campo ahi quedaria un hueco. */
+	/** Las flores, los brotes o las algas altas no se pueden reemplazar a mano, pero no paran a nadie: sin campo ahi quedaria un hueco. */
+	private static boolean isPlant(BlockState state) {
+		Block block = state.getBlock();
+		boolean plant = block instanceof VegetationBlock || block instanceof GrowingPlantBlock || block instanceof SugarCaneBlock || block instanceof BambooSaplingBlock || block instanceof BigDripleafStemBlock || block instanceof HangingMossBlock
+				|| block instanceof HangingRootsBlock || block instanceof SporeBlossomBlock;
+		return plant && state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+	}
+
 	static boolean isKelp(BlockState state) {
 		return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
 	}
@@ -144,11 +175,23 @@ public final class DomeReach {
 		if (!level.isLoaded(pos))
 			return true;
 		BlockState state = level.getBlockState(pos);
-		return state.isAir() || state.is(DomeContent.FIELD) || isKelp(state) || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || IsEmittedBlockProcedure.execute(state);
+		return state.isAir() || state.is(DomeContent.FIELD) || isPlant(state) || state.canBeReplaced() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || IsEmittedBlockProcedure.execute(state);
 	}
 
 	private static int kindOf(Level level, Dome dome, BlockPos pos) {
-		return !isOpen(level, pos) ? SOLID : isCovered(level, dome, pos) ? COVERED : OPEN;
+		if (!isOpen(level, pos))
+			return isThin(level, pos) ? THIN : SOLID;
+		return isCovered(level, dome, pos) ? COVERED : OPEN;
+	}
+
+	private static boolean isThin(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.isCollisionShapeFullBlock(level, pos))
+			return false;
+		double volume = 0;
+		for (AABB box : state.getShape(level, pos).toAabbs())
+			volume += box.getXsize() * box.getYsize() * box.getZsize();
+		return volume < THIN_VOLUME;
 	}
 
 	/** Si tiene techo por debajo de la cima del domo. */
@@ -233,7 +276,7 @@ public final class DomeReach {
 		if (covered.isEmpty())
 			return;
 		fall(level, covered, main);
-		spread(entries(covered, true, wide::contains), cell -> (kinds.get(cell) & 3) != SOLID);
+		spread(entries(covered, true, wide::contains), cell -> !isTerrain(kinds.get(cell) & 3));
 	}
 
 	/** Las posiciones pegadas a otras que cumplen una condicion, con el ancho de la abertura que forman. */
