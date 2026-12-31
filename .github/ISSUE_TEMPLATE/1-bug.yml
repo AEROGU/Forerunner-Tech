@@ -1,0 +1,73 @@
+name: Bug report / Reportar un fallo
+description: Something doesn't work as it should / Algo no funciona como debería
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! You can write in **English or Spanish**.
+        ¡Gracias por ayudar! Puedes escribir en **inglés o español**.
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft and mod loader / Minecraft y cargador
+      options:
+        - Minecraft 26.4 (Fabric)
+        - Minecraft 1.21.1 (NeoForge)
+        - Minecraft 26.2 (Fabric)
+        - Minecraft 26.1.2 (Fabric)
+        - Minecraft 26.1.2 (NeoForge)
+        - Minecraft 1.19.2 (Forge)
+        - Minecraft 1.18.2 (Forge)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod version / Versión del mod
+      description: It is in the mod list and in the name of the .jar file. / Aparece en la lista de mods y en el nombre del archivo .jar.
+      placeholder: "3.2.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen? / ¿Dónde ocurre?
+      options:
+        - Single player / Un jugador
+        - LAN
+        - Dedicated server / Servidor dedicado
+        - Not sure / No lo sé
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / ¿Qué ocurre y qué esperabas?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce it / Pasos para repetirlo
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and shaders / Otros mods y shaders
+      description: Especially Sodium, Iris, Distant Horizons or other graphics mods, with their versions. Does it still happen without them? / Sobre todo Sodium, Iris, Distant Horizons u otros mods gráficos, con su versión. ¿Sigue pasando sin ellos?
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or video / Capturas o video
+      description: Drag the files here. They help a lot with visual problems. / Arrastra aquí los archivos. Ayudan mucho con los fallos visuales.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report / Registro o informe de error
+      description: Drag `logs/latest.log` or the newest file in `crash-reports` here. They can include your player name or folder names, so check them first. / Arrastra aquí `logs/latest.log` o el archivo más reciente de `crash-reports`. Pueden incluir tu nombre de jugador o de carpetas, así que revísalos antes.

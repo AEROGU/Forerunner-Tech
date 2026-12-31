@@ -1,0 +1,35 @@
+name: Suggestion / Propuesta
+description: An idea for a new feature or a change / Una idea para algo nuevo o un cambio
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in **English or Spanish**. Please use one form per idea.
+        Puedes escribir en **inglés o español**. Usa un formulario por cada idea, por favor.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about? / ¿De qué trata?
+      options:
+        - New block, item or feature / Bloque, objeto o función nueva
+        - Change to something that exists / Cambio en algo que ya existe
+        - Balance or PVP / Equilibrio o PVP
+        - Looks or sounds / Aspecto o sonidos
+        - Compatibility with another mod / Compatibilidad con otro mod
+        - Another Minecraft version or loader / Otra versión de Minecraft o cargador
+        - Something else / Otra cosa
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Tu idea
+      description: What would it do, and how would you use it in the game? / ¿Qué haría y cómo lo usarías en el juego?
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else / Algo más
+      description: Pictures, examples or links. For another mod, add its link. / Imágenes, ejemplos o enlaces. Si es otro mod, añade su enlace.
