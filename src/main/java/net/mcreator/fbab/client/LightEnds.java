@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,13 +12,9 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +31,6 @@ import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
  * dibuja LightSheetModel en la malla del chunk: asi el juego los ordena con el agua que tengan
  * detras. Aqui solo se dibuja el brillo.
  */
-@Environment(EnvType.CLIENT)
 final class LightEnds {
 	enum End {
 		/** Se encuentra con otra luz igual, o no se sabe que hay delante. */

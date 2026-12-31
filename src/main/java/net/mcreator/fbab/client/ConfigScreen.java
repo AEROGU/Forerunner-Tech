@@ -1,15 +1,15 @@
 package net.mcreator.fbab.client;
 
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.minecraft.commands.Commands;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.Net;
 import java.util.EnumMap;
 import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -29,7 +29,6 @@ import net.mcreator.fbab.shield.ConfigPayload;
  * la del archivo de este equipo. Lo que es cosa de cada jugador se guarda siempre en su equipo.
  * Con Escape no cambia nada.
  */
-@Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.config.";
 	private static final int WIDTH = 300, BOX = 60;
@@ -47,24 +46,24 @@ public final class ConfigScreen extends Screen {
 	public ConfigScreen(@Nullable Screen parent) {
 		super(Component.translatable(KEY + "title"));
 		this.parent = parent;
-		remote = Minecraft.getInstance().level != null && ClientPlayNetworking.canSend(ConfigPayload.TYPE);
+		remote = Minecraft.getInstance().level != null && ClientEvents.canSend(ConfigPayload.TYPE);
 		editable = !remote;
 		Map<ForerunnerConfig.Value, Integer> values = new EnumMap<>(ForerunnerConfig.Value.class);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values())
 			values.put(value, ForerunnerConfig.get(value));
 		fill(values);
 		if (remote)
-			ClientPlayNetworking.send(new ConfigPayload(Map.of(), false));
+			ClientEvents.sendToServer(new ConfigPayload(Map.of(), false));
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(ConfigPayload.TYPE, (payload, context) -> {
+		Net.onClient(ConfigPayload.TYPE, payload -> {
 			if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen screen)
 				screen.receive(payload);
 		});
 		// Al enviar un comando se cierra el chat, asi que la pantalla se abre despues.
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registries) -> dispatcher.register(ClientCommands.literal("forerunner_config").executes(context -> {
-			Minecraft minecraft = context.getSource().getClient();
+		NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(Commands.literal("forerunner_config").executes(context -> {
+			Minecraft minecraft = Minecraft.getInstance();
 			minecraft.schedule(() -> minecraft.gui.setScreen(new ConfigScreen(null)));
 			return 1;
 		})));
@@ -158,7 +157,7 @@ public final class ConfigScreen extends Screen {
 				(remote && !value.isPersonal() ? shared : local).put(value, number);
 		}
 		if (!shared.isEmpty())
-			ClientPlayNetworking.send(new ConfigPayload(shared, true));
+			ClientEvents.sendToServer(new ConfigPayload(shared, true));
 		if (!local.isEmpty()) {
 			ForerunnerConfig.set(local);
 			LightLook.update();

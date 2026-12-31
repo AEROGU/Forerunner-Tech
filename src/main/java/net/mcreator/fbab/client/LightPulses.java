@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,13 +14,6 @@ import org.joml.Quaternionf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -37,7 +32,6 @@ import net.minecraft.world.phys.Vec3;
  * Solo se dibuja la franja que brilla, no la luz entera, y solo cerca de la camara. Lo unico que
  * hay que recordar es donde estan los emisores encendidos y hasta donde llega cada haz.
  */
-@Environment(EnvType.CLIENT)
 final class LightPulses {
 	/** Bloques por tick y bloques entre una onda y la siguiente: pasa una cada 4,5 segundos. */
 	private static final double SPEED = 0.6, SPACING = 54;
@@ -141,18 +135,18 @@ final class LightPulses {
 	}
 
 	static void register() {
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+		ClientEvents.onChunkLoad(chunk -> {
 			forget(chunk.getPos());
 			chunk.findBlocks(state -> emitterOf(state) != null, (pos, state) -> add(pos.immutable(), state));
 		});
-		ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> forget(chunk.getPos()));
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		ClientEvents.onChunkUnload(chunk -> forget(chunk.getPos()));
+		ClientEvents.onLevelChange(level -> {
 			BEAMS.clear();
 			ENDED.clear();
 			LightEnds.clear();
 		});
-		ClientTickEvents.END_LEVEL_TICK.register(LightPulses::tick);
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightPulses::render);
+		ClientEvents.onTick(LightPulses::tick);
+		ClientEvents.onRender(LightPulses::render);
 	}
 
 	static void onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState) {

@@ -1,7 +1,5 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SingleQuadParticle;
@@ -9,7 +7,6 @@ import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.util.LightCoordsUtil;
 
 /** Vapor del agua que evapora un domo. Lo ilumina el destello: si no, bajo el agua saldria casi negro. */
-@Environment(EnvType.CLIENT)
 final class SteamParticle extends SingleQuadParticle {
 	private static final float OPACITY = 0.55f;
 

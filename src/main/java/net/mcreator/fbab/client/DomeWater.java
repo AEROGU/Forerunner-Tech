@@ -1,14 +1,12 @@
 package net.mcreator.fbab.client;
 
+import net.minecraft.util.TriState;
+import net.mcreator.fbab.compat.QuadEmitter;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
@@ -35,7 +33,6 @@ import net.mcreator.fbab.dome.DomeFieldBlock;
  * trozos. Ahi esas caras no se dibujan, y en su lugar el agua acaba en la misma curva que el campo.
  * Lo leen los hilos que construyen los chunks.
  */
-@Environment(EnvType.CLIENT)
 public final class DomeWater {
 	/** Lo que oscurece el juego las caras de los lados. */
 	private static final float SHADE = 0.8f;
@@ -322,7 +319,7 @@ public final class DomeWater {
 						DomeMesh.Vertex p = corners[i];
 						emitter.pos(i, p.x() * scale + x, p.y() * scale + y, p.z() * scale + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 					}
-					emitter.nominalFace(face).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
+					emitter.nominalFace(face).cullFace(null).sprite(sprite, ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
 					DomeFieldBlock.drawUnlit(emitter::emit);
 				});
 			}
@@ -465,7 +462,7 @@ public final class DomeWater {
 					DomeMesh.Vertex p = corners[i];
 					emitter.pos(i, p.x() + x, p.y() + y, p.z() + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 				}
-				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
+				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).cullFace(null).sprite(sprite, ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
 				DomeFieldBlock.drawUnlit(emitter::emit);
 			});
 		}

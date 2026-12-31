@@ -1,5 +1,8 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.Net;
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -13,13 +16,6 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -46,7 +42,6 @@ import net.mcreator.fbab.shield.ShieldContent;
  * Rayos de las luces danadas: unos pocos, en el emisor y sobre la luz, cuando le queda poco para
  * sobrecargarse, y muchos en el emisor, con chispas, mientras se recupera.
  */
-@Environment(EnvType.CLIENT)
 public final class LightSparks {
 	/** Dano, de 0 a 1, a partir del que salen rayos. */
 	private static final float WARNING = LightStressPayload.WARNING;
@@ -101,20 +96,20 @@ public final class LightSparks {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(LightStressPayload.TYPE, (payload, context) -> {
+		Net.onClient(LightStressPayload.TYPE, payload -> {
 			GROUPS.removeIf(group -> !Collections.disjoint(group.emitters, payload.emitters()));
 			if (payload.stress() >= WARNING && !payload.emitters().isEmpty())
 				GROUPS.add(new Group(payload.emitters(), payload.stress(), ticks));
 		});
-		ClientTickEvents.END_LEVEL_TICK.register(LightSparks::tick);
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		ClientEvents.onTick(LightSparks::tick);
+		ClientEvents.onLevelChange(level -> {
 			GROUPS.clear();
 			BOLTS.clear();
 			UNSTEADY.clear();
 			SOUNDS.clear();
 			lastHit = null;
 		});
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightSparks::render);
+		ClientEvents.onRender(LightSparks::render);
 	}
 
 	static void onHit(Vec3 point) {

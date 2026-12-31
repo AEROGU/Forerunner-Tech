@@ -1,10 +1,8 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -29,7 +27,6 @@ import net.mcreator.fbab.dome.SetDomeRadiusPayload;
  * Interfaz del emisor de domo: elige el radio, que se envia al aceptar, y guarda el polvo de blaze con el
  * que se evapora el agua de dentro. Con Escape no cambia el radio.
  */
-@Environment(EnvType.CLIENT)
 final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.dome_emitter.";
 	/** El fondo sale del de la tolva, para que siga a los paquetes de recursos: sus bordes, y su inventario abajo. */
@@ -83,7 +80,7 @@ final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
 
 	private void accept() {
 		if (radius != original)
-			ClientPlayNetworking.send(new SetDomeRadiusPayload(menu.pos, radius));
+			ClientEvents.sendToServer(new SetDomeRadiusPayload(menu.pos, radius));
 		onClose();
 	}
 

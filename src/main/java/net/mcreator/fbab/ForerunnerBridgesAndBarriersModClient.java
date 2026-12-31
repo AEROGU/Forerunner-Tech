@@ -1,26 +1,43 @@
 package net.mcreator.fbab;
 
-import net.fabricmc.api.Environment;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
-@Environment(EnvType.CLIENT)
-public class ForerunnerBridgesAndBarriersModClient implements ClientModInitializer {
-	@Override
-	public void onInitializeClient() {
-		// Start of user code block mod constructor
-		// End of user code block mod constructor
-		// Start of user code block mod init
-		net.mcreator.fbab.client.LightSheets.register();
-		net.mcreator.fbab.client.DomeRenderer.register();
-		net.mcreator.fbab.client.LiftRenderer.register();
-		net.mcreator.fbab.client.DoorRenderer.register();
-		net.mcreator.fbab.client.PanelScreen.register();
-		net.mcreator.fbab.client.LightHits.register();
-		net.mcreator.fbab.client.LightSparks.register();
-		net.mcreator.fbab.client.ConfigScreen.register();
-		// End of user code block mod init
+import net.mcreator.fbab.client.ConfigScreen;
+import net.mcreator.fbab.client.DomeRenderer;
+import net.mcreator.fbab.client.DoorRenderer;
+import net.mcreator.fbab.client.LiftRenderer;
+import net.mcreator.fbab.client.LightHits;
+import net.mcreator.fbab.client.LightSheets;
+import net.mcreator.fbab.client.LightSparks;
+import net.mcreator.fbab.client.PanelScreen;
+import net.mcreator.fbab.compat.ClientEvents;
+
+@Mod(value = ForerunnerBridgesAndBarriersMod.MODID, dist = Dist.CLIENT)
+public class ForerunnerBridgesAndBarriersModClient {
+	public ForerunnerBridgesAndBarriersModClient(IEventBus bus, ModContainer container) {
+		ClientEvents.register(bus);
+		// Los registros del cliente se abren todos a la vez, despues de los comunes y antes de cargar los modelos.
+		bus.addListener((RegisterEvent event) -> {
+			if (event.getRegistryKey().equals(ClientRegistries.MENU_SCREEN))
+				registerAll();
+		});
+		container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigScreen(parent));
 	}
-	// Start of user code block mod methods
-	// End of user code block mod methods
-}
+
+	private static void registerAll() {
+		LightSheets.register();
+		DomeRenderer.register();
+		LiftRenderer.register();
+		DoorRenderer.register();
+		PanelScreen.register();
+		LightHits.register();
+		LightSparks.register();
+		ConfigScreen.register();
+	}
+}

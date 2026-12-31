@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,9 +11,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -28,7 +26,6 @@ import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
  * muescas. Aqui se dibujan despues. En el agua, ademas, se parten por la superficie: lo que queda al
  * otro lado se dibuja antes que ella.
  */
-@Environment(EnvType.CLIENT)
 final class DomeCrossings {
 	static final DomeCrossings NONE = new DomeCrossings(LongSet.of(), LongSet.of(), LongSet.of(), List.of());
 

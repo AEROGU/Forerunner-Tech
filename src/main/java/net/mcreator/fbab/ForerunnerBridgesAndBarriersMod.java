@@ -1,100 +1,50 @@
 package net.mcreator.fbab;
 
-import org.jetbrains.annotations.Nullable;
-
-import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.server.TickTask;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModItems;
+import net.mcreator.fbab.building.BuildingContent;
+import net.mcreator.fbab.compat.Net;
+import net.mcreator.fbab.conduit.ConduitContent;
+import net.mcreator.fbab.dome.DomeContent;
+import net.mcreator.fbab.door.DoorContent;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModItems;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
+import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
+import net.mcreator.fbab.lift.LiftContent;
+import net.mcreator.fbab.shield.ShieldContent;
 
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.api.EnvType;
-
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.Queue;
-import java.util.PriorityQueue;
-import java.util.Comparator;
-
-import java.lang.invoke.MethodType;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodHandle;
-
-import it.unimi.dsi.fastutil.ints.IntObjectPair;
-import it.unimi.dsi.fastutil.ints.IntObjectImmutablePair;
-
-public class ForerunnerBridgesAndBarriersMod implements ModInitializer {
+@Mod(ForerunnerBridgesAndBarriersMod.MODID)
+public class ForerunnerBridgesAndBarriersMod {
 	public static final Logger LOGGER = LogManager.getLogger(ForerunnerBridgesAndBarriersMod.class);
 	public static final String MODID = "forerunner_bridges_and_barriers";
 
-	@Override
-	public void onInitialize() {
-		// Start of user code block mod constructor
-		// End of user code block mod constructor
+	public ForerunnerBridgesAndBarriersMod(IEventBus bus) {
+		// Mientras duran los RegisterEvent todos los registros estan abiertos: se registra todo de una vez, con los bloques.
+		bus.addListener((RegisterEvent event) -> {
+			if (event.getRegistryKey().equals(Registries.BLOCK))
+				registerAll();
+		});
+		Net.register(bus);
+	}
+
+	private static void registerAll() {
 		LOGGER.info("Initializing ForerunnerBridgesAndBarriersMod");
 		ForerunnerBridgesAndBarriersModSounds.load();
 		ForerunnerBridgesAndBarriersModTabs.load();
 		ForerunnerBridgesAndBarriersModBlocks.load();
 		ForerunnerBridgesAndBarriersModItems.load();
-		tick();
-		// Start of user code block mod init
-		net.mcreator.fbab.dome.DomeContent.register();
-		net.mcreator.fbab.conduit.ConduitContent.register();
-		net.mcreator.fbab.building.BuildingContent.register();
-		net.mcreator.fbab.door.DoorContent.register();
-		net.mcreator.fbab.lift.LiftContent.register();
-		net.mcreator.fbab.shield.ShieldContent.register();
-		// End of user code block mod init
+		DomeContent.register();
+		ConduitContent.register();
+		BuildingContent.register();
+		DoorContent.register();
+		LiftContent.register();
+		ShieldContent.register();
 	}
-
-	// Start of user code block mod methods
-	// End of user code block mod methods
-	private static final Queue<IntObjectPair<Runnable>> workToBeScheduled = new ConcurrentLinkedQueue<>();
-	private static final PriorityQueue<TickTask> workQueue = new PriorityQueue<>(Comparator.comparingInt(TickTask::getTick));
-
-	public static void queueServerWork(int delay, Runnable action) {
-		workToBeScheduled.add(new IntObjectImmutablePair<>(delay, action));
-	}
-
-	private void tick() {
-		ServerTickEvents.END_SERVER_TICK.register((server) -> {
-			int currentTick = server.getTickCount();
-			IntObjectPair<Runnable> work;
-			while ((work = workToBeScheduled.poll()) != null) {
-				workQueue.add(new TickTask(currentTick + work.leftInt(), work.right()));
-			}
-			while (!workQueue.isEmpty() && currentTick >= workQueue.peek().getTick()) {
-				workQueue.poll().run();
-			}
-		});
-	}
-
-	private static Object minecraft;
-	private static MethodHandle playerHandle;
-
-	@Nullable
-	public static Player clientPlayer() {
-		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
-			try {
-				if (minecraft == null || playerHandle == null) {
-					Class<?> minecraftClass = Class.forName("net.minecraft.client.Minecraft");
-					minecraft = MethodHandles.publicLookup().findStatic(minecraftClass, "getInstance", MethodType.methodType(minecraftClass)).invoke();
-					playerHandle = MethodHandles.publicLookup().findGetter(minecraftClass, "player", Class.forName("net.minecraft.client.player.LocalPlayer"));
-				}
-				return (Player) playerHandle.invoke(minecraft);
-			} catch (Throwable e) {
-				LOGGER.error("Failed to get client player", e);
-				return null;
-			}
-		} else {
-			return null;
-		}
-	}
-}
+}

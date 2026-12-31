@@ -3,7 +3,10 @@
   "package": "net.mcreator.fbab.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "SodiumDirectTriggersMixin"
+    "SodiumBlockRendererMixin",
+    "SodiumDirectTriggersMixin",
+    "SodiumFluidRendererMixin",
+    "SodiumLightMixin"
   ],
   "injectors": {
     "defaultRequire": 0

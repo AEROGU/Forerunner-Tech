@@ -1,8 +1,6 @@
 package net.mcreator.fbab.door;
 
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.mcreator.fbab.compat.Content;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.block.Block;
@@ -22,7 +20,7 @@ public final class DoorContent {
 
 	public static void register() {
 		DOOR = BuildingContent.register("forerunner_door", ForerunnerDoorBlock::new, state -> 0);
-		DOOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_door"), FabricBlockEntityTypeBuilder.create(ForerunnerDoorBlockEntity::new, DOOR).build());
+		DOOR_ENTITY = Content.blockEntity(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_door"), ForerunnerDoorBlockEntity::new, DOOR);
 		OPEN = BuildingContent.sound("forerunner_door_open");
 		CLOSE = BuildingContent.sound("forerunner_door_close");
 	}

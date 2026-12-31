@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import net.mcreator.fbab.dome.Dome;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -36,13 +38,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -78,7 +73,6 @@ import net.mcreator.fbab.emitter.LightPassage;
  * Esta clase no la genera MCreator. La registra el bloque de codigo de usuario de
  * ForerunnerBridgesAndBarriersModClient y recibe los cambios de ClientLevelMixin.
  */
-@Environment(EnvType.CLIENT)
 public final class LightSheets {
 
 	/** Velocidad inicial en bloques por tick y aceleracion: 5 bloques en 7 ticks, 40 en 25. */
@@ -138,10 +132,10 @@ public final class LightSheets {
 
 	public static void register() {
 		LightLook.register();
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> LightShape.of(context.state()) != null ? new LightSheetModel(model) : model));
-		ClientTickEvents.END_LEVEL_TICK.register(LightSheets::tick);
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightSheets::render);
+		ClientEvents.modifyModels(state -> LightShape.of(state) != null, LightSheetModel::new);
+		ClientEvents.onTick(LightSheets::tick);
+		ClientEvents.onLevelChange(level -> clear());
+		ClientEvents.onRender(LightSheets::render);
 		LightPulses.register();
 	}
 

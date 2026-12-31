@@ -1,13 +1,12 @@
 package net.mcreator.fbab.client;
 
+import net.minecraft.util.TriState;
+import net.mcreator.fbab.compat.QuadEmitter;
+import net.mcreator.fbab.compat.EmittingModel;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Predicate;
 
-import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -23,7 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.mcreator.fbab.dome.DomeContent;
 
 /** Cada bloque de campo dibuja en la malla del chunk los trozos de cupula que le tocan. */
-final class DomeFieldModel implements BlockStateModel {
+final class DomeFieldModel implements EmittingModel {
 	private final BlockStateModel model;
 
 	DomeFieldModel(BlockStateModel model) {
@@ -31,7 +30,7 @@ final class DomeFieldModel implements BlockStateModel {
 	}
 
 	@Override
-	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest) {
+	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 		DomeWater.emitSurface(emitter, level, pos);
 		DomeRenderer.forEachCell(pos, (mesh, patches) -> DomeWater.emit(emitter, level, pos, pos, mesh, patches));
 		DomeRenderer.forEachPatch(level, pos, (mesh, patch) -> {
@@ -91,9 +90,9 @@ final class DomeFieldModel implements BlockStateModel {
 			DomeMesh.Vertex[] corners = {a, b, c, d};
 			for (int i = 0; i < 4; i++) {
 				DomeMesh.Vertex p = corners[i];
-				emitter.pos(i, p.x() + x, p.y() + y, p.z() + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color).lightmap(i, LightSheets.FULL_BRIGHT);
+				emitter.pos(i, p.x() + x, p.y() + y, p.z() + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 			}
-			emitter.nominalFace(inside ? face.getOpposite() : face).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).emissive(true).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
+			emitter.nominalFace(inside ? face.getOpposite() : face).cullFace(null).sprite(sprite, ChunkSectionLayer.TRANSLUCENT).emissive(true).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
 		});
 	}
 

@@ -1,12 +1,11 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.mcreator.fbab.compat.QuadEmitter;
+import net.mcreator.fbab.compat.MutableQuadView;
+import net.mcreator.fbab.compat.EmittingModel;
 import java.util.List;
-import java.util.function.Predicate;
 
-import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
@@ -22,7 +21,7 @@ import net.mcreator.fbab.emitter.LightPassage;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 /** Modelo de un bloque de luz que no se dibuja mientras LightSheets lo esta animando. */
-final class LightSheetModel implements BlockStateModel {
+final class LightSheetModel implements EmittingModel {
 
 	private final BlockStateModel model;
 
@@ -31,7 +30,7 @@ final class LightSheetModel implements BlockStateModel {
 	}
 
 	@Override
-	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest) {
+	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 		if (LightSheets.shouldDrawBlock(pos)) {
 			LightEnds.Fade fade = LightEnds.fadeAt(pos);
 			if (fade != null) {
@@ -39,7 +38,7 @@ final class LightSheetModel implements BlockStateModel {
 				emitter.pushTransform(quad -> fade(quad, fade, facing));
 			}
 			emitter.pushTransform(LightLook::apply);
-			model.emitQuads(emitter, level, pos, state, random, cullTest);
+			emitter.emitModel(model, level, pos, state, random);
 			emitter.popTransform();
 			if (fade != null)
 				emitter.popTransform();
@@ -50,7 +49,7 @@ final class LightSheetModel implements BlockStateModel {
 		Direction beam = state.getValue(LightPassage.BEAM).direction;
 		if (beam != null) {
 			BlockState wire = ForerunnerBridgesAndBarriersModBlocks.LIGHT_WIRE.defaultBlockState().setValue(DirectionalBlock.FACING, beam);
-			Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(wire).emitQuads(emitter, level, pos, wire, random, side -> false);
+			emitter.emitModel(Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(wire), level, pos, wire, random);
 		}
 	}
 

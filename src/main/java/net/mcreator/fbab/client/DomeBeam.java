@@ -1,11 +1,11 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.mcreator.fbab.dome.Dome;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;

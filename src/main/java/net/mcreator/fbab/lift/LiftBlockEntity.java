@@ -697,6 +697,13 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	@Override
+	public void onLoad() {
+		super.onLoad();
+		if (level.isClientSide())
+			net.mcreator.fbab.compat.ClientEvents.loaded(this);
+	}
+
+	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		height = Math.clamp(input.getIntOr("height", DEFAULT_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);

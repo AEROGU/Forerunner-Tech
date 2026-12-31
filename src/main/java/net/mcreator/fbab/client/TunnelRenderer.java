@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -17,9 +18,6 @@ import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -44,7 +42,6 @@ import net.mcreator.fbab.dome.DomeTunnel;
  *
  * El recorrido se calcula una vez, al encenderse o al cambiar el terreno; aqui solo se dibuja.
  */
-@Environment(EnvType.CLIENT)
 final class TunnelRenderer {
 	private static final int RECOMPUTE_TICKS = 10, CHECKS_PER_TICK = 300, REFRESH_TICKS = 4;
 	private static final double VIEW_DISTANCE = 160;

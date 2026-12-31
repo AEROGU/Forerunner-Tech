@@ -1,5 +1,9 @@
 package net.mcreator.fbab.client;
 
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,15 +27,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import it.unimi.dsi.fastutil.floats.FloatPredicate;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -65,7 +60,6 @@ import net.mcreator.fbab.dome.DomeReach;
  *
  * El cliente sabe que domos hay mirando los emisores cargados; no necesita paquetes propios.
  */
-@Environment(EnvType.CLIENT)
 public final class DomeRenderer {
 	static final int SHADE = 225;
 	/** Lo que la cupula deja pasar: con esto, un brillo dibujado encima se ve igual que debajo de ella. */
@@ -176,12 +170,12 @@ public final class DomeRenderer {
 	public static void register() {
 		registerScreen();
 		DomeHeat.register();
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> context.state().is(DomeContent.FIELD) ? new DomeFieldModel(model) : model));
-		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> {
+		ClientEvents.modifyModels(state -> state.is(DomeContent.FIELD), DomeFieldModel::new);
+		ClientEvents.onBlockEntityLoad(entity -> {
 			if (entity instanceof DomeEmitterBlockEntity emitter)
 				EMITTERS.add(emitter);
 		});
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+		ClientEvents.onChunkLoad(chunk -> {
 			for (BlockEntity entity : chunk.getBlockEntities().values()) {
 				if (entity instanceof DomeEmitterBlockEntity emitter) {
 					EMITTERS.add(emitter);
@@ -189,8 +183,8 @@ public final class DomeRenderer {
 				}
 			}
 		});
-		ClientTickEvents.END_LEVEL_TICK.register(DomeRenderer::tick);
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		ClientEvents.onTick(DomeRenderer::tick);
+		ClientEvents.onLevelChange(level -> {
 			VIEWS.clear();
 			GHOSTS.clear();
 			DomeArcs.clear();
@@ -198,11 +192,11 @@ public final class DomeRenderer {
 			EMITTERS.removeIf(emitter -> emitter.getLevel() != level);
 			LOADED_WITH_CHUNK.clear();
 		});
-		LevelRenderEvents.COLLECT_SUBMITS.register(DomeRenderer::render);
+		ClientEvents.onRender(DomeRenderer::render);
 		// El campo choca por bloques, pero su contorno no debe verse sobre la superficie lisa.
-		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
-			ClientLevel level = Minecraft.getInstance().level;
-			return level == null || !DomeContent.isField(level.getBlockState(outline.pos()));
+		NeoForge.EVENT_BUS.addListener((ExtractBlockOutlineRenderStateEvent event) -> {
+			if (DomeContent.isField(event.getBlockState()))
+				event.setCanceled(true);
 		});
 	}
 

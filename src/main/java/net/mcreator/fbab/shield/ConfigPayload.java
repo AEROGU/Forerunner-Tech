@@ -1,10 +1,10 @@
 package net.mcreator.fbab.shield;
 
+import net.mcreator.fbab.compat.Net;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -57,6 +57,6 @@ public record ConfigPayload(Map<ForerunnerConfig.Value, Integer> values, boolean
 			ForerunnerConfig.set(values);
 			ForerunnerBridgesAndBarriersMod.LOGGER.info("{} ha cambiado la configuracion: {}", player.getPlainTextName(), values);
 		}
-		ServerPlayNetworking.send(player, current(editable));
+		Net.send(player, current(editable));
 	}
 }

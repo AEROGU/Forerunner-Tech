@@ -1,13 +1,13 @@
 package net.mcreator.fbab.building;
 
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraft.world.InteractionResult;
+import net.mcreator.fbab.compat.Net;
+import net.mcreator.fbab.compat.Content;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
 
 /**
  * Bloques de construccion que casan con el bloque conductor. Nada de este paquete lo genera
@@ -62,10 +61,15 @@ public final class BuildingContent {
 		PANEL_ON = sound("forerunner_panel_on");
 		PANEL_OFF = sound("forerunner_panel_off");
 		PANEL = register("forerunner_panel", ForerunnerPanelBlock::new, state -> state.getValue(ForerunnerPanelBlock.POWERED) ? 7 : 3);
-		PANEL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_panel"), FabricBlockEntityTypeBuilder.create(ForerunnerPanelBlockEntity::new, PANEL).build());
-		PayloadTypeRegistry.serverboundPlay().register(SetPanelPayload.TYPE, SetPanelPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SetPanelPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-		UseBlockCallback.EVENT.register(ForerunnerPanelBlock::openMenu);
+		PANEL_ENTITY = Content.blockEntity(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_panel"), ForerunnerPanelBlockEntity::new, PANEL);
+		Net.toServer(SetPanelPayload.TYPE, SetPanelPayload.CODEC, (payload, player) -> payload.handle(player));
+		NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+			InteractionResult result = ForerunnerPanelBlock.openMenu(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
+			if (result != InteractionResult.PASS) {
+				event.setCanceled(true);
+				event.setCancellationResult(result);
+			}
+		});
 	}
 
 	public static SoundEvent sound(String name) {
@@ -78,7 +82,7 @@ public final class BuildingContent {
 		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
 		Block block = Blocks.register(ResourceKey.create(Registries.BLOCK, id), factory, BlockBehaviour.Properties.of().sound(BlockSoundSets.STONE).strength(2f, RESISTANCE).requiresCorrectToolForDrops().lightLevel(light));
 		Item item = Items.registerItem(ResourceKey.create(Registries.ITEM, id), properties -> new BlockItem(block, properties), new Item.Properties());
-		CreativeModeTabEvents.modifyOutputEvent(ForerunnerBridgesAndBarriersModTabs.TAB_FORERUNNER_TECH).register(output -> output.accept(item));
+		Content.addToTab(item);
 		return block;
 	}
 }

@@ -26,8 +26,8 @@ public abstract class FluidRendererMixin {
 		DomeFieldBlock.drawUnlit(() -> original.call(level, pos, output, state, fluid));
 	}
 
-	@WrapOperation(method = "tesselate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidRenderer;shouldRenderFace(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/material/FluidState;)Z"))
-	private boolean fbab$hideSide(FluidState fluid, BlockState state, Direction face, FluidState next, Operation<Boolean> original, @Local(argsOnly = true) BlockAndTintGetter level, @Local(argsOnly = true) BlockPos pos) {
+	@WrapOperation(method = "tesselate", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidRenderer;shouldRenderFace(Lnet/minecraft/world/level/material/FluidState;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;Lnet/minecraft/world/level/block/state/BlockState;)Z"))
+	private boolean fbab$hideSide(FluidState fluid, BlockState state, Direction face, BlockState next, Operation<Boolean> original, @Local(argsOnly = true) BlockAndTintGetter level, @Local(argsOnly = true) BlockPos pos) {
 		return original.call(fluid, state, face, next) && !DomeWater.hides(level, pos, face);
 	}
 

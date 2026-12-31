@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -10,13 +11,9 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +25,6 @@ import net.mcreator.fbab.dome.Dome;
  * de los que ya lo estaban, como si lo activaran ellos. Es solo un dibujo: cada emisor sigue
  * necesitando su senal.
  */
-@Environment(EnvType.CLIENT)
 final class DomeArcs {
 	/** Ticks que tarda en llegar: unos fijos y otros por bloque. Va por delante del haz del domo que enciende. */
 	private static final float GROW_TICKS = 3, GROW_TICKS_PER_BLOCK = 0.1f, FADE_TICKS = 7;

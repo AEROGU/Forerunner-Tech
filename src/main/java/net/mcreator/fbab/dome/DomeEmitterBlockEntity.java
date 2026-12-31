@@ -1,10 +1,11 @@
 package net.mcreator.fbab.dome;
 
+import net.minecraft.world.MenuProvider;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -30,7 +31,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** Guarda el radio elegido y mantiene al dia el campo de su domo. */
-public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos> {
+public class DomeEmitterBlockEntity extends BlockEntity implements MenuProvider {
 	private int radius = Dome.DEFAULT_RADIUS;
 	private int time;
 	private final SimpleContainer fuel = new SimpleContainer(1) {
@@ -124,8 +125,14 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 	private void send(ServerLevel level, @Nullable DomeReach reach, List<DomeTunnel> tunnels, int age) {
 		List<BlockPos> emitters = reach != null ? reach.union().stream().map(Dome::center).toList() : tunnels.isEmpty() ? List.of(worldPosition) : tunnels.stream().map(DomeTunnel::center).toList();
 		DomeHeatPayload payload = new DomeHeatPayload(emitters, age);
-		for (ServerPlayer player : PlayerLookup.tracking(this))
-			ServerPlayNetworking.send(player, payload);
+		PacketDistributor.sendToPlayersTrackingChunk(level, ChunkPos.containing(worldPosition), payload);
+	}
+
+	@Override
+	public void onLoad() {
+		super.onLoad();
+		if (level.isClientSide())
+			net.mcreator.fbab.compat.ClientEvents.loaded(this);
 	}
 
 	@Override
@@ -145,9 +152,10 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 		return new DomeEmitterMenu(id, inventory, this);
 	}
 
+	/** El menu necesita saber de que emisor es. Va aqui para que llegue tambien cuando lo abre un espectador. */
 	@Override
-	public BlockPos getScreenOpeningData(ServerPlayer player) {
-		return worldPosition;
+	public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+		buffer.writeBlockPos(worldPosition);
 	}
 
 	void serverTick(ServerLevel level, BlockState state) {

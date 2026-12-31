@@ -1,5 +1,6 @@
 package net.mcreator.fbab.shield;
 
+import net.mcreator.fbab.compat.Net;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -14,15 +15,12 @@ import org.jetbrains.annotations.Nullable;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
@@ -334,7 +332,6 @@ public final class LightShields extends SavedData {
 	}
 
 	private static void send(ServerLevel level, Vec3 point, double range, CustomPacketPayload payload) {
-		for (ServerPlayer player : PlayerLookup.around(level, point, range))
-			ServerPlayNetworking.send(player, payload);
+		Net.sendAround(level, point, range, payload);
 	}
 }

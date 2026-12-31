@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -16,9 +17,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -34,7 +32,6 @@ import net.mcreator.fbab.dome.DomeReach;
  *
  * Cambia en cada fotograma, asi que no va en la malla de los chunks, pero son pocos trozos.
  */
-@Environment(EnvType.CLIENT)
 final class DomeFade {
 	static final DomeFade NONE = new DomeFade(LongSet.of(), List.of(), null, null, null);
 	/** Ultimos bloques en los que se debilita. */

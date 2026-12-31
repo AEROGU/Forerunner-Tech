@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.LevelSubmitContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
@@ -11,13 +13,6 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -39,7 +34,6 @@ import net.mcreator.fbab.lift.LiftBlockEntity;
  * de luz y chispas. En los de techo cuelga de la base hasta el suelo. Dibuja tambien el freno de
  * emergencia. Es solo un dibujo del cliente; quien mueve a la gente es LiftBlockEntity.
  */
-@Environment(EnvType.CLIENT)
 public final class LiftRenderer {
 	private static final int SHELL = 0x7A55FF, CORE = 0x93A6FF, RING = 0xC9B0FF, MOTE = 0xE6DCFF;
 	private static final float RADIUS = (float) LiftBlockEntity.BEAM_RADIUS, CORE_RADIUS = 0.24f;
@@ -110,10 +104,10 @@ public final class LiftRenderer {
 			if (minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof LiftBlockEntity lift)
 				minecraft.gui.setScreen(new LiftScreen(lift));
 		};
-		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> add(entity, false));
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(entity -> add(entity, true)));
-		ClientTickEvents.END_LEVEL_TICK.register(LiftRenderer::tick);
-		LevelRenderEvents.COLLECT_SUBMITS.register(LiftRenderer::render);
+		ClientEvents.onBlockEntityLoad(entity -> add(entity, false));
+		ClientEvents.onChunkLoad(chunk -> chunk.getBlockEntities().values().forEach(entity -> add(entity, true)));
+		ClientEvents.onTick(LiftRenderer::tick);
+		ClientEvents.onRender(LiftRenderer::render);
 	}
 
 	private static void add(BlockEntity entity, boolean withChunk) {

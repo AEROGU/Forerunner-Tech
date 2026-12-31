@@ -139,7 +139,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `light_transparency`: lo transparentes que se ven los puentes, las barreras, la luz blanda y los domos, en porcentaje, de 45 (más sólidos) a 90 (apenas se ven). Es personal: solo cambia lo que ves tú.
 - `projectile_damage`: cuánto dañan a las luces algunos proyectiles, separados por comas. `mod:proyectil=x2` duplica su daño normal y `mod:proyectil=12` hace que siempre sea 12.
 
-Todo menos `projectile_damage` se puede cambiar dentro del juego y sin reiniciar: con el botón de configuración de [Mod Menu](https://modrinth.com/mod/modmenu) (opcional) o con el comando `/forerunner_config`. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor si lo editas a mano.
+Todo menos `projectile_damage` se puede cambiar dentro del juego y sin reiniciar: con el botón *Configurar* de la lista de mods o con el comando `/forerunner_config`. El archivo se lee una sola vez al arrancar, así que reinicia el juego o el servidor si lo editas a mano.
 
 En un servidor manda la configuración del servidor. La pantalla la muestra, y solo los operadores pueden cambiarla. La excepción es `light_transparency`, que cada jugador elige para sí.
 
@@ -173,7 +173,7 @@ Todos los emisores, el receptor, el elevador y los bloques Forerunner están en 
 
 El emisor de domo es caro a propósito, para equilibrar el PVP en servidores grandes y que no se abuse de él. Para disfrutar del mod en un jugador o en LAN con amigos, este datapack lo abarata: cambia el lingote de netherite por un **bloque de redstone**. Los demás ingredientes son los mismos.
 
-**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.2.1-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.2.1 en Minecraft 26.4)
+**[Descargar el datapack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.2.1-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, para la versión 3.2.1 en Minecraft 26.4, con Fabric o NeoForge)
 
 #### Cómo usarlo
 
@@ -228,9 +228,10 @@ Desde entonces, la receta barata vale para todos; sin el datapack, la receta usa
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.2.1) |
+| 26.4 | Fabric, NeoForge | Versión actual (3.2.1) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |
+| 1.21.1 | NeoForge | Versión actual (3.2.1) |
 | 1.19.2 | Forge | Versión anterior |
 | 1.18.2 | Forge | Versión anterior |
 
@@ -240,7 +241,7 @@ Idiomas: inglés y español (España, México y Argentina).
 
 ## Para desarrolladores
 
-El mod está hecho con [MCreator](https://mcreator.net). Abre `forerunner_bridges_and_barriers.mcreator` en MCreator 2026.2 con el generador de NeoForge 26.1.2.
+El mod está hecho con [MCreator](https://mcreator.net). Esta rama (`NeoForge-26.4`) es distinta: se portó a mano y se compila con Gradle (`gradlew build`), porque MCreator sobrescribiría el código portado.
 
 - **Alcance.** Cada bloque de luz tiene la propiedad de estado `lightpower` (entero de 0 a 128, valor por defecto 1), definida en MCreator en las propiedades personalizadas del bloque. El emisor coloca la primera luz con `lightpower` igual a la longitud configurada y cada luz coloca la siguiente con uno menos, así que el valor es el alcance restante.
 - **Configuración.** `ForerunnerConfig` (`src/main/java/net/mcreator/fbab/config/`) es la única fuente de verdad de la longitud configurada. Es código escrito a mano, no generado por MCreator, y no depende de NeoForge ni de Fabric, así que es el mismo archivo en todas las ramas. Los procedimientos lo leen con un bloque `java_code_get` que llama a `ForerunnerConfig.maxLightLength()`. El tope duro, `MAX_SUPPORTED_LIGHT_LENGTH`, debe coincidir con el máximo de la propiedad `lightpower` de los cuatro bloques de luz; subirlo significa más estados de bloque (6 direcciones x valores+1 por bloque).

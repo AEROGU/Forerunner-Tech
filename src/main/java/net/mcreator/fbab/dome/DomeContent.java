@@ -1,20 +1,17 @@
 package net.mcreator.fbab.dome;
 
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
 
-import net.minecraft.core.BlockPos;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.mcreator.fbab.compat.Net;
+import net.mcreator.fbab.compat.Events;
+import net.mcreator.fbab.compat.Content;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.world.inventory.MenuType;
 import java.util.EnumSet;
 import java.util.function.Function;
 
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -35,7 +32,6 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 import net.mcreator.fbab.block.LightWireBlock;
-import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
 
 /**
  * Registro de todo lo del domo. Nada de este paquete lo genera MCreator: lo llama el bloque de
@@ -59,15 +55,17 @@ public final class DomeContent {
 		EMITTER = block("dome_emitter", DomeEmitterBlock::new);
 		FIELD = block("dome_field", DomeFieldBlock::new);
 		EMITTER_ITEM = Items.registerItem(ResourceKey.create(Registries.ITEM, id("dome_emitter")), properties -> new BlockItem(EMITTER, properties), new Item.Properties());
-		EMITTER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("dome_emitter"), FabricBlockEntityTypeBuilder.create(DomeEmitterBlockEntity::new, EMITTER).build());
-		EMITTER_MENU = Registry.register(BuiltInRegistries.MENU, id("dome_emitter"), new ExtendedMenuType<>(DomeEmitterMenu::new, BlockPos.STREAM_CODEC));
-		STEAM = Registry.register(BuiltInRegistries.PARTICLE_TYPE, id("steam"), FabricParticleTypes.simple());
-		CreativeModeTabEvents.modifyOutputEvent(ForerunnerBridgesAndBarriersModTabs.TAB_FORERUNNER_TECH).register(output -> output.accept(EMITTER_ITEM));
-		PayloadTypeRegistry.serverboundPlay().register(SetDomeRadiusPayload.TYPE, SetDomeRadiusPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(DomeHeatPayload.TYPE, DomeHeatPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SetDomeRadiusPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-		ServerTickEvents.END_LEVEL_TICK.register(level -> DomeFields.get(level).tick(level));
-		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> findRainCover(chunk));
+		EMITTER_ENTITY = Content.blockEntity(id("dome_emitter"), DomeEmitterBlockEntity::new, EMITTER);
+		EMITTER_MENU = Registry.register(BuiltInRegistries.MENU, id("dome_emitter"), IMenuTypeExtension.create((id, inventory, data) -> new DomeEmitterMenu(id, inventory, data.readBlockPos())));
+		STEAM = Registry.register(BuiltInRegistries.PARTICLE_TYPE, id("steam"), new SimpleParticleType(false));
+		Content.addToTab(EMITTER_ITEM);
+		Net.toClient(DomeHeatPayload.TYPE, DomeHeatPayload.CODEC);
+		Net.toServer(SetDomeRadiusPayload.TYPE, SetDomeRadiusPayload.CODEC, (payload, player) -> payload.handle(player));
+		Events.onLevelTick(level -> DomeFields.get(level).tick(level));
+		NeoForge.EVENT_BUS.addListener((ChunkEvent.Load event) -> {
+			if (!event.getLevel().isClientSide())
+				findRainCover(event.getChunk());
+		});
 	}
 
 	/** Los mundos guardados antes de que esos bloques detuvieran la lluvia aun la dejan pasar: la altura a la que cae se guarda. */

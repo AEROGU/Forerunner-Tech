@@ -1,23 +1,19 @@
 package net.mcreator.fbab.client;
 
+import net.minecraft.util.TriState;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.LevelSubmitContext;
+import net.mcreator.fbab.compat.QuadEmitter;
+import net.mcreator.fbab.compat.EmittingModel;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Predicate;
 
-import org.jetbrains.annotations.Nullable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
-import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -44,7 +40,6 @@ import net.mcreator.fbab.door.ForerunnerDoorBlockEntity;
  * Dibuja la puerta: el marco y las hojas cerradas, dentro de las mallas de los chunks, y las hojas aparte solo
  * mientras se mueven.
  */
-@Environment(EnvType.CLIENT)
 public final class DoorRenderer {
 	/** Al terminar de cerrarse se siguen dibujando hasta que la malla del chunk ya las tenga. */
 	private static final int HANDOVER_TICKS = 6;
@@ -63,8 +58,8 @@ public final class DoorRenderer {
 
 	public static void register() {
 		ForerunnerDoorBlockEntity.moved = door -> MOVING.put(door, door.getLevel().getGameTime());
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> context.state().is(DoorContent.DOOR) ? new Model(model) : model));
-		LevelRenderEvents.COLLECT_SUBMITS.register(DoorRenderer::render);
+		ClientEvents.modifyModels(state -> state.is(DoorContent.DOOR), Model::new);
+		ClientEvents.onRender(DoorRenderer::render);
 	}
 
 	private static TextureAtlasSprite sprite(DoorShape.Skin skin, BlockState state) {
@@ -123,9 +118,9 @@ public final class DoorRenderer {
 	}
 
 	/** Cada bloque pone en la malla del chunk los trozos que le tocan. */
-	private record Model(BlockStateModel model) implements BlockStateModel {
+	private record Model(BlockStateModel model) implements EmittingModel {
 		@Override
-		public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest) {
+		public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 			boolean open = state.getValue(ForerunnerDoorBlock.OPEN);
 			DoorShape shape = DoorShape.of(state);
 			emit(emitter, state, shape.frame, open ? OPEN : CLOSED, TriState.DEFAULT);
@@ -149,10 +144,8 @@ public final class DoorRenderer {
 					for (int i = 0; i < 4; i++) {
 						float[] v = quad[i];
 						emitter.pos(i, DoorShape.x(facing, v) - right.getStepX() * (column - 1), v[1] - row, DoorShape.z(facing, v) - right.getStepZ() * (column - 1)).uv(i, sprite.getU(v[3]), sprite.getV(v[4])).color(i, glow ? glowColor : WHITE);
-						if (glow)
-							emitter.lightmap(i, LightSheets.FULL_BRIGHT);
 					}
-					emitter.nominalFace(side).cullFace(null).chunkLayer(glow ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.SOLID).emissive(glow).ambientOcclusion(glow ? TriState.FALSE : corners);
+					emitter.nominalFace(side).cullFace(null).sprite(sprite, glow ? ChunkSectionLayer.TRANSLUCENT : ChunkSectionLayer.SOLID).emissive(glow).ambientOcclusion(glow ? TriState.FALSE : corners);
 					if (glow)
 						emitter.shadeDirectionOverride(Direction.UP);
 					emitter.emit();

@@ -1,19 +1,17 @@
 package net.mcreator.fbab.client;
 
+import net.minecraft.util.TriState;
+import net.mcreator.fbab.compat.QuadEmitter;
+import net.mcreator.fbab.compat.MutableQuadView;
+import net.mcreator.fbab.compat.EmittingModel;
 import java.util.List;
-import java.util.function.Predicate;
 
-import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -21,7 +19,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * Bloque que alumbra pero recibe la sombra de las esquinas como los de al lado. El juego se la quita a todo
  * lo que da luz, y en una pared a la sombra se veria como un cuadro mas claro.
  */
-record ShadedLightModel(BlockStateModel model) implements BlockStateModel {
+record ShadedLightModel(BlockStateModel model) implements EmittingModel {
 	/** Las lineas que brillan se quedan sin sombra. */
 	private static boolean shade(MutableQuadView quad) {
 		if (quad.ambientOcclusion() == TriState.DEFAULT && !quad.emissive() && quad.lightmap(0) == 0)
@@ -30,9 +28,9 @@ record ShadedLightModel(BlockStateModel model) implements BlockStateModel {
 	}
 
 	@Override
-	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, Predicate<@Nullable Direction> cullTest) {
+	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 		emitter.pushTransform(ShadedLightModel::shade);
-		model.emitQuads(emitter, level, pos, state, random, cullTest);
+		emitter.emitModel(model, level, pos, state, random);
 		emitter.popTransform();
 	}
 

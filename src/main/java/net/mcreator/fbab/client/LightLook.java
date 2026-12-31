@@ -1,9 +1,7 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.MutableQuadView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.SectionPos;
@@ -20,7 +18,6 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
  * Las texturas ya son translucidas y un color solo puede aclararlas. Para verlas mas opacas se usan otras iguales
  * ("_solid") con toda la opacidad multiplicada por SOLID_GAIN.
  */
-@Environment(EnvType.CLIENT)
 final class LightLook {
 	private static final float SOLID_GAIN = 255 / 178f;
 	/** Transparencia de las texturas normales, en porcentaje. */
@@ -36,8 +33,8 @@ final class LightLook {
 	static void register() {
 		read();
 		// La luz que hay dentro de los emisores encendidos forma parte de sus modelos.
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitEmitter(context.state()) ? new LitEmitterModel(model) : model));
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitBuilding(context.state()) ? new ShadedLightModel(model) : model));
+		ClientEvents.modifyModels(LightLook::isLitEmitter, LitEmitterModel::new);
+		ClientEvents.modifyModels(LightLook::isLitBuilding, ShadedLightModel::new);
 	}
 
 	private static boolean isLitBuilding(BlockState state) {
