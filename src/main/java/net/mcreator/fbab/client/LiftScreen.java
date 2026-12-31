@@ -2,10 +2,8 @@ package net.mcreator.fbab.client;
 
 import java.util.function.IntConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -21,7 +19,6 @@ import net.mcreator.fbab.lift.SetLiftPayload;
  * Interfaz del elevador: elige la altura, salvo en los de techo, a cuantos bloques te deja y lo rapido que
  * sube, si no lo ha fijado el servidor. Con Escape no cambia nada.
  */
-@Environment(EnvType.CLIENT)
 final class LiftScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.gravity_lift.";
 	private static final int WIDTH = 220, ROW = 26;
@@ -77,17 +74,17 @@ final class LiftScreen extends Screen {
 
 	private void accept() {
 		if (liftHeight != originalHeight || forward != originalForward || speed != originalSpeed)
-			ClientPlayNetworking.send(new SetLiftPayload(pos, liftHeight, forward, speed));
+			ClientEvents.sendToServer(new SetLiftPayload(pos, liftHeight, forward, speed));
 		onClose();
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		super.extractRenderState(graphics);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+		super.render(graphics, mouseX, mouseY, partial);
 		int hints = top() + (hanging ? 2 : 3) * ROW + 4;
-		graphics.centeredText(font, title, width / 2, top() - 22, 0xFFFFFFFF);
-		graphics.centeredText(font, Component.translatable(KEY + "hint"), width / 2, hints, 0xFFC8B4FF);
-		graphics.centeredText(font, Component.translatable(KEY + "leave"), width / 2, hints + 12, 0xFFC8B4FF);
+		graphics.drawCenteredString(font, title, width / 2, top() - 22, 0xFFFFFFFF);
+		graphics.drawCenteredString(font, Component.translatable(KEY + "hint"), width / 2, hints, 0xFFC8B4FF);
+		graphics.drawCenteredString(font, Component.translatable(KEY + "leave"), width / 2, hints + 12, 0xFFC8B4FF);
 	}
 
 	@Override

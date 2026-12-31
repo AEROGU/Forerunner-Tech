@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
@@ -11,16 +12,10 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -39,7 +34,6 @@ import net.mcreator.fbab.lift.LiftBlockEntity;
  * de luz y chispas. En los de techo cuelga de la base hasta el suelo. Dibuja tambien el freno de
  * emergencia. Es solo un dibujo del cliente; quien mueve a la gente es LiftBlockEntity.
  */
-@Environment(EnvType.CLIENT)
 public final class LiftRenderer {
 	private static final int SHELL = 0x7A55FF, CORE = 0x93A6FF, RING = 0xC9B0FF, MOTE = 0xE6DCFF;
 	private static final float RADIUS = (float) LiftBlockEntity.BEAM_RADIUS, CORE_RADIUS = 0.24f;
@@ -108,12 +102,12 @@ public final class LiftRenderer {
 		LiftBlock.screenOpener = pos -> {
 			Minecraft minecraft = Minecraft.getInstance();
 			if (minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof LiftBlockEntity lift)
-				minecraft.gui.setScreen(new LiftScreen(lift));
+				minecraft.setScreen(new LiftScreen(lift));
 		};
-		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> add(entity, false));
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> chunk.getBlockEntities().values().forEach(entity -> add(entity, true)));
-		ClientTickEvents.END_LEVEL_TICK.register(LiftRenderer::tick);
-		LevelRenderEvents.COLLECT_SUBMITS.register(LiftRenderer::render);
+		ClientEvents.onBlockEntityLoad(entity -> add(entity, false));
+		ClientEvents.onChunkLoad(entities -> entities.forEach(entity -> add(entity, true)));
+		ClientEvents.onTick(LiftRenderer::tick);
+		ClientEvents.onRender(LiftRenderer::render);
 	}
 
 	private static void add(BlockEntity entity, boolean withChunk) {
@@ -143,7 +137,7 @@ public final class LiftRenderer {
 			view.length = view.fresh ? view.lastLength : Mth.lerp(0.3f, view.length, (float) lift.beamLength());
 			view.fresh = false;
 			if ((ticks + lift.getBlockPos().hashCode() % LOOK_TICKS) % LOOK_TICKS == 0)
-				view.screened = screened(level, minecraft.gameRenderer.mainCamera().position(), lift.getBlockPos(), bottom(lift, view.length), view.length);
+				view.screened = screened(level, minecraft.gameRenderer.getMainCamera().getPosition(), lift.getBlockPos(), bottom(lift, view.length), view.length);
 			if (lift.isActive() && minecraft.player != null && (view.hum == null || view.hum.isStopped()) && LiftHum.distance(lift, minecraft.player) < LiftHum.RANGE) {
 				view.hum = new LiftHum(lift);
 				minecraft.getSoundManager().play(view.hum);
@@ -175,12 +169,12 @@ public final class LiftRenderer {
 		return !state.isAir() && (LightShape.of(state) != null || state.getBlock() instanceof HalfTransparentBlock || state.getBlock() instanceof BeaconBeamBlock || state.getFluidState().isEmpty() == wet);
 	}
 
-	private static void render(LevelSubmitContext context) {
+	private static void render(SubmitContext context) {
 		if (VIEWS.isEmpty())
 			return;
-		float partial = context.levelState().worldPartialTicks;
+		float partial = context.partial();
 		double now = ticks + partial;
-		Vec3 camera = context.levelState().cameraRenderState.pos;
+		Vec3 camera = context.camera();
 		for (Map.Entry<LiftBlockEntity, View> entry : VIEWS.entrySet()) {
 			View view = entry.getValue();
 			LiftBlockEntity lift = entry.getKey();
@@ -197,7 +191,7 @@ public final class LiftRenderer {
 			if (lift.isReserve() || age < CUSHION_TICKS) {
 				boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, new Vec3(pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5), null);
 				boolean reserve = lift.isReserve();
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> drawCushion(p, buffer, eye, (float) age, reserve, now));
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> drawCushion(p, buffer, eye, (float) age, reserve, now));
 			}
 			if (power <= 0 || full <= 0.2f)
 				continue;
@@ -218,9 +212,9 @@ public final class LiftRenderer {
 					count++;
 			}
 			if (count > 0)
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, false, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, true));
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, false, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, true));
 			if (count < beam.veiled.length)
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, false));
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, true, (p, buffer) -> draw(p, buffer, eye, beam, strength, now, seed, false));
 		}
 	}
 

@@ -1,20 +1,19 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.Sections;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.util.TriState;
+import net.mcreator.fbab.compat.QuadEmitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -22,7 +21,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 
 import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeContent;
@@ -35,7 +33,6 @@ import net.mcreator.fbab.dome.DomeFieldBlock;
  * trozos. Ahi esas caras no se dibujan, y en su lugar el agua acaba en la misma curva que el campo.
  * Lo leen los hilos que construyen los chunks.
  */
-@Environment(EnvType.CLIENT)
 public final class DomeWater {
 	/** Lo que oscurece el juego las caras de los lados. */
 	private static final float SHADE = 0.8f;
@@ -66,7 +63,7 @@ public final class DomeWater {
 		BlockPos below = field.below();
 		int dx = field.getX() - dome.center().getX(), dz = field.getZ() - dome.center().getZ();
 		BlockPos inward = Math.abs(dx) >= Math.abs(dz) ? below.offset(-Integer.signum(dx), 0, 0) : below.offset(0, 0, -Integer.signum(dz));
-		top = level.getBlockState(below).isSolidRender() || isFlooded(level, inward, dome) ? Float.NaN : ownTop(level, below, dome);
+		top = level.getBlockState(below).isSolidRender(level, below) || isFlooded(level, inward, dome) ? Float.NaN : ownTop(level, below, dome);
 		return Float.isInfinite(top) ? Float.NaN : top;
 	}
 
@@ -96,7 +93,7 @@ public final class DomeWater {
 			return Float.NaN;
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int i = 0; i < 9; i++) {
-			if (i != 4 && !isCalm(level, pos.setWithOffset(water, i % 3 - 1, 0, i / 3 - 1)) && !level.getBlockState(pos).isSolidRender())
+			if (i != 4 && !isCalm(level, pos.setWithOffset(water, i % 3 - 1, 0, i / 3 - 1)) && !level.getBlockState(pos).isSolidRender(level, pos))
 				return Float.NaN;
 		}
 		return surfaceOf(level, water);
@@ -288,7 +285,7 @@ public final class DomeWater {
 			if (facing <= most)
 				continue;
 			BlockState state = level.getBlockState(pos.setWithOffset(field, dx, dy, dz));
-			if (state.is(DomeContent.FIELD) || state.isSolidRender())
+			if (state.is(DomeContent.FIELD) || state.isSolidRender(level, pos))
 				continue;
 			most = facing;
 			best = pos.immutable();
@@ -314,7 +311,7 @@ public final class DomeWater {
 		int color = 0xFF000000 | Math.round((tint >> 16 & 255) * SHADE) << 16 | Math.round((tint >> 8 & 255) * SHADE) << 8 | Math.round((tint & 255) * SHADE);
 		for (DomeMesh.Patch patch : patches) {
 			List<DomeMesh.Vertex> shape = Float.isFinite(top) ? DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, top)) : patch.shape();
-			Direction face = Direction.getApproximateNearest(-patch.middle().x, -patch.middle().y, -patch.middle().z);
+			Direction face = Direction.getNearest(-patch.middle().x, -patch.middle().y, -patch.middle().z);
 			for (List<DomeMesh.Vertex> piece : columns(level, cell, mesh.dome, shape)) {
 				DomeRenderer.quads(piece, true, (a, b, c, d) -> {
 					DomeMesh.Vertex[] corners = {a, b, c, d};
@@ -322,15 +319,14 @@ public final class DomeWater {
 						DomeMesh.Vertex p = corners[i];
 						emitter.pos(i, p.x() * scale + x, p.y() * scale + y, p.z() * scale + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 					}
-					emitter.nominalFace(face).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
-					DomeFieldBlock.drawUnlit(emitter::emit);
+					emitter.nominalFace(face).emit();
 				});
 			}
 		}
 	}
 
 	private static TextureAtlasSprite sprite() {
-		return Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(Fluids.WATER.defaultFluidState()).stillMaterial().sprite();
+		return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ResourceLocation.withDefaultNamespace("block/water_still"));
 	}
 
 	/**
@@ -379,7 +375,7 @@ public final class DomeWater {
 
 	private static boolean isDry(BlockGetter level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
-		return state.getFluidState().isEmpty() && !state.is(DomeContent.FIELD) && !state.isSolidRender();
+		return state.getFluidState().isEmpty() && !state.is(DomeContent.FIELD) && !state.isSolidRender(level, pos);
 	}
 
 	/** @param inner si es la parte que queda dentro de la cupula */
@@ -465,8 +461,7 @@ public final class DomeWater {
 					DomeMesh.Vertex p = corners[i];
 					emitter.pos(i, p.x() + x, p.y() + y, p.z() + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 				}
-				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
-				DomeFieldBlock.drawUnlit(emitter::emit);
+				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).emit();
 			});
 		}
 	}
@@ -500,7 +495,7 @@ public final class DomeWater {
 		if (oldState.getFluidState().isEmpty() == newState.getFluidState().isEmpty() || !DomeRenderer.hasDomes() || DomeRenderer.domeAt(pos) == null)
 			return;
 		DomeRenderer.onWaterChanged(pos);
-		level.setSectionRangeDirty(SectionPos.blockToSectionCoord(pos.getX() - 2), SectionPos.blockToSectionCoord(pos.getY() - 2), SectionPos.blockToSectionCoord(pos.getZ() - 2), SectionPos.blockToSectionCoord(pos.getX() + 2),
+		net.mcreator.fbab.compat.Sections.setRangeDirty(SectionPos.blockToSectionCoord(pos.getX() - 2), SectionPos.blockToSectionCoord(pos.getY() - 2), SectionPos.blockToSectionCoord(pos.getZ() - 2), SectionPos.blockToSectionCoord(pos.getX() + 2),
 				SectionPos.blockToSectionCoord(pos.getY() + 2), SectionPos.blockToSectionCoord(pos.getZ() + 2));
 	}
 }

@@ -7,11 +7,21 @@
     "iri"
   ],
   "key": {
-    "a": "minecraft:amethyst_shard",
-    "g": "minecraft:glowstone",
-    "i": "minecraft:iron_ingot",
-    "e": "minecraft:ender_pearl",
-    "r": "minecraft:redstone_block"
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "g": {
+      "item": "minecraft:glowstone"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "minecraft:ender_pearl"
+    },
+    "r": {
+      "item": "minecraft:redstone_block"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:gravity_lift",

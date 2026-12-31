@@ -7,8 +7,12 @@
     "sss"
   ],
   "key": {
-    "s": "minecraft:stone",
-    "i": "minecraft:iron_ingot"
+    "s": {
+      "item": "minecraft:stone"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_block",

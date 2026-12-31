@@ -25,11 +25,10 @@ import net.minecraft.world.level.block.BigDripleafStemBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.GrowingPlantBlock;
-import net.minecraft.world.level.block.HangingMossBlock;
 import net.minecraft.world.level.block.HangingRootsBlock;
 import net.minecraft.world.level.block.SporeBlossomBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -161,7 +160,7 @@ public final class DomeReach {
 	/** Las flores, los brotes o las algas altas no se pueden reemplazar a mano, pero no paran a nadie: sin campo ahi quedaria un hueco. */
 	private static boolean isPlant(BlockState state) {
 		Block block = state.getBlock();
-		boolean plant = block instanceof VegetationBlock || block instanceof GrowingPlantBlock || block instanceof SugarCaneBlock || block instanceof BambooSaplingBlock || block instanceof BigDripleafStemBlock || block instanceof HangingMossBlock
+		boolean plant = block instanceof BushBlock || block instanceof GrowingPlantBlock || block instanceof SugarCaneBlock || block instanceof BambooSaplingBlock || block instanceof BigDripleafStemBlock
 				|| block instanceof HangingRootsBlock || block instanceof SporeBlossomBlock;
 		return plant && state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
 	}

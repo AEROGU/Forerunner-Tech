@@ -1,17 +1,17 @@
 package net.mcreator.fbab.client;
 
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.minecraft.commands.Commands;
+import net.mcreator.fbab.compat.Net;
 import java.util.EnumMap;
 import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.mcreator.fbab.compat.ClientEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -23,13 +23,12 @@ import net.mcreator.fbab.config.ForerunnerConfig;
 import net.mcreator.fbab.shield.ConfigPayload;
 
 /**
- * Pantalla de configuracion. Se abre desde Mod Menu o con /forerunner_config.
+ * Pantalla de configuracion. Se abre desde la lista de mods o con /forerunner_config.
  *
  * Dentro de una partida muestra y cambia la configuracion del servidor, que es la que vale; fuera,
  * la del archivo de este equipo. Lo que es cosa de cada jugador se guarda siempre en su equipo.
  * Con Escape no cambia nada.
  */
-@Environment(EnvType.CLIENT)
 public final class ConfigScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.config.";
 	private static final int WIDTH = 300, BOX = 60;
@@ -47,25 +46,25 @@ public final class ConfigScreen extends Screen {
 	public ConfigScreen(@Nullable Screen parent) {
 		super(Component.translatable(KEY + "title"));
 		this.parent = parent;
-		remote = Minecraft.getInstance().level != null && ClientPlayNetworking.canSend(ConfigPayload.TYPE);
+		remote = Minecraft.getInstance().level != null && ClientEvents.canSend(ConfigPayload.TYPE);
 		editable = !remote;
 		Map<ForerunnerConfig.Value, Integer> values = new EnumMap<>(ForerunnerConfig.Value.class);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values())
 			values.put(value, ForerunnerConfig.get(value));
 		fill(values);
 		if (remote)
-			ClientPlayNetworking.send(new ConfigPayload(Map.of(), false));
+			ClientEvents.sendToServer(new ConfigPayload(Map.of(), false));
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(ConfigPayload.TYPE, (payload, context) -> {
-			if (Minecraft.getInstance().gui.screen() instanceof ConfigScreen screen)
+		Net.onClient(ConfigPayload.TYPE, payload -> {
+			if (Minecraft.getInstance().screen instanceof ConfigScreen screen)
 				screen.receive(payload);
 		});
 		// Al enviar un comando se cierra el chat, asi que la pantalla se abre despues.
-		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registries) -> dispatcher.register(ClientCommands.literal("forerunner_config").executes(context -> {
-			Minecraft minecraft = context.getSource().getClient();
-			minecraft.schedule(() -> minecraft.gui.setScreen(new ConfigScreen(null)));
+		NeoForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) -> event.getDispatcher().register(Commands.literal("forerunner_config").executes(context -> {
+			Minecraft minecraft = Minecraft.getInstance();
+			minecraft.tell(() -> minecraft.setScreen(new ConfigScreen(null)));
 			return 1;
 		})));
 	}
@@ -158,7 +157,7 @@ public final class ConfigScreen extends Screen {
 				(remote && !value.isPersonal() ? shared : local).put(value, number);
 		}
 		if (!shared.isEmpty())
-			ClientPlayNetworking.send(new ConfigPayload(shared, true));
+			ClientEvents.sendToServer(new ConfigPayload(shared, true));
 		if (!local.isEmpty()) {
 			ForerunnerConfig.set(local);
 			LightLook.update();
@@ -168,20 +167,20 @@ public final class ConfigScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		super.extractRenderState(graphics);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+		super.render(graphics, mouseX, mouseY, partial);
 		int left = (width - WIDTH) / 2, top = top(), row = row();
-		graphics.centeredText(font, title, width / 2, top - 18, 0xFFFFFFFF);
+		graphics.drawCenteredString(font, title, width / 2, top - 18, 0xFFFFFFFF);
 		for (ForerunnerConfig.Value value : ForerunnerConfig.Value.values()) {
-			graphics.text(font, name(value), left, top + (row - 10) / 2, 0xFFE0E0E0);
+			graphics.drawString(font, name(value), left, top + (row - 10) / 2, 0xFFE0E0E0);
 			top += row;
 		}
 		if (!editable)
-			graphics.centeredText(font, Component.translatable(KEY + "locked"), width / 2, top + 30, 0xFFFFAA55);
+			graphics.drawCenteredString(font, Component.translatable(KEY + "locked"), width / 2, top + 30, 0xFFFFAA55);
 	}
 
 	@Override

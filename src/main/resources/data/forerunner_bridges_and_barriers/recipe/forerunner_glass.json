@@ -7,8 +7,12 @@
     "ggg"
   ],
   "key": {
-    "g": "minecraft:glass",
-    "b": "forerunner_bridges_and_barriers:forerunner_block"
+    "g": {
+      "item": "minecraft:glass"
+    },
+    "b": {
+      "item": "forerunner_bridges_and_barriers:forerunner_block"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_glass",

@@ -14,9 +14,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 
@@ -26,7 +24,6 @@ import net.mcreator.fbab.dome.DomeReach;
  * El borde de una cupula donde toca el terreno: un brillo leve, de menos de un bloque, que sube y
  * baja como el agua en una orilla. El campo llega ahi con toda su fuerza, asi que no se abre.
  */
-@Environment(EnvType.CLIENT)
 final class DomeContact {
 	static final DomeContact NONE = new DomeContact(List.of());
 	/** Brillo en la cresta, parte de el que hay a ras de suelo y grosor de la cresta. */
@@ -211,7 +208,7 @@ final class DomeContact {
 	}
 
 	/** @param height hasta donde ha bajado el campo que se esta formando */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now) {
+	void submit(SubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now) {
 		if (pieces.isEmpty())
 			return;
 		DomeRenderer.submitGlow(context, pose, eye, radius, veiled, (p, buffer, side, strength) -> {

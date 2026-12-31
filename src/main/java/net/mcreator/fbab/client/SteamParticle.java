@@ -1,22 +1,19 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.particle.TextureSheetParticle;
 
 /** Vapor del agua que evapora un domo. Lo ilumina el destello: si no, bajo el agua saldria casi negro. */
-@Environment(EnvType.CLIENT)
-final class SteamParticle extends SingleQuadParticle {
+public final class SteamParticle extends TextureSheetParticle {
 	private static final float OPACITY = 0.55f;
 
 	private final SpriteSet sprites;
 
-	SteamParticle(ClientLevel level, double x, double y, double z, double rise, SpriteSet sprites) {
-		super(level, x, y, z, sprites.first());
+	public SteamParticle(ClientLevel level, double x, double y, double z, double rise, SpriteSet sprites) {
+		super(level, x, y, z);
 		this.sprites = sprites;
 		friction = 0.96f;
 		hasPhysics = false;
@@ -37,12 +34,12 @@ final class SteamParticle extends SingleQuadParticle {
 	}
 
 	@Override
-	protected int getLightCoords(float partial) {
-		return LightCoordsUtil.FULL_BRIGHT;
+	protected int getLightColor(float partial) {
+		return LightSheets.FULL_BRIGHT;
 	}
 
 	@Override
-	protected Layer getLayer() {
-		return Layer.TRANSLUCENT;
+	public ParticleRenderType getRenderType() {
+		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
 	}
 }

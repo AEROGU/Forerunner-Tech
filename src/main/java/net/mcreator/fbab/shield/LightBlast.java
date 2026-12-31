@@ -85,7 +85,7 @@ public record LightBlast(BlockHitResult hit, float damage, boolean direct) {
 				LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
 				if (chunk == null)
 					continue;
-				for (int cy = Math.max(from.getY() >> 4, level.getMinSectionY()); cy <= Math.min(to.getY() >> 4, level.getMaxSectionY()); cy++) {
+				for (int cy = Math.max(from.getY() >> 4, level.getMinSection()); cy <= Math.min(to.getY() >> 4, (level.getMaxSection() - 1)); cy++) {
 					LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(cy));
 					// Casi ninguna seccion tiene luces: se descarta entera sin recorrerla.
 					if (section.hasOnlyAir() || !section.maybeHas(LightKind::isTarget))
@@ -130,7 +130,7 @@ public record LightBlast(BlockHitResult hit, float damage, boolean direct) {
 		Direction best = Direction.UP;
 		double most = Double.NEGATIVE_INFINITY;
 		for (Direction side : Direction.values()) {
-			double facing = way.dot(Vec3.atLowerCornerOf(side.getUnitVec3i()));
+			double facing = way.dot(Vec3.atLowerCornerOf(side.getNormal()));
 			if (facing > most && !level.getBlockState(target.pos.relative(side)).is(target.kind.light())) {
 				most = facing;
 				best = side;

@@ -1,12 +1,14 @@
 package net.mcreator.fbab.block;
 
+import net.mcreator.fbab.compat.Content;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FluidState;
@@ -19,7 +21,6 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
@@ -33,19 +34,19 @@ import net.mcreator.fbab.procedures.LightBarrierOnUpdateProcedure;
 import java.util.function.Function;
 
 public class LightBarrierBlock extends Block implements SimpleWaterloggedBlock {
-	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
+	public static final DirectionProperty FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
 	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	public LightBarrierBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.GLASS).strength(-1, 3600000).lightLevel(blockstate -> 12).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true).isRedstoneConductor((bs, br, bp) -> false)
+		super(properties.sound(SoundType.GLASS).strength(-1, 3600000).lightLevel(blockstate -> 12).noOcclusion().pushReaction(PushReaction.BLOCK).hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true).isRedstoneConductor((bs, br, bp) -> false)
 				.instrument(NoteBlockInstrument.HAT));
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(WATERLOGGED, false));
 	}
 
 	private Function<BlockState, VoxelShape> makeShapes() {
-		return this.getShapeForEachState(state -> {
+		return Content.shapes(this, state -> {
 			return switch (state.getValue(FACING)) {
 				case NORTH -> box(7, 0, 0, 8, 16, 16);
 				case EAST -> box(0, 0, 7, 16, 16, 8);
@@ -68,13 +69,13 @@ public class LightBarrierBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return state.getFluidState().isEmpty();
 	}
 
 	@Override
-	public int getLightDampening(BlockState state) {
-		return propagatesSkylightDown(state) ? 0 : 1;
+	public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
+		return propagatesSkylightDown(state, world, pos) ? 0 : 1;
 	}
 
 	@Override
@@ -107,15 +108,15 @@ public class LightBarrierBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, LevelReader world, ScheduledTickAccess scheduledTickAccess, BlockPos currentPos, Direction facing, BlockPos facingPos, BlockState facingState, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor world, BlockPos currentPos, BlockPos facingPos) {
 		if (state.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
+			world.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		return super.updateShape(state, world, scheduledTickAccess, currentPos, facing, facingPos, facingState, random);
+		return super.updateShape(state, facing, facingState, world, currentPos, facingPos);
 	}
 
 	@Override
@@ -125,8 +126,8 @@ public class LightBarrierBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 		LightBarrierOnUpdateProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ(), blockstate);
 	}
 }

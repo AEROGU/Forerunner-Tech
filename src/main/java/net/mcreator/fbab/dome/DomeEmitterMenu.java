@@ -3,7 +3,6 @@ package net.mcreator.fbab.dome;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -21,7 +20,6 @@ public class DomeEmitterMenu extends AbstractContainerMenu {
 	public static final int FUEL = 4;
 	public static final int EVAPORATE = 0;
 	public static final int FUEL_X = 9, FUEL_Y = 59, INVENTORY_X = 8, INVENTORY_Y = 116;
-	private static final Identifier FUEL_ICON = Identifier.withDefaultNamespace("container/slot/brewing_fuel");
 
 	public final BlockPos pos;
 	@Nullable
@@ -41,18 +39,16 @@ public class DomeEmitterMenu extends AbstractContainerMenu {
 		super(DomeContent.EMITTER_MENU, id);
 		this.pos = pos;
 		this.emitter = emitter;
-		addSlot(new Slot(fuel, 0, FUEL_X, FUEL_Y, Slot.Section.FUEL) {
+		addSlot(new Slot(fuel, 0, FUEL_X, FUEL_Y) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				return stack.is(Items.BLAZE_POWDER);
 			}
-
-			@Override
-			public Identifier getNoItemIcon() {
-				return FUEL_ICON;
-			}
 		});
-		addStandardInventorySlots(inventory, INVENTORY_X, INVENTORY_Y);
+		for (int i = 0; i < 27; i++)
+			addSlot(new Slot(inventory, 9 + i, INVENTORY_X + i % 9 * 18, INVENTORY_Y + i / 9 * 18));
+		for (int i = 0; i < 9; i++)
+			addSlot(new Slot(inventory, i, INVENTORY_X + i * 18, INVENTORY_Y + 58));
 		busy = addDataSlot(emitter == null ? DataSlot.standalone() : new DataSlot() {
 			@Override
 			public int get() {
@@ -100,6 +96,6 @@ public class DomeEmitterMenu extends AbstractContainerMenu {
 
 	@Override
 	public boolean stillValid(Player player) {
-		return emitter == null || !emitter.isRemoved() && player.isWithinBlockInteractionRange(pos, 4);
+		return emitter == null || !emitter.isRemoved() && player.canInteractWithBlock(pos, 4);
 	}
 }

@@ -2,24 +2,28 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
       "entries": [
         {
           "type": "minecraft:item",
-          "condition": {
-            "type": "minecraft:match_block",
-            "blocks": "forerunner_bridges_and_barriers:forerunner_door",
-            "state": {
-              "column": "1",
-              "row": "0"
+          "name": "forerunner_bridges_and_barriers:forerunner_door",
+          "conditions": [
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "forerunner_bridges_and_barriers:forerunner_door",
+              "properties": {
+                "column": "1",
+                "row": "0"
+              }
             }
-          },
-          "name": "forerunner_bridges_and_barriers:forerunner_door"
+          ]
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "forerunner_bridges_and_barriers:blocks/forerunner_door"

@@ -1,10 +1,8 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.mcreator.fbab.compat.ClientEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -17,7 +15,6 @@ import net.mcreator.fbab.building.ForerunnerPanelBlockEntity;
 import net.mcreator.fbab.building.SetPanelPayload;
 
 /** Menu del panel: elige si funciona como palanca o como boton y, como boton, su estado base y cuanto tarda en volver a el. Con Escape no cambia nada. */
-@Environment(EnvType.CLIENT)
 public final class PanelScreen extends Screen {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.forerunner_panel.";
 	private static final int WIDTH = 220, ROW = 26;
@@ -43,7 +40,7 @@ public final class PanelScreen extends Screen {
 				return;
 			BlockState state = minecraft.level.getBlockState(pos);
 			if (state.getBlock() instanceof ForerunnerPanelBlock)
-				minecraft.gui.setScreen(new PanelScreen(pos, state.getValue(ForerunnerPanelBlock.TIMED), ForerunnerPanelBlock.restsOn(state), minecraft.level.getBlockEntity(pos) instanceof ForerunnerPanelBlockEntity panel ? panel.seconds() : ForerunnerPanelBlockEntity.DEFAULT_SECONDS));
+				minecraft.setScreen(new PanelScreen(pos, state.getValue(ForerunnerPanelBlock.TIMED), ForerunnerPanelBlock.restsOn(state), minecraft.level.getBlockEntity(pos) instanceof ForerunnerPanelBlockEntity panel ? panel.seconds() : ForerunnerPanelBlockEntity.DEFAULT_SECONDS));
 		};
 	}
 
@@ -79,15 +76,15 @@ public final class PanelScreen extends Screen {
 
 	private void accept() {
 		if (timed != originalTimed || restsOn != originalRestsOn || seconds != originalSeconds)
-			ClientPlayNetworking.send(new SetPanelPayload(pos, timed, restsOn, seconds));
+			ClientEvents.sendToServer(new SetPanelPayload(pos, timed, restsOn, seconds));
 		onClose();
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics) {
-		super.extractRenderState(graphics);
-		graphics.centeredText(font, title, width / 2, top() - 22, 0xFFFFFFFF);
-		graphics.centeredText(font, Component.translatable(KEY + (!timed ? "lever.about" : restsOn ? "button.about_on" : "button.about")), width / 2, top() + 3 * ROW + 4, timed ? 0xFFFFC46E : 0xFF8CE6FF);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+		super.render(graphics, mouseX, mouseY, partial);
+		graphics.drawCenteredString(font, title, width / 2, top() - 22, 0xFFFFFFFF);
+		graphics.drawCenteredString(font, Component.translatable(KEY + (!timed ? "lever.about" : restsOn ? "button.about_on" : "button.about")), width / 2, top() + 3 * ROW + 4, timed ? 0xFFFFC46E : 0xFF8CE6FF);
 	}
 
 	@Override

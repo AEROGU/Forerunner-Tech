@@ -1,15 +1,13 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.Net;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,8 +24,7 @@ import net.mcreator.fbab.dome.DomeHeatPayload;
  * Los domos que evaporan su agua. Mientras se calientan tiemblan y echan los mismos rayos que cuando
  * estan a punto de caer; despues, un destello sale del emisor y se lleva el agua.
  */
-@Environment(EnvType.CLIENT)
-final class DomeHeat {
+public final class DomeHeat {
 	/** El servidor lo repite cada 20 ticks mientras se calienta. */
 	private static final int FORGET_TICKS = 50;
 	/** Ticks que tarda en apagarse el resplandor de la cupula cuando le llega el destello. */
@@ -54,22 +51,24 @@ final class DomeHeat {
 	}
 
 	static void register() {
-		ParticleProviderRegistry.getInstance().register(DomeContent.STEAM, sprites -> (type, level, x, y, z, dx, dy, dz, random) -> new SteamParticle(level, x, y, z, dy, sprites));
-		ClientPlayNetworking.registerGlobalReceiver(DomeHeatPayload.TYPE, (payload, context) -> {
-			for (BlockPos pos : payload.emitters()) {
-				if (payload.age() < Dome.HEAT_TICKS) {
-					HEATS.put(pos, new Heat(ticks - payload.age(), ticks));
-				} else {
-					HEATS.remove(pos);
-					if (context.player().level().getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
-						BURSTS.put(pos, new Burst(ticks, emitter.radius()));
-				}
-			}
-		});
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		Net.onClient(DomeHeatPayload.TYPE, DomeHeat::onPayload);
+		ClientEvents.onLevelChange(level -> {
 			HEATS.clear();
 			BURSTS.clear();
 		});
+	}
+
+	public static void onPayload(DomeHeatPayload payload) {
+		ClientLevel level = Minecraft.getInstance().level;
+		for (BlockPos pos : payload.emitters()) {
+			if (payload.age() < Dome.HEAT_TICKS) {
+				HEATS.put(pos, new Heat(ticks - payload.age(), ticks));
+			} else {
+				HEATS.remove(pos);
+				if (level != null && level.getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
+					BURSTS.put(pos, new Burst(ticks, emitter.radius()));
+			}
+		}
 	}
 
 	/** Lo llama LightSparks en cada tick, con las luces que ya tiemblan por el dano. */

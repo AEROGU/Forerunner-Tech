@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.Sections;
+import net.mcreator.fbab.compat.ClientEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 import java.util.stream.IntStream;
 
@@ -23,40 +26,28 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import it.unimi.dsi.fastutil.floats.FloatPredicate;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientBlockEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.core.registries.BuiltInClientRegistries;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeContent;
 import net.mcreator.fbab.dome.DomeEmitterBlock;
 import net.mcreator.fbab.dome.DomeEmitterBlockEntity;
-import net.mcreator.fbab.dome.DomeEmitterMenu;
 import net.mcreator.fbab.dome.DomeReach;
 
 /**
@@ -65,7 +56,6 @@ import net.mcreator.fbab.dome.DomeReach;
  *
  * El cliente sabe que domos hay mirando los emisores cargados; no necesita paquetes propios.
  */
-@Environment(EnvType.CLIENT)
 public final class DomeRenderer {
 	static final int SHADE = 225;
 	/** Lo que la cupula deja pasar: con esto, un brillo dibujado encima se ve igual que debajo de ella. */
@@ -174,42 +164,39 @@ public final class DomeRenderer {
 	}
 
 	public static void register() {
-		registerScreen();
 		DomeHeat.register();
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> context.state().is(DomeContent.FIELD) ? new DomeFieldModel(model) : model));
-		ClientBlockEntityEvents.BLOCK_ENTITY_LOAD.register((entity, level) -> {
+		ClientEvents.modifyModels(state -> state.is(DomeContent.FIELD), DomeFieldModel::new);
+		ClientEvents.onBlockEntityLoad(entity -> {
 			if (entity instanceof DomeEmitterBlockEntity emitter)
 				EMITTERS.add(emitter);
 		});
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
-			for (BlockEntity entity : chunk.getBlockEntities().values()) {
+		ClientEvents.onChunkLoad(entities -> {
+			for (BlockEntity entity : entities) {
 				if (entity instanceof DomeEmitterBlockEntity emitter) {
 					EMITTERS.add(emitter);
 					LOADED_WITH_CHUNK.add(emitter);
 				}
 			}
 		});
-		ClientTickEvents.END_LEVEL_TICK.register(DomeRenderer::tick);
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		ClientEvents.onTick(DomeRenderer::tick);
+		ClientEvents.onLevelChange(level -> {
 			VIEWS.clear();
+			DomeSort.clear();
 			GHOSTS.clear();
 			DomeArcs.clear();
 			TunnelRenderer.clear();
 			EMITTERS.removeIf(emitter -> emitter.getLevel() != level);
 			LOADED_WITH_CHUNK.clear();
 		});
-		LevelRenderEvents.COLLECT_SUBMITS.register(DomeRenderer::render);
+		ClientEvents.onRender(DomeRenderer::render);
 		// El campo choca por bloques, pero su contorno no debe verse sobre la superficie lisa.
-		LevelRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
+		NeoForge.EVENT_BUS.addListener((RenderHighlightEvent.Block event) -> {
 			ClientLevel level = Minecraft.getInstance().level;
-			return level == null || !DomeContent.isField(level.getBlockState(outline.pos()));
+			if (level != null && DomeContent.isField(level.getBlockState(event.getTarget().getBlockPos())))
+				event.setCanceled(true);
 		});
 	}
 
-	private static void registerScreen() {
-		MenuScreens.ScreenConstructor<DomeEmitterMenu, DomeEmitterScreen> screen = DomeEmitterScreen::new;
-		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(DomeContent.EMITTER_MENU), screen);
-	}
 
 	private static void tick(ClientLevel level) {
 		ticks++;
@@ -703,7 +690,7 @@ public final class DomeRenderer {
 	}
 
 	/** Brillo de un trozo de cupula, segun la distancia al punto dado. touches dice si brilla algo cerca de una distancia. */
-	static void submitArea(LevelSubmitContext context, Area area, Vec3 point, Vec3 camera, Float2FloatFunction alpha, FloatPredicate touches) {
+	static void submitArea(SubmitContext context, Area area, Vec3 point, Vec3 camera, Float2FloatFunction alpha, FloatPredicate touches) {
 		if (!VIEWS.contains(area.view))
 			return;
 		PoseStack pose = context.poseStack();
@@ -751,13 +738,13 @@ public final class DomeRenderer {
 		for (DomeMesh.Patch patch : patches)
 			sections.add(SectionPos.of(BlockPos.of(patch.cell())));
 		for (SectionPos section : sections)
-			level.setSectionRangeDirty(section.x(), section.y(), section.z(), section.x(), section.y(), section.z());
+			net.mcreator.fbab.compat.Sections.setRangeDirty(section.x(), section.y(), section.z(), section.x(), section.y(), section.z());
 	}
 
 	private static void redraw(ClientLevel level, Dome dome) {
 		BlockPos center = dome.center();
 		int reach = dome.radius() + 2;
-		level.setSectionRangeDirty(SectionPos.blockToSectionCoord(center.getX() - reach), SectionPos.blockToSectionCoord(center.getY() - reach), SectionPos.blockToSectionCoord(center.getZ() - reach), SectionPos.blockToSectionCoord(center.getX() + reach),
+		net.mcreator.fbab.compat.Sections.setRangeDirty(SectionPos.blockToSectionCoord(center.getX() - reach), SectionPos.blockToSectionCoord(center.getY() - reach), SectionPos.blockToSectionCoord(center.getZ() - reach), SectionPos.blockToSectionCoord(center.getX() + reach),
 				SectionPos.blockToSectionCoord(center.getY() + reach), SectionPos.blockToSectionCoord(center.getZ() + reach));
 	}
 
@@ -879,27 +866,28 @@ public final class DomeRenderer {
 		return best;
 	}
 
-	private static void render(LevelSubmitContext context) {
+	private static void render(SubmitContext context) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null)
 			return;
 		turnOffStale(level);
-		double now = ticks + context.levelState().worldPartialTicks;
-		Vec3 camera = context.levelState().cameraRenderState.pos;
-		fogStart = context.levelState().cameraRenderState.fogData.renderDistanceStart;
-		fogEnd = context.levelState().cameraRenderState.fogData.renderDistanceEnd;
+		double now = ticks + context.partial();
+		Vec3 camera = context.camera();
+		fogStart = context.fogStart();
+		fogEnd = context.fogEnd();
 		eyeWet = !level.getFluidState(BlockPos.containing(camera)).isEmpty();
+		DomeSort.update(VIEWS.stream().map(view -> view.dome).toList(), camera);
 		for (View view : VIEWS) {
 			if (!view.visible.isEmpty())
 				renderForming(context, view, now, camera);
 			renderEdges(context, view, now, camera);
 			renderEnergy(context, view, now, camera);
-			double burst = DomeHeat.burstAge(view.dome.center(), context.levelState().worldPartialTicks);
+			double burst = DomeHeat.burstAge(view.dome.center(), context.partial());
 			if (burst >= 0)
 				renderBurst(context, view, burst, camera);
 		}
 		DomeArcs.render(context, now, camera);
-		TunnelRenderer.render(context, level, context.levelState().worldPartialTicks, camera);
+		TunnelRenderer.render(context, level, context.partial(), camera);
 		for (Ghost ghost : GHOSTS)
 			renderDissolving(context, ghost, now, camera);
 	}
@@ -974,8 +962,8 @@ public final class DomeRenderer {
 	 * Un brillo pegado a la cupula. Lo que se ve sin nada delante va despues que el agua, para que la
 	 * que tiene detras no lo apague; lo que se ve a traves de la propia cupula o de la superficie del agua, antes.
 	 */
-	static void submitGlow(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, GlowPart part) {
-		RenderType type = RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true);
+	static void submitGlow(SubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, GlowPart part) {
+		RenderType type = RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true);
 		if (veiled) {
 			LightSheets.submit(context, pose, type, 1, false, (p, buffer) -> part.draw(p, buffer, (inside, side) -> true, 1));
 			return;
@@ -985,7 +973,7 @@ public final class DomeRenderer {
 		LightSheets.submit(context, pose, type, 1, true, (p, buffer) -> part.draw(p, buffer, (inside, side) -> !(outside && inside || side.isBehindWater(outside, eyeWet)), OVER_DOME));
 	}
 
-	private static void renderEnergy(LevelSubmitContext context, View view, double now, Vec3 camera) {
+	private static void renderEnergy(SubmitContext context, View view, double now, Vec3 camera) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
@@ -1037,7 +1025,7 @@ public final class DomeRenderer {
 	}
 
 	/** Donde el campo se acaba o toca el terreno. */
-	private static void renderEdges(LevelSubmitContext context, View view, double now, Vec3 camera) {
+	private static void renderEdges(SubmitContext context, View view, double now, Vec3 camera) {
 		if (view.fade == DomeFade.NONE && view.contact == DomeContact.NONE && view.crossings == DomeCrossings.NONE)
 			return;
 		PoseStack pose = context.poseStack();
@@ -1054,7 +1042,7 @@ public final class DomeRenderer {
 		pose.popPose();
 	}
 
-	private static void renderForming(LevelSubmitContext context, View view, double now, Vec3 camera) {
+	private static void renderForming(SubmitContext context, View view, double now, Vec3 camera) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vector3f eye = moveTo(pose, view.dome, camera);
@@ -1108,7 +1096,7 @@ public final class DomeRenderer {
 			});
 			if (closed && flash <= 0)
 				continue;
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 				for (int i : own) {
 					DomeMesh.Patch patch = drawn.get(i);
 					boolean inside = seenFromInside(patch, eye);
@@ -1124,7 +1112,7 @@ public final class DomeRenderer {
 	}
 
 	/** El destello que evapora el agua: una esfera de luz que sale del emisor, y la cupula que se enciende cuando llega. */
-	private static void renderBurst(LevelSubmitContext context, View view, double age, Vec3 camera) {
+	private static void renderBurst(SubmitContext context, View view, double age, Vec3 camera) {
 		int radius = view.dome.radius(), ticks = DomeHeat.burstTicks(radius);
 		float most = Minecraft.getInstance().options.hideLightningFlash().get() ? 0.15f : BURST_ALPHA;
 		// Mientras crece esta dentro de la cupula: desde fuera se ve a traves de ella. Al llegar va por delante.
@@ -1146,7 +1134,7 @@ public final class DomeRenderer {
 			Vector3f from = new Vector3f(eye).div(scale);
 			for (boolean wet : surface == Float.NEGATIVE_INFINITY ? new boolean[] {false} : new boolean[] {false, true}) {
 				boolean clear = !screened && wet == eyeWet;
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
 					for (DomeMesh.Patch patch : view.mesh.patches) {
 						if (patch.middle().y * scale < surface != wet)
 							continue;
@@ -1162,13 +1150,13 @@ public final class DomeRenderer {
 	}
 
 	/** Al pasar, el destello deslumbra un momento a quien este dentro. Tapa ademas los chunks que aun no se han rehecho sin su agua. */
-	static void renderDazzle(LevelSubmitContext context, int radius, double age, float distance, float most) {
+	static void renderDazzle(SubmitContext context, int radius, double age, float distance, float most) {
 		double since = age - Dome.burstTicks(radius) * distance + 1;
 		if (distance >= 1 || since <= 0 || since >= DAZZLE_TICKS)
 			return;
 		float alpha = most * DAZZLE * (float) Math.min(1, Math.min(since, (DAZZLE_TICKS - since) / (DAZZLE_TICKS - 4)));
 		PoseStack pose = context.poseStack();
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 4, true, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 4, true, (p, buffer) -> {
 			// Un cubo pegado a los ojos.
 			for (Direction face : Direction.values()) {
 				Vector3f out = face.step(), side = (face.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP).step(), along = new Vector3f(out).cross(side);
@@ -1186,7 +1174,7 @@ public final class DomeRenderer {
 		return LightSheets.GLOW_ALPHA * Math.clamp(1 - (front - distance) / LightSheets.GLOW_LENGTH, 0, 1);
 	}
 
-	private static void renderDissolving(LevelSubmitContext context, Ghost ghost, double now, Vec3 camera) {
+	private static void renderDissolving(SubmitContext context, Ghost ghost, double now, Vec3 camera) {
 		float age = (float) Math.clamp((now - ghost.start) / LightSheets.DISSOLVE_TICKS, 0, 1);
 		float gone = LightSheets.DISSOLVE_START + (1 - LightSheets.DISSOLVE_START) * age;
 		if (gone >= 1)
@@ -1210,7 +1198,7 @@ public final class DomeRenderer {
 		pose.popPose();
 	}
 
-	private static void dissolve(LevelSubmitContext context, PoseStack pose, Ghost ghost, Vector3f eye, float gone, int opacity, TextureAtlasSprite sprite, List<DomeMesh.Patch> patches, boolean clear) {
+	private static void dissolve(SubmitContext context, PoseStack pose, Ghost ghost, Vector3f eye, float gone, int opacity, TextureAtlasSprite sprite, List<DomeMesh.Patch> patches, boolean clear) {
 		LightSheets.submitSurface(context, pose, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : patches)
 				scan(ghost.mesh, patch, eye, gone, 2, (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
@@ -1218,7 +1206,7 @@ public final class DomeRenderer {
 			for (DomeMesh.Patch patch : patches)
 				quads(patch.shape(), seenFromInside(patch, eye), (a, b, c, d) -> surface(p, buffer, sprite, opacity, a, b, c, d));
 		});
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (DomeMesh.Patch patch : patches) {
 				boolean inside = seenFromInside(patch, eye);
 				scan(ghost.mesh, patch, eye, gone, gone + LightSheets.DISSOLVE_EDGE, (a, b, c, d) -> glow(p, buffer, inside, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, LightSheets.GLOW_ALPHA, a, b, c, d));

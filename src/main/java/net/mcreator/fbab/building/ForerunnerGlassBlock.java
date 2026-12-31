@@ -1,5 +1,6 @@
 package net.mcreator.fbab.building;
 
+import net.minecraft.world.level.LevelAccessor;
 import java.util.Map;
 
 import net.minecraft.core.BlockPos;
@@ -7,7 +8,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
@@ -45,8 +45,8 @@ public class ForerunnerGlassBlock extends TransparentBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
-		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random).setValue(JOINED.get(direction), neighbor.is(this));
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+		return super.updateShape(state, direction, neighbor, level, pos, neighborPos).setValue(JOINED.get(direction), neighbor.is(this));
 	}
 
 	@Override

@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.ClientEvents;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,16 +13,10 @@ import org.joml.Quaternionf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
@@ -37,7 +32,6 @@ import net.minecraft.world.phys.Vec3;
  * Solo se dibuja la franja que brilla, no la luz entera, y solo cerca de la camara. Lo unico que
  * hay que recordar es donde estan los emisores encendidos y hasta donde llega cada haz.
  */
-@Environment(EnvType.CLIENT)
 final class LightPulses {
 	/** Bloques por tick y bloques entre una onda y la siguiente: pasa una cada 4,5 segundos. */
 	private static final double SPEED = 0.6, SPACING = 54;
@@ -131,7 +125,7 @@ final class LightPulses {
 				boolean[] cells = hidden[i] = new boolean[total];
 				pos.set(emitter).move(side);
 				for (int cell = 0; cell < total; cell++)
-					cells[cell] = !Block.shouldRenderFace(state, level.getBlockState(pos.move(facing)), side);
+					cells[cell] = !Block.shouldRenderFace(state, level, pos.move(facing).relative(side.getOpposite()), side, pos);
 			}
 			LightEnds.update(level, this);
 		}
@@ -141,18 +135,17 @@ final class LightPulses {
 	}
 
 	static void register() {
-		ClientChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
+		ClientEvents.onChunk(chunk -> {
 			forget(chunk.getPos());
 			chunk.findBlocks(state -> emitterOf(state) != null, (pos, state) -> add(pos.immutable(), state));
-		});
-		ClientChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> forget(chunk.getPos()));
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> {
+		}, LightPulses::forget);
+		ClientEvents.onLevelChange(level -> {
 			BEAMS.clear();
 			ENDED.clear();
 			LightEnds.clear();
 		});
-		ClientTickEvents.END_LEVEL_TICK.register(LightPulses::tick);
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightPulses::render);
+		ClientEvents.onTick(LightPulses::tick);
+		ClientEvents.onRender(LightPulses::render);
 	}
 
 	static void onBlockChanged(BlockPos pos, BlockState oldState, BlockState newState) {
@@ -169,7 +162,7 @@ final class LightPulses {
 
 	private static void forget(ChunkPos chunk) {
 		BEAMS.values().removeIf(beam -> {
-			boolean gone = ChunkPos.containing(beam.emitter).equals(chunk);
+			boolean gone = new ChunkPos(beam.emitter).equals(chunk);
 			if (gone)
 				LightEnds.forget(beam);
 			return gone;
@@ -218,7 +211,7 @@ final class LightPulses {
 			}
 		}
 		ENDED.clear();
-		Vec3 camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
+		Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
 		// Se reparte entre varios ticks: medir la luz es lo mas caro, y casi nunca cambia.
 		int index = 0;
 		for (Beam beam : BEAMS.values()) {
@@ -230,12 +223,12 @@ final class LightPulses {
 		}
 	}
 
-	private static void render(LevelSubmitContext context) {
+	private static void render(SubmitContext context) {
 		if (BEAMS.isEmpty())
 			return;
-		double now = (ticks + context.levelState().worldPartialTicks) * SPEED;
-		Vec3 camera = context.levelState().cameraRenderState.pos;
-		LightEnds.render(context, Minecraft.getInstance().level, BEAMS.values(), camera, ticks + context.levelState().worldPartialTicks);
+		double now = (ticks + context.partial()) * SPEED;
+		Vec3 camera = context.camera();
+		LightEnds.render(context, Minecraft.getInstance().level, BEAMS.values(), camera, ticks + context.partial());
 		PoseStack pose = context.poseStack();
 		for (Beam beam : BEAMS.values()) {
 			float first = (float) ((now + beam.offset) % SPACING);
@@ -248,7 +241,7 @@ final class LightPulses {
 			pose.translate(-0.5, -0.5, -1.5);
 			int length = beam.length;
 			boolean[][] hidden = beam.hidden;
-			context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+			context.submit(1, false, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
 				for (float middle = first - (float) SPACING; middle - HALF_LENGTH < length; middle += (float) SPACING) {
 					for (int i = 0; i < hidden.length; i++) {
 						LightShape.Plane plane = beam.shape.planes.get(i);

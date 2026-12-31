@@ -10,9 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -28,7 +26,6 @@ import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
  * muescas. Aqui se dibujan despues. En el agua, ademas, se parten por la superficie: lo que queda al
  * otro lado se dibuja antes que ella.
  */
-@Environment(EnvType.CLIENT)
 final class DomeCrossings {
 	static final DomeCrossings NONE = new DomeCrossings(LongSet.of(), LongSet.of(), LongSet.of(), List.of());
 
@@ -227,7 +224,7 @@ final class DomeCrossings {
 	}
 
 	/** @param veiled si hay algo translucido delante de todo el domo */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled) {
+	void submit(SubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled) {
 		if (pieces.isEmpty())
 			return;
 		boolean outside = eye.length() > radius;
@@ -242,7 +239,7 @@ final class DomeCrossings {
 		submit(context, pose, eye, clear, true);
 	}
 
-	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Piece> pieces, boolean afterWater) {
+	private static void submit(SubmitContext context, PoseStack pose, Vector3f eye, List<Piece> pieces, boolean afterWater) {
 		if (pieces.isEmpty())
 			return;
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");

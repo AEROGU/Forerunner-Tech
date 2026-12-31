@@ -4,8 +4,6 @@ import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.core.BlockPos;
 
 import net.mcreator.fbab.dome.DomeReach;
@@ -15,7 +13,6 @@ import net.mcreator.fbab.dome.DomeReach;
  * como bajo un techo. Los bloques forman ahi una escalera; esto dice a que distancia esta de cada
  * punto un borde suave que pasa por el medio de los escalones.
  */
-@Environment(EnvType.CLIENT)
 final class DomeBorder {
 	/** Cuantas veces se suaviza, y desde que distancia el campo se ve entero, en bloques. */
 	private static final int PASSES = 3;

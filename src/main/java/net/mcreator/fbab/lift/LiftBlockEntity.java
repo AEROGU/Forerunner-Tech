@@ -13,7 +13,7 @@ import java.util.Set;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -31,8 +31,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -249,9 +247,9 @@ public class LiftBlockEntity extends BlockEntity {
 	private void scanDown(Level level) {
 		LevelChunk chunk = level.getChunkAt(worldPosition);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-		double bottom = level.getMinY();
+		double bottom = level.getMinBuildHeight();
 		below = null;
-		for (int y = worldPosition.getY() - 1; y >= level.getMinY(); y--) {
+		for (int y = worldPosition.getY() - 1; y >= level.getMinBuildHeight(); y--) {
 			// Las secciones vacias se saltan enteras.
 			if (chunk.getSection(level.getSectionIndex(y)).hasOnlyAir()) {
 				y &= ~15;
@@ -303,7 +301,7 @@ public class LiftBlockEntity extends BlockEntity {
 			// Caer dentro del haz tampoco hace dano.
 			entity.resetFallDistance();
 			if (entity instanceof ServerPlayer player)
-				player.connection.resetFlyingTicks();
+				player.connection.aboveGroundTickCount = 0;
 			if (flights.containsKey(entity))
 				continue;
 			inside.add(entity);
@@ -314,13 +312,13 @@ public class LiftBlockEntity extends BlockEntity {
 				if (entity instanceof ItemEntity item)
 					thrown.put(item, wayOf(item));
 			}
-			if (entity.isLocalInstanceAuthoritative())
+			if (isOurs(entity))
 				carry(level, entity, x, z, exit, distance);
 		}
 		if (!level.isClientSide()) {
 			// A los jugadores los lanza su cliente: aqui solo se ve que ya no estan en el haz.
 			for (Entity entity : riders) {
-				if (!inside.contains(entity) && !entity.isLocalInstanceAuthoritative() && canRide(entity) && entity.level() == level)
+				if (!inside.contains(entity) && !isOurs(entity) && canRide(entity) && entity.level() == level)
 					play(level, entity, LiftContent.LAUNCH);
 			}
 		}
@@ -346,7 +344,7 @@ public class LiftBlockEntity extends BlockEntity {
 				continue;
 			Vec3 bent = step.add(0, speed * DEFLECTION * Math.min(1, inside / (2 * BEAM_RADIUS)), 0);
 			projectile.setDeltaMovement(bent.length() > speed ? bent.normalize().scale(speed) : bent);
-			projectile.needsSync = true;
+			projectile.hasImpulse = true;
 		}
 	}
 
@@ -392,10 +390,16 @@ public class LiftBlockEntity extends BlockEntity {
 
 	/** Hacia donde saldra un objeto: hacia donde lo tiraron o, si cae a plomo, hacia donde mira quien lo solto. */
 	private Vec3 wayOf(ItemEntity item) {
-		Vec3 way = item.getDeltaMovement().horizontal();
+		Vec3 way = item.getDeltaMovement().multiply(1, 0, 1);
 		if (way.length() > 0.03)
 			return way.normalize();
 		return item.getOwner() instanceof LivingEntity owner && owner.distanceToSqr(item) < 64 ? Vec3.directionFromRotation(0, owner.getYHeadRot()) : lastWay;
+	}
+
+	/** Si se mueve desde este lado: cada jugador, y lo que monta, desde su propio cliente; lo demas, desde el servidor. */
+	private static boolean isOurs(Entity entity) {
+		Player player = entity instanceof Player self ? self : entity.getControllingPassenger() instanceof Player rider ? rider : null;
+		return player != null ? player.isLocalPlayer() : !entity.level().isClientSide();
 	}
 
 	private static boolean canRide(Entity entity) {
@@ -452,7 +456,7 @@ public class LiftBlockEntity extends BlockEntity {
 			entity.resetFallDistance();
 			Vec3 motion = entity.getDeltaMovement();
 			double most = LANDING_SPEED + SPEED_PER_BLOCK * Math.max(0, entity.getY() - floor);
-			if (entity.isLocalInstanceAuthoritative() && -motion.y > most)
+			if (isOurs(entity) && -motion.y > most)
 				entity.setDeltaMovement(motion.x, -most, motion.z);
 		}
 	}
@@ -497,13 +501,13 @@ public class LiftBlockEntity extends BlockEntity {
 		boolean item = entity instanceof ItemEntity;
 		entity.setDeltaMovement(x, item ? y + entity.getGravity() : y, z);
 		if (item)
-			entity.needsSync = true;
+			entity.hasImpulse = true;
 	}
 
 	private boolean wantsToLeave(Entity entity) {
 		if (!(entity instanceof Player player))
 			return false;
-		if (!player.isJumping())
+		if (!player.jumping)
 			canLeave.add(player);
 		else if (canLeave.contains(player))
 			leaving.add(player);
@@ -664,7 +668,7 @@ public class LiftBlockEntity extends BlockEntity {
 			entity.setDeltaMovement(flight.x, flight.hop, flight.z);
 		}
 		if (entity instanceof ItemEntity)
-			entity.needsSync = true;
+			entity.hasImpulse = true;
 	}
 
 	/** Lleva a los lanzados justo a la distancia elegida, sin que la frene el aire. */
@@ -678,7 +682,7 @@ public class LiftBlockEntity extends BlockEntity {
 				it.remove();
 				entity.setDeltaMovement(0, entity.getDeltaMovement().y, 0);
 				if (entity instanceof ItemEntity)
-					entity.needsSync = true;
+					entity.hasImpulse = true;
 				continue;
 			}
 			push(entity, flight);
@@ -697,25 +701,32 @@ public class LiftBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		height = Math.clamp(input.getIntOr("height", DEFAULT_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);
-		forward = Math.clamp(input.getIntOr("forward", DEFAULT_FORWARD), MIN_FORWARD, MAX_FORWARD);
-		speed = Math.clamp(input.getIntOr("speed", DEFAULT_SPEED), MIN_SPEED, MAX_SPEED);
-		fixedSpeed = input.getIntOr("fixed_speed", 0);
+	public void onLoad() {
+		super.onLoad();
+		if (level.isClientSide())
+			net.mcreator.fbab.compat.ClientEvents.loaded(this);
+	}
+
+	@Override
+	protected void loadAdditional(CompoundTag input, HolderLookup.Provider registries) {
+		super.loadAdditional(input, registries);
+		height = Math.clamp((input.contains("height") ? input.getInt("height") : DEFAULT_HEIGHT), MIN_HEIGHT, MAX_HEIGHT);
+		forward = Math.clamp((input.contains("forward") ? input.getInt("forward") : DEFAULT_FORWARD), MIN_FORWARD, MAX_FORWARD);
+		speed = Math.clamp((input.contains("speed") ? input.getInt("speed") : DEFAULT_SPEED), MIN_SPEED, MAX_SPEED);
+		fixedSpeed = (input.contains("fixed_speed") ? input.getInt("fixed_speed") : 0);
 		nextScan = 0;
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(CompoundTag output, HolderLookup.Provider registries) {
+		super.saveAdditional(output, registries);
 		output.putInt("height", height);
 		output.putInt("forward", forward);
 		output.putInt("speed", speed);
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		CompoundTag tag = saveCustomOnly(registries);
 		// No se guarda en el mundo: es de la configuracion del servidor.
 		tag.putInt("fixed_speed", ForerunnerConfig.liftSpeed());

@@ -1,7 +1,7 @@
 {
   "pack": {
-    "min_format": 101.1,
-    "max_format": 101.1,
+    "pack_format": 34,
+    "supported_formats": [34, 48],
     "description": "Halo-inspired hard light bridges, barriers and long-distance redstone. Puentes y barreras de luz dura inspirados en Halo, y redstone a larga distancia.  By / Por: Arturo Enrique Rosas Gutiérrez (AEROGU) See the LICENSE file on GitHub. / Consulta el archivo LICENSE en GitHub."
   }
 }

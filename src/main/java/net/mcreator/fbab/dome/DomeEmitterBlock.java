@@ -9,20 +9,20 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -30,7 +30,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -47,7 +46,7 @@ public class DomeEmitterBlock extends Block implements EntityBlock, SimpleWaterl
 	private static final VoxelShape SHAPE = Shapes.or(box(0, 0, 0, 16, 5, 16), box(3, 5, 3, 13, 8, 13), box(5, 8, 5, 11, 14, 11));
 
 	public DomeEmitterBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : 0).isRedstoneConductor((state, level, pos) -> false));
+		super(properties.sound(SoundType.METAL).strength(5f, 10f).requiresCorrectToolForDrops().noOcclusion().lightLevel(state -> state.getValue(POWERED) ? 12 : 0).isRedstoneConductor((state, level, pos) -> false));
 		registerDefaultState(stateDefinition.any().setValue(POWERED, false).setValue(WATERLOGGED, false));
 	}
 
@@ -63,14 +62,14 @@ public class DomeEmitterBlock extends Block implements EntityBlock, SimpleWaterl
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos sidePos, BlockState sideState, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction side, BlockState sideState, LevelAccessor level, BlockPos pos, BlockPos sidePos) {
 		if (state.getValue(WATERLOGGED))
-			ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-		return super.updateShape(state, level, ticks, pos, side, sidePos, sideState, random);
+			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		return super.updateShape(state, side, sideState, level, pos, sidePos);
 	}
 
 	@Override
@@ -82,7 +81,7 @@ public class DomeEmitterBlock extends Block implements EntityBlock, SimpleWaterl
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
 			player.openMenu(emitter);
-		return InteractionResult.SUCCESS;
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	@Override
@@ -93,8 +92,8 @@ public class DomeEmitterBlock extends Block implements EntityBlock, SimpleWaterl
 	}
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(state, level, pos, neighbor, orientation, moving);
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean moving) {
+		super.neighborChanged(state, level, pos, neighbor, neighborPos, moving);
 		if (level instanceof ServerLevel server)
 			checkSignal(state, server, pos);
 	}
@@ -115,9 +114,13 @@ public class DomeEmitterBlock extends Block implements EntityBlock, SimpleWaterl
 	}
 
 	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
-		super.affectNeighborsAfterRemoval(state, level, pos, moving);
-		DomeFields.get(level).remove(level, pos);
+	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+		if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
+			if (level.getBlockEntity(pos) instanceof DomeEmitterBlockEntity emitter)
+				Containers.dropContents(level, pos, emitter.fuel());
+			DomeFields.get(server).remove(server, pos);
+		}
+		super.onRemove(state, level, pos, newState, moving);
 	}
 
 	@Override

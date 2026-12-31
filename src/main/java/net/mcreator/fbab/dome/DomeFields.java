@@ -20,9 +20,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -31,10 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.HolderLookup;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 import net.mcreator.fbab.block.LightWireBlock;
+import net.mcreator.fbab.compat.CodecData;
 
 /**
  * Domos encendidos de una dimension, y la colocacion de sus bloques de campo.
@@ -45,8 +45,7 @@ import net.mcreator.fbab.block.LightWireBlock;
  * esta cargado.
  */
 public final class DomeFields extends SavedData {
-	private static final SavedDataType<DomeFields> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "domes"), DomeFields::new,
-			Saved.CODEC.listOf().xmap(DomeFields::new, DomeFields::save), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+	private static final CodecData<List<Saved>, DomeFields> TYPE = new CodecData<>(ForerunnerBridgesAndBarriersMod.MODID + "_domes", Saved.CODEC.listOf(), DomeFields::new, DomeFields::new);
 
 	/** Bloques que se quitan, como mucho, en un tick. */
 	private static final int CHANGES_PER_TICK = 3000;
@@ -107,6 +106,11 @@ public final class DomeFields extends SavedData {
 		}
 	}
 
+	@Override
+	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		return TYPE.save(tag, save());
+	}
+
 	private List<Saved> save() {
 		List<Saved> saved = new ArrayList<>();
 		domes.values().forEach(dome -> saved.add(new Saved(dome.center(), dome.radius(), false)));
@@ -115,7 +119,7 @@ public final class DomeFields extends SavedData {
 	}
 
 	public static DomeFields get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(TYPE);
+		return TYPE.get(level);
 	}
 
 	public Collection<Dome> domes() {
@@ -405,6 +409,10 @@ public final class DomeFields extends SavedData {
 		return false;
 	}
 
+	private static int distance(BlockPos a, BlockPos b) {
+		return Math.max(Math.abs(a.getX() - b.getX()), Math.max(Math.abs(a.getY() - b.getY()), Math.abs(a.getZ() - b.getZ())));
+	}
+
 	/** Vuelve a mirar esa posicion al acabar el tick. */
 	public void recheck(BlockPos pos) {
 		pending.enqueue(pos.asLong());
@@ -420,7 +428,7 @@ public final class DomeFields extends SavedData {
 			return;
 		boolean known = true, wanted = caps.contains(pos.asLong());
 		for (Map.Entry<BlockPos, Integer> entry : isField && !wanted ? sealed.entrySet() : Set.<Map.Entry<BlockPos, Integer>>of())
-			known &= tunnels.containsKey(entry.getKey()) || entry.getKey().distChessboard(pos) > entry.getValue() + 1;
+			known &= tunnels.containsKey(entry.getKey()) || distance(entry.getKey(), pos) > entry.getValue() + 1;
 		if (Dome.isShell(domes.values(), pos.getX(), pos.getY(), pos.getZ())) {
 			boolean reached = false;
 			for (Dome dome : domes.values()) {

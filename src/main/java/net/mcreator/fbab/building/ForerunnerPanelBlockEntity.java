@@ -3,15 +3,13 @@ package net.mcreator.fbab.building;
 import org.jetbrains.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /** Lo que tarda un panel en modo boton en volver a su estado base, y cuando lo hace. Las dos mitades de uno doble guardan lo mismo. */
 public class ForerunnerPanelBlockEntity extends BlockEntity {
@@ -44,21 +42,21 @@ public class ForerunnerPanelBlockEntity extends BlockEntity {
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		seconds = Math.clamp(input.getIntOr("seconds", DEFAULT_SECONDS), MIN_SECONDS, MAX_SECONDS);
-		until = input.getLongOr("until", 0);
+	protected void loadAdditional(CompoundTag input, HolderLookup.Provider registries) {
+		super.loadAdditional(input, registries);
+		seconds = Math.clamp((input.contains("seconds") ? input.getInt("seconds") : DEFAULT_SECONDS), MIN_SECONDS, MAX_SECONDS);
+		until = input.getLong("until");
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
+	protected void saveAdditional(CompoundTag output, HolderLookup.Provider registries) {
+		super.saveAdditional(output, registries);
 		output.putInt("seconds", seconds);
 		output.putLong("until", until);
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

@@ -1,9 +1,10 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.mcreator.fbab.compat.Sections;
+import net.mcreator.fbab.compat.QuadEmitter;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import java.util.List;
+import net.mcreator.fbab.compat.ClientEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.SectionPos;
@@ -20,7 +21,6 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
  * Las texturas ya son translucidas y un color solo puede aclararlas. Para verlas mas opacas se usan otras iguales
  * ("_solid") con toda la opacidad multiplicada por SOLID_GAIN.
  */
-@Environment(EnvType.CLIENT)
 final class LightLook {
 	private static final float SOLID_GAIN = 255 / 178f;
 	/** Transparencia de las texturas normales, en porcentaje. */
@@ -36,8 +36,8 @@ final class LightLook {
 	static void register() {
 		read();
 		// La luz que hay dentro de los emisores encendidos forma parte de sus modelos.
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitEmitter(context.state()) ? new LitEmitterModel(model) : model));
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> isLitBuilding(context.state()) ? new ShadedLightModel(model) : model));
+		ClientEvents.modifyModels(LightLook::isLitEmitter, LitEmitterModel::new);
+		ClientEvents.modifyModels(LightLook::isLitBuilding, ShadedLightModel::new);
 	}
 
 	private static boolean isLitBuilding(BlockState state) {
@@ -64,7 +64,7 @@ final class LightLook {
 			return;
 		SectionPos center = SectionPos.of(minecraft.player.blockPosition());
 		int reach = minecraft.options.getEffectiveRenderDistance() + 1;
-		minecraft.level.setSectionRangeDirty(center.x() - reach, minecraft.level.getMinSectionY(), center.z() - reach, center.x() + reach, minecraft.level.getMaxSectionY(), center.z() + reach);
+		Sections.setRangeDirty(center.x() - reach, minecraft.level.getMinSection(), center.z() - reach, center.x() + reach, (minecraft.level.getMaxSection() - 1), center.z() + reach);
 	}
 
 	/** Por cuanto se multiplica la opacidad de lo que se dibuja con sprite(). */
@@ -76,10 +76,12 @@ final class LightLook {
 		return LightSheets.sprite(solid ? name + "_solid" : name);
 	}
 
-	/** Ajusta una cara de un modelo, si es de luz. */
-	static boolean apply(MutableQuadView quad) {
-		if (!solid && alpha == 1)
-			return true;
+	/** Ajusta las caras de un modelo que son de luz. */
+	static List<BakedQuad> edit(List<BakedQuad> quads) {
+		return !solid && alpha == 1 || quads.isEmpty() ? quads : QuadEmitter.edit(quads, LightLook::apply);
+	}
+
+	private static void apply(QuadEmitter quad) {
 		float u = (quad.u(0) + quad.u(1) + quad.u(2) + quad.u(3)) / 4, v = (quad.v(0) + quad.v(1) + quad.v(2) + quad.v(3)) / 4;
 		for (String name : SPRITES) {
 			TextureAtlasSprite from = LightSheets.sprite(name);
@@ -92,8 +94,8 @@ final class LightLook {
 				if (to != from)
 					quad.uv(i, to.getU((quad.u(i) - from.getU0()) / (from.getU1() - from.getU0())), to.getV((quad.v(i) - from.getV0()) / (from.getV1() - from.getV0())));
 			}
+			quad.sprite(to);
 			break;
 		}
-		return true;
 	}
 }

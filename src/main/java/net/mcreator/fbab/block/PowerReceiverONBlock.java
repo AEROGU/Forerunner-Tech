@@ -2,10 +2,9 @@ package net.mcreator.fbab.block;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
@@ -19,7 +18,7 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 
 public class PowerReceiverONBlock extends Block {
 	public PowerReceiverONBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).lightLevel(blockstate -> 14).requiresCorrectToolForDrops().postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true));
+		super(properties.sound(SoundType.METAL).strength(5f, 10f).lightLevel(blockstate -> 14).requiresCorrectToolForDrops().hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true));
 	}
 
 	@Override
@@ -33,13 +32,13 @@ public class PowerReceiverONBlock extends Block {
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
+	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
 		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.POWER_RECEIVER);
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 		Update_PowerReceiverProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ());
 	}
 }

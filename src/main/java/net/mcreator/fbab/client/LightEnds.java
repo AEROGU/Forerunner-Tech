@@ -1,5 +1,6 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.Sections;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -11,11 +12,9 @@ import org.joml.Matrix4f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -34,7 +33,6 @@ import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
  * dibuja LightSheetModel en la malla del chunk: asi el juego los ordena con el agua que tengan
  * detras. Aqui solo se dibuja el brillo.
  */
-@Environment(EnvType.CLIENT)
 final class LightEnds {
 	enum End {
 		/** Se encuentra con otra luz igual, o no se sabe que hay delante. */
@@ -114,14 +112,14 @@ final class LightEnds {
 		if (first >= end)
 			return;
 		SectionPos a = SectionPos.of(beam.cell(first)), b = SectionPos.of(beam.cell(end - 1));
-		level.setSectionRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
+		Sections.setRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
 	}
 
 	/** Un haz listo para dibujar: la luz avanza hacia -Z y su primera celda ocupa z = 0..1. */
 	private record Drawn(LightPulses.Beam beam, PoseStack.Pose pose, int startStrips, int endStrips, float strength, float appeared) {
 	}
 
-	static void render(LevelSubmitContext context, ClientLevel level, Iterable<LightPulses.Beam> beams, Vec3 camera, double now) {
+	static void render(SubmitContext context, ClientLevel level, Iterable<LightPulses.Beam> beams, Vec3 camera, double now) {
 		PoseStack pose = context.poseStack();
 		List<Drawn> glowing = new ArrayList<>(), clear = new ArrayList<>(), veiled = new ArrayList<>();
 		for (LightPulses.Beam beam : beams) {
@@ -149,7 +147,7 @@ final class LightEnds {
 		if (glowing.isEmpty())
 			return;
 		// Todos juntos: hay un solo dibujo aunque haya cientos de emisores.
-		context.submitNodeCollector().order(1).submitCustomGeometry(pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
+		context.submit(1, false, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), (p, buffer) -> {
 			for (Drawn drawn : glowing)
 				contacts(drawn.pose, buffer, drawn, now);
 		});
@@ -157,9 +155,9 @@ final class LightEnds {
 		submitEdges(context, pose, veiled, false, now);
 	}
 
-	private static void submitEdges(LevelSubmitContext context, PoseStack pose, List<Drawn> beams, boolean afterWater, double now) {
+	private static void submitEdges(SubmitContext context, PoseStack pose, List<Drawn> beams, boolean afterWater, double now) {
 		if (!beams.isEmpty())
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
 				for (Drawn drawn : beams)
 					edge(drawn.pose, buffer, drawn, now);
 			});

@@ -8,12 +8,24 @@
     "efe"
   ],
   "key": {
-    "a": "minecraft:redstone",
-    "b": "minecraft:amethyst_shard",
-    "c": "minecraft:iron_ingot",
-    "d": "minecraft:diamond",
-    "e": "minecraft:repeater",
-    "f": "minecraft:glowstone"
+    "a": {
+      "item": "minecraft:redstone"
+    },
+    "b": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "c": {
+      "item": "minecraft:iron_ingot"
+    },
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "e": {
+      "item": "minecraft:repeater"
+    },
+    "f": {
+      "item": "minecraft:glowstone"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:light_bridge_emitter",

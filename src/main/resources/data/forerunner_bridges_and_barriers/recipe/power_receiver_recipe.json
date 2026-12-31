@@ -7,11 +7,21 @@
     "ebe"
   ],
   "key": {
-    "a": "minecraft:iron_ingot",
-    "b": "minecraft:daylight_detector",
-    "c": "minecraft:repeater",
-    "d": "minecraft:comparator",
-    "e": "minecraft:gold_ingot"
+    "a": {
+      "item": "minecraft:iron_ingot"
+    },
+    "b": {
+      "item": "minecraft:daylight_detector"
+    },
+    "c": {
+      "item": "minecraft:repeater"
+    },
+    "d": {
+      "item": "minecraft:comparator"
+    },
+    "e": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:power_receiver",

@@ -7,10 +7,18 @@
     "brb"
   ],
   "key": {
-    "b": "forerunner_bridges_and_barriers:forerunner_block",
-    "a": "minecraft:amethyst_shard",
-    "d": "minecraft:iron_door",
-    "r": "minecraft:redstone"
+    "b": {
+      "item": "forerunner_bridges_and_barriers:forerunner_block"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "d": {
+      "item": "minecraft:iron_door"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_door",

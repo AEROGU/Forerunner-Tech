@@ -5,9 +5,9 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.mcreator.fbab.dome.Dome;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -129,25 +129,25 @@ final class DomeBeam {
 	 * @param front    brillo de la punta mientras avanza, de 0 a 1
 	 * @param clear    si no hay nada translucido delante
 	 */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front, boolean clear) {
+	void submit(SubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength, float pulse, double now, float front, boolean clear) {
 		submit(context, pose, eye, 0, length, tip, strength, pulse, now, front, clear);
 	}
 
 	/** Solo el tramo entre esas dos distancias. */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, float from, float to, float tip, float strength, float pulse, double now, float front, boolean clear) {
+	void submit(SubmitContext context, PoseStack pose, Vector3f eye, float from, float to, float tip, float strength, float pulse, double now, float front, boolean clear) {
 		float end = Math.min(tip, to);
 		if (end <= from || strength <= 0)
 			return;
 		TextureAtlasSprite sprite = LightSheets.sprite("light_section_animated");
 		// Antes que la cupula, para que se vea a traves de ella, y sin escribir profundidad, para no taparla.
 		// Si no tiene nada delante, despues de todo: si no, el agua que hay detras se pintaria encima.
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true), clear ? 2 : -2, clear,
+		LightSheets.submit(context, pose, RenderType.beaconBeam(TextureAtlas.LOCATION_BLOCKS, true), clear ? 2 : -2, clear,
 				(p, buffer) -> tube(p, buffer, sprite, eye, from, end, strength, distance -> strength * (1 - Mth.square(opening(distance)))));
 		Alpha extra = distance -> {
 			float light = pulse < 0 ? 0 : 0.6f * Math.max(0, 1 - Math.abs(distance - pulse) / PULSE_LENGTH);
 			return Math.max(light, front * LightSheets.GLOW_ALPHA * Math.max(0, 1 - (tip - distance) / LightSheets.GLOW_LENGTH));
 		};
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 			tube(p, buffer, null, eye, from, Math.min(end, straight + (length - straight) * 0.4f), 0.4f * strength, distance -> strength * CORE_ALPHA * Math.max(0, 1 - opening(distance) * 2.5f));
 			tube(p, buffer, null, eye, from, end, 1.9f * strength, distance -> {
 				float flicker = 0.75f + 0.25f * Mth.sin((float) (now * 0.35 % Mth.TWO_PI) - distance * 1.3f);
@@ -158,18 +158,18 @@ final class DomeBeam {
 	}
 
 	/** Que el nucleo tape el agua que tenga detras, si se ve a traves de otra. */
-	void submitDepth(LevelSubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
+	void submitDepth(SubmitContext context, PoseStack pose, Vector3f eye, float tip, float strength) {
 		LightSheets.submitDepth(context, pose, (p, buffer) -> tube(p, buffer, null, eye, 0, Math.min(tip, straight + (length - straight) * 0.4f), 0.9f * strength, distance -> 1));
 	}
 
 	/** Rayos como los de los arcos entre domos, que suben por el haz y se abren con el embudo. */
-	void submitBolts(LevelSubmitContext context, PoseStack pose, Vector3f eye, LightSparks.Unrest unrest, double now, boolean clear) {
+	void submitBolts(SubmitContext context, PoseStack pose, Vector3f eye, LightSparks.Unrest unrest, double now, boolean clear) {
 		submitBolts(context, pose, eye, 0, length, unrest, now, clear);
 	}
 
 	/** Solo el tramo entre esas dos distancias. */
-	void submitBolts(LevelSubmitContext context, PoseStack pose, Vector3f eye, float from, float to, LightSparks.Unrest unrest, double now, boolean clear) {
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
+	void submitBolts(SubmitContext context, PoseStack pose, Vector3f eye, float from, float to, LightSparks.Unrest unrest, double now, boolean clear) {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 			for (int bolt = 0; bolt < BOLTS; bolt++) {
 				int seed = unrest.seed() + bolt * 7919;
 				double turn = now / BOLT_TICKS + bolt * 0.37;
@@ -212,7 +212,7 @@ final class DomeBeam {
 	 * Lo mismo, pero solo una tira por detras del tramo recto: el agua que hay detras no se pinta encima,
 	 * y el haz conserva todo su brillo y no deja un hueco al mirarlo desde arriba.
 	 */
-	void submitBacking(LevelSubmitContext context, PoseStack pose, Vector3f eye, float start, float limit, float tip, float strength) {
+	void submitBacking(SubmitContext context, PoseStack pose, Vector3f eye, float start, float limit, float tip, float strength) {
 		float across = Mth.sqrt(eye.x * eye.x + eye.z * eye.z);
 		if (across < 0.01f || strength <= 0 || tip <= 0)
 			return;

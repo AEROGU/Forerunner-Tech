@@ -7,8 +7,12 @@
     "bbb"
   ],
   "key": {
-    "b": "forerunner_bridges_and_barriers:forerunner_block",
-    "l": "minecraft:redstone_lamp"
+    "b": {
+      "item": "forerunner_bridges_and_barriers:forerunner_block"
+    },
+    "l": {
+      "item": "minecraft:redstone_lamp"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_lamp",

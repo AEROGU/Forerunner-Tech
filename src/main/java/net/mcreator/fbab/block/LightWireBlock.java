@@ -1,12 +1,14 @@
 package net.mcreator.fbab.block;
 
+import net.mcreator.fbab.compat.Content;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FluidState;
@@ -18,12 +20,11 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.List;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
@@ -45,7 +46,7 @@ import java.util.function.Function;
 import java.util.function.Consumer;
 
 public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
-	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
+	public static final DirectionProperty FACING = DirectionalBlock.FACING;
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
 	/** CUSTOM: si cruza el campo de un domo o de un tunel. Entonces es tan solido como el campo, pero la energia sigue pasando. */
@@ -53,13 +54,13 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	private final Function<BlockState, VoxelShape> shapes = this.makeShapes();
 
 	public LightWireBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.AMETHYST_CLUSTER).strength(1000f, 10f).lightLevel(blockstate -> 15).noCollision().pushReaction(PushReaction.POPPED).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)
-				.isRedstoneConductor((bs, br, bp) -> false).isValidSpawn((bs, br, bp, type) -> false).isSuffocating((bs, br, bp) -> false).isViewBlocking((bs, br, bp, box) -> false).replaceable());
+		super(properties.sound(SoundType.AMETHYST_CLUSTER).strength(1000f, 10f).lightLevel(blockstate -> 15).noCollission().pushReaction(PushReaction.DESTROY).hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true)
+				.isRedstoneConductor((bs, br, bp) -> false).isValidSpawn((bs, br, bp, type) -> false).isSuffocating((bs, br, bp) -> false).isViewBlocking((bs, br, bp) -> false).replaceable());
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(WATERLOGGED, false).setValue(CROSSING, false));
 	}
 
 	private Function<BlockState, VoxelShape> makeShapes() {
-		return this.getShapeForEachState(state -> {
+		return Content.shapes(this, state -> {
 			return switch (state.getValue(FACING)) {
 				case NORTH -> box(6, 6, 0, 10, 10, 16);
 				case EAST -> box(0, 6, 6, 16, 10, 10);
@@ -87,7 +88,7 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter world, BlockPos pos) {
 		return shapes.apply(state);
 	}
 
@@ -113,8 +114,10 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 
 	/** Al apagarse el haz, el campo ocupa enseguida su sitio. */
 	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
-		super.affectNeighborsAfterRemoval(state, level, pos, moving);
+	protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
+		super.onRemove(state, world, pos, newState, moving);
+		if (!(world instanceof ServerLevel level) || state.is(newState.getBlock()))
+			return;
 		if (crossesField(state))
 			DomeFields.get(level).recheck(pos);
 	}
@@ -136,13 +139,13 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return state.getFluidState().isEmpty();
 	}
 
 	@Override
-	public int getLightDampening(BlockState state) {
-		return propagatesSkylightDown(state) ? 0 : 1;
+	public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
+		return propagatesSkylightDown(state, world, pos) ? 0 : 1;
 	}
 
 	@Override
@@ -175,19 +178,19 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, LevelReader world, ScheduledTickAccess scheduledTickAccess, BlockPos currentPos, Direction facing, BlockPos facingPos, BlockState facingState, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor world, BlockPos currentPos, BlockPos facingPos) {
 		if (state.getValue(WATERLOGGED)) {
-			scheduledTickAccess.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
+			world.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(world));
 		}
-		return super.updateShape(state, world, scheduledTickAccess, currentPos, facing, facingPos, facingState, random);
+		return super.updateShape(state, facing, facingState, world, currentPos, facingPos);
 	}
 
 	@Override
-	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state, boolean includeData) {
+	public ItemStack getCloneItemStack(LevelReader world, BlockPos pos, BlockState state) {
 		return new ItemStack(ForerunnerBridgesAndBarriersModBlocks.POWER_RECEIVER);
 	}
 
@@ -203,8 +206,8 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 		LightWireOnUpdateProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ(), blockstate);
 	}
 
@@ -214,9 +217,9 @@ public class LightWireBlock extends Block implements SimpleWaterloggedBlock {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> componentConsumer, TooltipFlag flag) {
-			super.appendHoverText(itemstack, context, tooltipDisplay, componentConsumer, flag);
-			componentConsumer.accept(Component.translatable("block.forerunner_bridges_and_barriers.light_wire.description_0"));
+		public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+			super.appendHoverText(itemstack, context, tooltip, flag);
+			tooltip.add(Component.translatable("block.forerunner_bridges_and_barriers.light_wire.description_0"));
 		}
 	}
 }

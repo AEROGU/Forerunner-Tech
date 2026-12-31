@@ -1,5 +1,7 @@
 package net.mcreator.fbab.client;
 
+import net.minecraft.client.player.LocalPlayer;
+import net.mcreator.fbab.compat.Net;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -13,17 +15,11 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.ClientEvents;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Direction;
@@ -45,7 +41,6 @@ import net.mcreator.fbab.shield.StrikeLightPayload;
  * El servidor solo dice donde y con que fuerza. Aqui se dibuja un anillo de brillo sobre la
  * superficie, trozo a trozo, asi que no se sale de ella ni salta a otra que no la toque.
  */
-@Environment(EnvType.CLIENT)
 public final class LightHits {
 	/** Bloques por tick, grosor del anillo y distancia al segundo anillo, mas debil. */
 	private static final float SPEED = 0.5f, WIDTH = 0.9f, SECOND_RING = 2.2f;
@@ -177,8 +172,8 @@ public final class LightHits {
 	}
 
 	public static void register() {
-		ClientPlayNetworking.registerGlobalReceiver(LightHitPayload.TYPE, (payload, context) -> add(payload));
-		ClientTickEvents.END_LEVEL_TICK.register(level -> {
+		Net.onClient(LightHitPayload.TYPE, payload -> add(payload));
+		ClientEvents.onTick(level -> {
 			ticks++;
 			RIPPLES.removeIf(ripple -> (ticks - ripple.start) * SPEED >= ripple.range);
 			for (Ripple ripple : RIPPLES) {
@@ -186,13 +181,14 @@ public final class LightHits {
 					ripple.refresh(level);
 			}
 		});
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> RIPPLES.clear());
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightHits::render);
+		ClientEvents.onLevelChange(level -> RIPPLES.clear());
+		ClientEvents.onRender(LightHits::render);
 		// Un clic es un golpe. Se avisa aparte porque el juego no lo hace en modo aventura ni en creativo.
-		ClientPreAttackCallback.EVENT.register((client, player, clicks) -> {
-			if (clicks > 0 && !player.isSpectator() && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && LightKind.isTarget(player.level().getBlockState(hit.getBlockPos())) && ClientPlayNetworking.canSend(StrikeLightPayload.TYPE))
-				ClientPlayNetworking.send(new StrikeLightPayload(hit));
-			return false;
+		ClientEvents.onAttack(() -> {
+			Minecraft client = Minecraft.getInstance();
+			LocalPlayer player = client.player;
+			if (player != null && !player.isSpectator() && client.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && LightKind.isTarget(player.level().getBlockState(hit.getBlockPos())) && ClientEvents.canSend(StrikeLightPayload.TYPE))
+				ClientEvents.sendToServer(new StrikeLightPayload(hit));
 		});
 	}
 
@@ -222,11 +218,11 @@ public final class LightHits {
 		RIPPLES.add(ripple);
 	}
 
-	private static void render(LevelSubmitContext context) {
+	private static void render(SubmitContext context) {
 		if (RIPPLES.isEmpty())
 			return;
-		double now = ticks + context.levelState().worldPartialTicks;
-		Vec3 camera = context.levelState().cameraRenderState.pos;
+		double now = ticks + context.partial();
+		Vec3 camera = context.camera();
 		for (Ripple ripple : RIPPLES) {
 			if (ripple.point.distanceToSqr(camera) > VIEW_DISTANCE * VIEW_DISTANCE)
 				continue;
@@ -240,7 +236,7 @@ public final class LightHits {
 		}
 	}
 
-	private static void submitFlat(LevelSubmitContext context, Ripple ripple, double now, Vec3 camera) {
+	private static void submitFlat(SubmitContext context, Ripple ripple, double now, Vec3 camera) {
 		PoseStack pose = context.poseStack();
 		pose.pushPose();
 		Vec3 origin = Vec3.atLowerCornerOf(ripple.pos);
@@ -251,9 +247,9 @@ public final class LightHits {
 		boolean above = plane.across(eye) > (plane.low + plane.high) / 2;
 		float at = above ? plane.high + 0.003f : plane.low - 0.003f;
 		int pieces = ripple.point.distanceToSqr(camera) < 24 * 24 ? 4 : 2;
-		boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, ripple.point.add(Vec3.atLowerCornerOf(ripple.side.getUnitVec3i()).scale(0.05)), null);
+		boolean clear = !LightSheets.isVeiled(Minecraft.getInstance().level, camera, ripple.point.add(Vec3.atLowerCornerOf(ripple.side.getNormal()).scale(0.05)), null);
 		List<BlockPos> cells = ripple.cells;
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, clear, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, clear, (p, buffer) -> {
 			float hitA = plane.a(hit), hitB = plane.b(hit);
 			float[][] light = new float[pieces + 1][pieces + 1];
 			// El orden de los vertices, para que mire a la camara.

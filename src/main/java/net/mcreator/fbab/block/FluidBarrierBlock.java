@@ -1,13 +1,13 @@
 package net.mcreator.fbab.block;
 
-import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -30,11 +30,11 @@ import net.mcreator.fbab.procedures.FluidBarrierOnUpdateProcedure;
 import org.jetbrains.annotations.Nullable;
 
 public class FluidBarrierBlock extends Block {
-	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
+	public static final DirectionProperty FACING = DirectionalBlock.FACING;
 	public static final IntegerProperty LIGHTPOWER = IntegerProperty.create("lightpower", 0, 128);
 
 	public FluidBarrierBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.AMETHYST_BLOCK).strength(-1, 3600000).lightLevel(blockstate -> 12).noCollision().forceSolidOn().pushReaction(PushReaction.IMMOVEABLE).postProcess((bs, br, bp) -> bp).emissiveRendering(bs -> true)); // CUSTOM: forceSolidOn() para que los fluidos no atraviesen ni destruyan la barrera
+		super(properties.sound(SoundType.AMETHYST).strength(-1, 3600000).lightLevel(blockstate -> 12).noCollission().forceSolidOn().pushReaction(PushReaction.BLOCK).hasPostProcess((bs, br, bp) -> true).emissiveRendering((bs, br, bp) -> true)); // CUSTOM: forceSolidOn() para que los fluidos no atraviesen ni destruyan la barrera
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIGHTPOWER, 1).setValue(LightPassage.BEAM, LightPassage.Beam.NONE)); // CUSTOM: BEAM, el haz de energia que cruza la barrera
 	}
 
@@ -52,12 +52,12 @@ public class FluidBarrierBlock extends Block {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter world, BlockPos pos) {
 		return true;
 	}
 
 	@Override
-	public int getLightDampening(BlockState state) {
+	public int getLightBlock(BlockState state, BlockGetter world, BlockPos pos) {
 		return 0;
 	}
 
@@ -107,8 +107,8 @@ public class FluidBarrierBlock extends Block {
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 		update(blockstate, world, pos);
 	}
 }

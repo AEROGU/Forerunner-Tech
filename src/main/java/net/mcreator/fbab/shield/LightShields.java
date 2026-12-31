@@ -1,5 +1,9 @@
 package net.mcreator.fbab.shield;
 
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.mcreator.fbab.compat.CodecData;
+import net.mcreator.fbab.compat.Net;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -14,31 +18,28 @@ import org.jetbrains.annotations.Nullable;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
-import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
-import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.projectile.DragonFireball;
+import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.entity.projectile.LlamaSpit;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ShulkerBullet;
-import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
-import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
-import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
-import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge;
+import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -65,8 +66,7 @@ public final class LightShields extends SavedData {
 				shield.until = until;
 				return shield;
 			}));
-	private static final SavedDataType<LightShields> TYPE = new SavedDataType<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "light_shields"), LightShields::new,
-			SHIELD_CODEC.listOf().xmap(LightShields::new, shields -> shields.all().stream().filter(Shield::isOverloaded).toList()), DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+	private static final CodecData<List<Shield>, LightShields> TYPE = new CodecData<>(ForerunnerBridgesAndBarriersMod.MODID + "_light_shields", SHIELD_CODEC.listOf(), LightShields::new, LightShields::new);
 	/** Hasta donde se envian los golpes, y dano con el que la onda es la mas fuerte. */
 	private static final double HIT_RANGE = 96, STRESS_RANGE = 128;
 	private static final float STRONG_HIT = 40;
@@ -97,8 +97,13 @@ public final class LightShields extends SavedData {
 		saved.forEach(this::add);
 	}
 
+	@Override
+	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+		return TYPE.save(tag, all().stream().filter(Shield::isOverloaded).toList());
+	}
+
 	public static LightShields get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(TYPE);
+		return TYPE.get(level);
 	}
 
 	/** Si ese emisor se esta recuperando de una sobrecarga, y por tanto no se puede encender. */
@@ -119,7 +124,7 @@ public final class LightShields extends SavedData {
 	private static float damageOf(Projectile projectile) {
 		return switch (projectile) {
 			case ThrownTrident trident -> 8;
-			case AbstractArrow arrow -> (float) (arrow.baseDamage * arrow.getDeltaMovement().length());
+			case AbstractArrow arrow -> (float) (arrow.getBaseDamage() * arrow.getDeltaMovement().length());
 			case WitherSkull skull -> 8;
 			case LargeFireball fireball -> 6;
 			case DragonFireball fireball -> 6;
@@ -334,7 +339,6 @@ public final class LightShields extends SavedData {
 	}
 
 	private static void send(ServerLevel level, Vec3 point, double range, CustomPacketPayload payload) {
-		for (ServerPlayer player : PlayerLookup.around(level, point, range))
-			ServerPlayNetworking.send(player, payload);
+		Net.sendAround(level, point, range, payload);
 	}
 }

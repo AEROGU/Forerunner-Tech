@@ -7,6 +7,9 @@ import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
 
+import net.mcreator.fbab.mixin.LevelRendererAccessor;
+import net.mcreator.fbab.mixin.ViewAreaAccessor;
+
 /**
  * Relevo entre la malla de un chunk y una luz que se dibuja aparte. La malla se rehace en otro hilo y tarda en
  * verse: hasta entonces se sigue viendo la anterior.
@@ -34,8 +37,8 @@ record MeshSwap(@Nullable BlockPos section, int mesh, long nanos) {
 	}
 
 	private static int visibleMesh(BlockPos pos) {
-		ViewArea area = Minecraft.getInstance().levelRenderer.viewArea();
-		SectionRenderDispatcher.RenderSection section = area == null ? null : area.getRenderSectionAt(pos);
-		return section == null ? 0 : System.identityHashCode(section.getSectionMesh());
+		ViewArea area = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).fbab$viewArea();
+		SectionRenderDispatcher.RenderSection section = area == null ? null : ((ViewAreaAccessor) area).fbab$sectionAt(pos);
+		return section == null ? 0 : System.identityHashCode(section.getCompiled());
 	}
 }

@@ -17,12 +17,10 @@ import it.unimi.dsi.fastutil.floats.Float2FloatFunction;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -44,7 +42,6 @@ import net.mcreator.fbab.dome.DomeTunnel;
  *
  * El recorrido se calcula una vez, al encenderse o al cambiar el terreno; aqui solo se dibuja.
  */
-@Environment(EnvType.CLIENT)
 final class TunnelRenderer {
 	private static final int RECOMPUTE_TICKS = 10, CHECKS_PER_TICK = 300, REFRESH_TICKS = 4;
 	private static final double VIEW_DISTANCE = 160;
@@ -595,7 +592,7 @@ final class TunnelRenderer {
 		return isVeiled(level, camera, wall.world(wall.middle.at(0.5f, 0.5f, wall.middle.isAhead(eye), 0.2f + wall.lift())));
 	}
 
-	static void render(LevelSubmitContext context, ClientLevel level, float partial, Vec3 camera) {
+	static void render(SubmitContext context, ClientLevel level, float partial, Vec3 camera) {
 		double now = ticks + partial;
 		for (Site site : SITES.values()) {
 			if (!site.isTunnel() || site.center.distToCenterSqr(camera) > VIEW_DISTANCE * VIEW_DISTANCE)
@@ -632,7 +629,7 @@ final class TunnelRenderer {
 	}
 
 	/** El haz hasta el techo y las corrientes que salen de el. */
-	private static void energy(LevelSubmitContext context, ClientLevel level, PoseStack pose, BlockPos center, @Nullable DomeBeam beam, List<Stream> streams, Vector3f eye, Vec3 camera, double now, double start, float strength,
+	private static void energy(SubmitContext context, ClientLevel level, PoseStack pose, BlockPos center, @Nullable DomeBeam beam, List<Stream> streams, Vector3f eye, Vec3 camera, double now, double start, float strength,
 			@Nullable LightSparks.Unrest unrest, boolean waves) {
 		double age = now - start;
 		float height = beam == null ? 0 : beam.length;
@@ -654,7 +651,7 @@ final class TunnelRenderer {
 			for (Vector3f point : stream.points)
 				nearest = point.distanceSquared(eye) < nearest.distanceSquared(eye) ? point : nearest;
 			boolean clear = !isVeiled(level, camera, Vec3.atCenterOf(center).add(nearest.x, nearest.y - 0.1, nearest.z));
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> {
 				for (int strand = 0; strand < STRANDS; strand++)
 					strand(p, buffer, stream, strand, eye, front, wave - height, strength, unrest == null ? 0 : 0.5f + unrest.amount(), now, false);
 			});
@@ -703,7 +700,7 @@ final class TunnelRenderer {
 		float at(Vector3f point);
 	}
 
-	private static void wall(LevelSubmitContext context, ClientLevel level, PoseStack pose, Site site, Wall wall, Vector3f eye, Vec3 camera, double now, float opacity) {
+	private static void wall(SubmitContext context, ClientLevel level, PoseStack pose, Site site, Wall wall, Vector3f eye, Vec3 camera, double now, float opacity) {
 		float front = (float) (now - wall.born) * OPEN_SPEED;
 		if (front <= 0 || wall.patches.isEmpty())
 			return;
@@ -717,7 +714,7 @@ final class TunnelRenderer {
 		float height = site.beam == null ? 0 : site.beam.length;
 		float wave = (wave(now, site.start) - height - wall.distance) / DomeTunnel.STREAM_SPEED * WAVE_SPEED;
 		boolean waving = open && wave > -WAVE_LENGTH && wave < wall.most + WAVE_LENGTH;
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			if (!open || waving || flash > 0) {
 				for (Patch patch : wall.patches)
 					glow(p, buffer, wall, patch, eye, 4, point -> {
@@ -807,7 +804,7 @@ final class TunnelRenderer {
 		LightSheets.glowing(buffer.addVertex(pose, d.x, d.y, d.z), pose, alphaD);
 	}
 
-	private static void dissolve(LevelSubmitContext context, ClientLevel level, Ghost ghost, double now, Vec3 camera) {
+	private static void dissolve(SubmitContext context, ClientLevel level, Ghost ghost, double now, Vec3 camera) {
 		float age = (float) Math.clamp((now - ghost.start) / LightSheets.DISSOLVE_TICKS, 0, 1), gone = LightSheets.DISSOLVE_START + (1 - LightSheets.DISSOLVE_START) * age;
 		if (gone >= 1)
 			return;
@@ -827,7 +824,7 @@ final class TunnelRenderer {
 			LightSheets.submitSurface(context, pose, clear, (p, buffer) -> scan(wall, front, step, gone, 2, eye, 0,
 					(at, s, t) -> buffer.addVertex(p, at.x, at.y, at.z).setColor(DomeRenderer.SHADE, DomeRenderer.SHADE, DomeRenderer.SHADE, Math.round(255 * opacity * LightLook.alpha())).setUv(sprite.getU(s), sprite.getV(t)).setOverlay(OverlayTexture.NO_OVERLAY)
 							.setLight(FULL_BRIGHT).setNormal(p, 0, 1, 0)));
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear,
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, clear,
 					(p, buffer) -> scan(wall, front, step, gone, gone + LightSheets.DISSOLVE_EDGE, eye, 0.004f, (at, s, t) -> LightSheets.glowing(buffer.addVertex(p, at.x, at.y, at.z), p, LightSheets.GLOW_ALPHA)));
 		}
 		pose.popPose();
@@ -870,7 +867,7 @@ final class TunnelRenderer {
 	}
 
 	/** El destello que evapora el agua: una onda de luz que corre por las paredes del tunel y enciende sus cierres. */
-	private static void burst(LevelSubmitContext context, ClientLevel level, PoseStack pose, Site site, Vector3f eye, Vec3 camera, double age) {
+	private static void burst(SubmitContext context, ClientLevel level, PoseStack pose, Site site, Vector3f eye, Vec3 camera, double age) {
 		int radius = site.tunnel.radius(), ticks = DomeHeat.burstTicks(radius);
 		float most = flash();
 		if (age < ticks) {
@@ -878,7 +875,7 @@ final class TunnelRenderer {
 				site.faces = faces(site.tunnel);
 			float reach = (float) (age / ticks) * radius;
 			boolean clear = !isVeiled(level, camera, Vec3.atCenterOf(site.center).add(0, 0.7, 0));
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 2 : -1, clear, (p, buffer) -> {
 				float[] alpha = new float[4];
 				for (Face face : site.faces) {
 					float sum = 0;
@@ -900,7 +897,7 @@ final class TunnelRenderer {
 			float alpha = most * (float) Math.max(0, 1 - since / DomeHeat.AFTERGLOW_TICKS);
 			if (since <= 0 || alpha <= 0 || wall.patches.isEmpty())
 				continue;
-			LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, !isVeiled(level, camera, wall, eye), (p, buffer) -> {
+			LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, !isVeiled(level, camera, wall, eye), (p, buffer) -> {
 				for (Patch patch : wall.patches)
 					glow(p, buffer, wall, patch, eye, 1, point -> alpha);
 			});
@@ -967,7 +964,7 @@ final class TunnelRenderer {
 	}
 
 	/** La onda de un golpe en una pared de luz. */
-	static void submitHit(LevelSubmitContext context, ClientLevel level, Vec3 point, float range, Vec3 camera, Float2FloatFunction alpha) {
+	static void submitHit(SubmitContext context, ClientLevel level, Vec3 point, float range, Vec3 camera, Float2FloatFunction alpha) {
 		for (Site site : SITES.values()) {
 			for (Wall wall : site.walls) {
 				Vector3f hit = point.subtract(Vec3.atCenterOf(site.center)).toVector3f();
@@ -980,7 +977,7 @@ final class TunnelRenderer {
 				PoseStack pose = context.poseStack();
 				pose.pushPose();
 				Vector3f eye = moveTo(pose, site.center, camera);
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, !isVeiled(level, camera, wall, eye), (p, buffer) -> {
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 2, !isVeiled(level, camera, wall, eye), (p, buffer) -> {
 					for (Patch patch : wall.patches) {
 						if (patch.middle.distanceSquared(hit) < (range + 1) * (range + 1))
 							glow(p, buffer, wall, patch, eye, 4, at -> alpha.get(at.distance(hit)));

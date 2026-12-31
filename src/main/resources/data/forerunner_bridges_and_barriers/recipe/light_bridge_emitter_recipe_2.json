@@ -3,7 +3,9 @@
   "group": "light_bridge_emitter",
   "category": "misc",
   "ingredients": [
-    "forerunner_bridges_and_barriers:light_barrier_emitter"
+    {
+      "item": "forerunner_bridges_and_barriers:light_barrier_emitter"
+    }
   ],
   "result": {
     "id": "forerunner_bridges_and_barriers:light_bridge_emitter",

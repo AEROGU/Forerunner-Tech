@@ -1,7 +1,6 @@
 {
   "pack": {
-    "min_format": 129,
-    "max_format": 129,
+    "pack_format": 48,
     "description": "Cheaper dome emitter: block of redstone instead of netherite\nEmisor de domo barato: bloque de redstone en vez de netherite"
   }
 }

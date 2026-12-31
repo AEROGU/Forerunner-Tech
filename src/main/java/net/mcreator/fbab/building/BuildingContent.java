@@ -1,17 +1,17 @@
 package net.mcreator.fbab.building;
 
+import net.minecraft.world.InteractionResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.mcreator.fbab.compat.Net;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 
-import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.mcreator.fbab.compat.Content;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -37,7 +37,7 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModTabs;
  */
 public final class BuildingContent {
 	/** Los que aguantan todo lo que hace el wither. Forma parte de la etiqueta wither_immune del juego. */
-	public static final TagKey<Block> WITHER_PROOF = TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "wither_proof"));
+	public static final TagKey<Block> WITHER_PROOF = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "wither_proof"));
 	/** La resistencia de la roca madre. */
 	public static final float UNBREAKABLE = 3600000;
 	/**
@@ -56,29 +56,34 @@ public final class BuildingContent {
 		Block block = register("forerunner_block", Block::new, state -> 0);
 		register("forerunner_slab", SlabBlock::new, state -> 0);
 		register("forerunner_stairs", properties -> new StairBlock(block.defaultBlockState(), properties), state -> 0);
-		register("forerunner_glass", properties -> new ForerunnerGlassBlock(properties.sound(BlockSoundSets.GLASS).explosionResistance(6).noOcclusion().isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false)), state -> 0);
+		register("forerunner_glass", properties -> new ForerunnerGlassBlock(properties.sound(SoundType.GLASS).explosionResistance(6).noOcclusion().isValidSpawn((state, level, pos, type) -> false).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false)), state -> 0);
 		// Se enciende con redstone igual que la lampara del juego, y alumbra como una antorcha.
 		LAMP = register("forerunner_lamp", ForerunnerLampBlock::new, state -> state.getValue(RedstoneLampBlock.LIT) ? 14 : 0);
 		PANEL_ON = sound("forerunner_panel_on");
 		PANEL_OFF = sound("forerunner_panel_off");
 		PANEL = register("forerunner_panel", ForerunnerPanelBlock::new, state -> state.getValue(ForerunnerPanelBlock.POWERED) ? 7 : 3);
-		PANEL_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "forerunner_panel"), FabricBlockEntityTypeBuilder.create(ForerunnerPanelBlockEntity::new, PANEL).build());
-		PayloadTypeRegistry.serverboundPlay().register(SetPanelPayload.TYPE, SetPanelPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SetPanelPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-		UseBlockCallback.EVENT.register(ForerunnerPanelBlock::openMenu);
+		PANEL_ENTITY = Content.blockEntity(Content.id("forerunner_panel"), ForerunnerPanelBlockEntity::new, PANEL);
+		Net.toServer(SetPanelPayload.TYPE, SetPanelPayload.CODEC, (payload, player) -> payload.handle(player));
+		NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+			InteractionResult result = ForerunnerPanelBlock.openMenu(event.getEntity(), event.getLevel(), event.getHand(), event.getHitVec());
+			if (result != InteractionResult.PASS) {
+				event.setCanceled(true);
+				event.setCancellationResult(result);
+			}
+		});
 	}
 
 	public static SoundEvent sound(String name) {
-		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
+		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 
 	/** Con la dureza de los ladrillos del juego. */
 	public static Block register(String name, Function<BlockBehaviour.Properties, Block> factory, ToIntFunction<BlockState> light) {
-		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
-		Block block = Blocks.register(ResourceKey.create(Registries.BLOCK, id), factory, BlockBehaviour.Properties.of().sound(BlockSoundSets.STONE).strength(2f, RESISTANCE).requiresCorrectToolForDrops().lightLevel(light));
-		Item item = Items.registerItem(ResourceKey.create(Registries.ITEM, id), properties -> new BlockItem(block, properties), new Item.Properties());
-		CreativeModeTabEvents.modifyOutputEvent(ForerunnerBridgesAndBarriersModTabs.TAB_FORERUNNER_TECH).register(output -> output.accept(item));
+		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
+		Block block = Content.block(id, factory, BlockBehaviour.Properties.of().sound(SoundType.STONE).strength(2f, RESISTANCE).requiresCorrectToolForDrops().lightLevel(light));
+		Item item = Content.item(id, properties -> new BlockItem(block, properties), new Item.Properties());
+		Content.addToTab(item);
 		return block;
 	}
 }

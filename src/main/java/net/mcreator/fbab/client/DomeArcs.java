@@ -10,12 +10,10 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -28,7 +26,6 @@ import net.mcreator.fbab.dome.Dome;
  * de los que ya lo estaban, como si lo activaran ellos. Es solo un dibujo: cada emisor sigue
  * necesitando su senal.
  */
-@Environment(EnvType.CLIENT)
 final class DomeArcs {
 	/** Ticks que tarda en llegar: unos fijos y otros por bloque. Va por delante del haz del domo que enciende. */
 	private static final float GROW_TICKS = 3, GROW_TICKS_PER_BLOCK = 0.1f, FADE_TICKS = 7;
@@ -154,7 +151,7 @@ final class DomeArcs {
 		return true;
 	}
 
-	static void render(LevelSubmitContext context, double now, Vec3 camera) {
+	static void render(SubmitContext context, double now, Vec3 camera) {
 		PoseStack pose = context.poseStack();
 		for (Arc arc : ARCS) {
 			float grown = arc.start < 0 ? 1 : (float) Math.min(1, (now - arc.start) / (GROW_TICKS + arc.length * GROW_TICKS_PER_BLOCK));
@@ -178,7 +175,7 @@ final class DomeArcs {
 					continue;
 				boolean clear = !screened && wet == eyeWet;
 				Shown shown = (t, height) -> height < (t < 0.5f ? near : far) == wet;
-				LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, false, shown));
+				LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), clear ? 3 : -1, clear, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, false, shown));
 				// Y como el haz, con una tira por detras para que el agua del fondo no lo apague.
 				if (!clear)
 					LightSheets.submitDepth(context, pose, (p, buffer) -> draw(p, buffer, arc, eye, grown, strength, now, true, shown));

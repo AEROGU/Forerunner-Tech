@@ -2,14 +2,11 @@ package net.mcreator.fbab.dome;
 
 import java.util.List;
 import org.jetbrains.annotations.Nullable;
-import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +14,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -26,11 +23,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Guarda el radio elegido y mantiene al dia el campo de su domo. */
-public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuProvider<BlockPos> {
+public class DomeEmitterBlockEntity extends BlockEntity implements MenuProvider {
 	private int radius = Dome.DEFAULT_RADIUS;
 	private int time;
 	private final SimpleContainer fuel = new SimpleContainer(1) {
@@ -78,7 +75,7 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 		DomeReach reach = DomeFields.get(server).closed(worldPosition);
 		List<DomeTunnel> tunnels = DomeFields.get(server).closedTunnels(worldPosition);
 		if (reach != null && DomeDrain.find(server, reach).isEmpty() || !tunnels.isEmpty() && DomeDrain.find(server, tunnels).isEmpty()) {
-			player.sendOverlayMessage(Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.dry"));
+			player.displayClientMessage(Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.dry"), true);
 			player.closeContainer();
 			return false;
 		}
@@ -124,15 +121,14 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 	private void send(ServerLevel level, @Nullable DomeReach reach, List<DomeTunnel> tunnels, int age) {
 		List<BlockPos> emitters = reach != null ? reach.union().stream().map(Dome::center).toList() : tunnels.isEmpty() ? List.of(worldPosition) : tunnels.stream().map(DomeTunnel::center).toList();
 		DomeHeatPayload payload = new DomeHeatPayload(emitters, age);
-		for (ServerPlayer player : PlayerLookup.tracking(this))
-			ServerPlayNetworking.send(player, payload);
+		PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(worldPosition), payload);
 	}
 
 	@Override
-	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
-		super.preRemoveSideEffects(pos, state);
-		if (level != null)
-			Containers.dropContents(level, pos, fuel);
+	public void onLoad() {
+		super.onLoad();
+		if (level.isClientSide())
+			net.mcreator.fbab.compat.ClientEvents.loaded(this);
 	}
 
 	@Override
@@ -140,14 +136,15 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 		return Component.translatable("gui.forerunner_bridges_and_barriers.dome_emitter.title");
 	}
 
+	/** El menu necesita saber de que emisor es. Va aqui para que llegue tambien cuando lo abre un espectador. */
 	@Override
-	public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
-		return new DomeEmitterMenu(id, inventory, this);
+	public void writeClientSideData(AbstractContainerMenu menu, net.minecraft.network.RegistryFriendlyByteBuf buffer) {
+		buffer.writeBlockPos(worldPosition);
 	}
 
 	@Override
-	public BlockPos getScreenOpeningData(ServerPlayer player) {
-		return worldPosition;
+	public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) {
+		return new DomeEmitterMenu(id, inventory, this);
 	}
 
 	void serverTick(ServerLevel level, BlockState state) {
@@ -157,25 +154,25 @@ public class DomeEmitterBlockEntity extends BlockEntity implements ExtendedMenuP
 	}
 
 	@Override
-	protected void loadAdditional(ValueInput input) {
-		super.loadAdditional(input);
-		radius = Dome.clampRadius(input.getIntOr("radius", Dome.DEFAULT_RADIUS));
-		heat = input.getIntOr("heat", 0);
-		fuel.setItem(0, input.read("fuel", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+	protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.loadAdditional(tag, registries);
+		radius = Dome.clampRadius(tag.contains("radius") ? tag.getInt("radius") : Dome.DEFAULT_RADIUS);
+		heat = tag.getInt("heat");
+		fuel.setItem(0, ItemStack.parseOptional(registries, tag.getCompound("fuel")));
 	}
 
 	@Override
-	protected void saveAdditional(ValueOutput output) {
-		super.saveAdditional(output);
-		output.putInt("radius", radius);
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+		super.saveAdditional(tag, registries);
+		tag.putInt("radius", radius);
 		if (heat > 0)
-			output.putInt("heat", heat);
+			tag.putInt("heat", heat);
 		if (!fuel.isEmpty())
-			output.store("fuel", ItemStack.CODEC, fuel.getItem(0));
+			tag.put("fuel", fuel.getItem(0).save(registries));
 	}
 
 	@Override
-	public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
 		return saveCustomOnly(registries);
 	}
 

@@ -3,7 +3,7 @@
   "random_sequence": "forerunner_bridges_and_barriers:blocks/light_bridge_emitter",
   "pools": [
     {
-      "rolls": 1.0,
+      "rolls": 1,
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"

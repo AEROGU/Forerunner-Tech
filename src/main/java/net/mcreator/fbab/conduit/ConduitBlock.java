@@ -1,5 +1,6 @@
 package net.mcreator.fbab.conduit;
 
+import net.minecraft.world.level.LevelAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,13 +22,12 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -36,7 +36,6 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.redstone.Orientation;
 
 import net.mcreator.fbab.building.BuildingContent;
 
@@ -79,7 +78,7 @@ public class ConduitBlock extends Block {
 
 	public ConduitBlock(BlockBehaviour.Properties properties) {
 		// No es conductor en el sentido del juego: si lo fuera, una senal lo cruzaria sin encenderlo.
-		super(properties.sound(BlockSoundSets.STONE).strength(3f, BuildingContent.RESISTANCE).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(POWER) > 0 ? 8 : 0).isRedstoneConductor((state, level, pos) -> false));
+		super(properties.sound(SoundType.STONE).strength(3f, BuildingContent.RESISTANCE).requiresCorrectToolForDrops().lightLevel(state -> state.getValue(POWER) > 0 ? 8 : 0).isRedstoneConductor((state, level, pos) -> false));
 		BlockState state = stateDefinition.any().setValue(POWER, 0);
 		for (BooleanProperty side : JOINED.values())
 			state = state.setValue(side, false);
@@ -98,8 +97,8 @@ public class ConduitBlock extends Block {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
-		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random).setValue(JOINED.get(direction), neighbor.is(this));
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+		return super.updateShape(state, direction, neighbor, level, pos, neighborPos).setValue(JOINED.get(direction), neighbor.is(this));
 	}
 
 	@Override
@@ -164,8 +163,8 @@ public class ConduitBlock extends Block {
 	}
 
 	@Override
-	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(state, level, pos, neighbor, orientation, moving);
+	public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(state, level, pos, neighbor, fromPos, moving);
 		// De los cambios del propio conductor se encargan onPlace y affectNeighborsAfterRemoval.
 		if (level.isClientSide() || neighbor == this)
 			return;
@@ -197,8 +196,10 @@ public class ConduitBlock extends Block {
 	}
 
 	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
-		super.affectNeighborsAfterRemoval(state, level, pos, moving);
+	protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
+		super.onRemove(state, world, pos, newState, moving);
+		if (!(world instanceof ServerLevel level) || state.is(newState.getBlock()))
+			return;
 		if (state.getValue(POWER) == 0)
 			return;
 		// Puede haberse partido en trozos sin fuente. Se espera un tick por si se quitan muchos a la vez.
@@ -226,7 +227,7 @@ public class ConduitBlock extends Block {
 	void onChunkReady(ServerLevel level, LevelChunk chunk) {
 		for (LevelChunkSection section : chunk.getSections()) {
 			if (!section.hasOnlyAir() && section.maybeHas(state -> state.is(this))) {
-				READY.computeIfAbsent(level, key -> new Long2LongOpenHashMap()).put(ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()), level.getGameTime() + READY_WAIT);
+				READY.computeIfAbsent(level, key -> new Long2LongOpenHashMap()).put(ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), level.getGameTime() + READY_WAIT);
 				return;
 			}
 		}
@@ -289,7 +290,7 @@ public class ConduitBlock extends Block {
 				continue;
 			int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
 			for (Direction side : Direction.Plane.HORIZONTAL) {
-				LevelChunk beside = level.getChunkSource().getChunkNow(chunk.getPos().x() + side.getStepX(), chunk.getPos().z() + side.getStepZ());
+				LevelChunk beside = level.getChunkSource().getChunkNow(chunk.getPos().x + side.getStepX(), chunk.getPos().z + side.getStepZ());
 				if (beside == null)
 					continue;
 				for (int along = 0; along < 16; along++) {
@@ -419,7 +420,7 @@ public class ConduitBlock extends Block {
 		for (Direction direction : DIRECTIONS) {
 			BlockPos next = pos.relative(direction);
 			if (isLoaded(level, next) && !level.getBlockState(next).is(this))
-				level.neighborChanged(next, this, null);
+				level.neighborChanged(next, this, pos);
 		}
 	}
 

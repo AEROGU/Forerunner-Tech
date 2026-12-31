@@ -7,11 +7,21 @@
     "ded"
   ],
   "key": {
-    "a": "minecraft:glass",
-    "b": "minecraft:repeater",
-    "c": "minecraft:amethyst_shard",
-    "d": "minecraft:iron_ingot",
-    "e": "minecraft:gold_ingot"
+    "a": {
+      "item": "minecraft:glass"
+    },
+    "b": {
+      "item": "minecraft:repeater"
+    },
+    "c": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "d": {
+      "item": "minecraft:iron_ingot"
+    },
+    "e": {
+      "item": "minecraft:gold_ingot"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:light_power_emitter",

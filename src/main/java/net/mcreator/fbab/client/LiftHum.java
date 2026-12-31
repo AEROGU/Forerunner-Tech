@@ -1,7 +1,5 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
@@ -13,7 +11,6 @@ import net.mcreator.fbab.lift.LiftBlockEntity;
 import net.mcreator.fbab.lift.LiftContent;
 
 /** Zumbido de un elevador encendido. Sale del punto del haz mas cercano y se agudiza mientras te sube. */
-@Environment(EnvType.CLIENT)
 final class LiftHum extends AbstractTickableSoundInstance {
 	static final double RANGE = 14;
 	private static final float VOLUME = 0.3f, RIDING_VOLUME = 0.6f, RIDING_PITCH = 1.4f;

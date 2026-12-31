@@ -2,21 +2,17 @@ package net.mcreator.fbab.client;
 
 import org.jetbrains.annotations.Nullable;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeContent;
@@ -29,11 +25,10 @@ import net.mcreator.fbab.dome.SetDomeRadiusPayload;
  * Interfaz del emisor de domo: elige el radio, que se envia al aceptar, y guarda el polvo de blaze con el
  * que se evapora el agua de dentro. Con Escape no cambia el radio.
  */
-@Environment(EnvType.CLIENT)
-final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
+public final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
 	private static final String KEY = "gui.forerunner_bridges_and_barriers.dome_emitter.";
 	/** El fondo sale del de la tolva, para que siga a los paquetes de recursos: sus bordes, y su inventario abajo. */
-	private static final Identifier BACKGROUND = Identifier.withDefaultNamespace("textures/gui/container/hopper.png"), SLOT = Identifier.withDefaultNamespace("container/slot");
+	private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("textures/gui/container/hopper.png"), SLOT = ResourceLocation.withDefaultNamespace("container/slot");
 	private static final int WIDTH = 176, HEIGHT = 198, TOP = 6, STRIP_Y = 6, STRIP = 10, BOTTOM_Y = 50, BOTTOM = 83;
 	private static final int TEXT = 0xFF404040;
 
@@ -43,8 +38,10 @@ final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
 	@Nullable
 	private String hint;
 
-	DomeEmitterScreen(DomeEmitterMenu menu, Inventory inventory, Component title) {
-		super(menu, inventory, title, WIDTH, HEIGHT);
+	public DomeEmitterScreen(DomeEmitterMenu menu, Inventory inventory, Component title) {
+		super(menu, inventory, title);
+		imageWidth = WIDTH;
+		imageHeight = HEIGHT;
 		original = radius = inventory.player.level().getBlockEntity(menu.pos) instanceof DomeEmitterBlockEntity emitter ? emitter.radius() : Dome.DEFAULT_RADIUS;
 		inventoryLabelY = DomeEmitterMenu.INVENTORY_Y - 11;
 	}
@@ -83,30 +80,35 @@ final class DomeEmitterScreen extends AbstractContainerScreen<DomeEmitterMenu> {
 
 	private void accept() {
 		if (radius != original)
-			ClientPlayNetworking.send(new SetDomeRadiusPayload(menu.pos, radius));
+			PacketDistributor.sendToServer(new SetDomeRadiusPayload(menu.pos, radius));
 		onClose();
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics) {
-		super.extractBackground(graphics);
+	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
+		super.render(graphics, mouseX, mouseY, partial);
+		renderTooltip(graphics, mouseX, mouseY);
+	}
+
+	@Override
+	protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
 		strip(graphics, topPos, 0, TOP);
 		int end = topPos + HEIGHT - BOTTOM;
 		for (int y = topPos + TOP; y < end; y += STRIP)
 			strip(graphics, y, STRIP_Y, Math.min(STRIP, end - y));
 		strip(graphics, end, BOTTOM_Y, BOTTOM);
-		graphics.blitSprite(GuiPipeline.TEXTURED, SLOT, leftPos + DomeEmitterMenu.FUEL_X - 1, topPos + DomeEmitterMenu.FUEL_Y - 1, 18, 18);
+		graphics.blitSprite(SLOT, leftPos + DomeEmitterMenu.FUEL_X - 1, topPos + DomeEmitterMenu.FUEL_Y - 1, 18, 18);
 	}
 
-	private void strip(GuiGraphicsExtractor graphics, int y, int from, int height) {
-		graphics.blit(GuiPipeline.TEXTURED, BACKGROUND, leftPos, y, 0, from, WIDTH, height, 256, 256);
+	private void strip(GuiGraphics graphics, int y, int from, int height) {
+		graphics.blit(BACKGROUND, leftPos, y, 0, from, WIDTH, height, 256, 256);
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor graphics) {
-		super.extractLabels(graphics);
+	protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+		super.renderLabels(graphics, mouseX, mouseY);
 		Component size = Component.translatable(KEY + "size", radius * 2 + 1);
-		graphics.text(font, size, (WIDTH - font.width(size)) / 2, 43, TEXT, false);
+		graphics.drawString(font, size, (WIDTH - font.width(size)) / 2, 43, TEXT, false);
 	}
 
 	private final class RadiusSlider extends AbstractSliderButton {

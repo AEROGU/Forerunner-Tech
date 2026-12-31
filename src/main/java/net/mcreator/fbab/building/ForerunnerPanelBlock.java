@@ -1,5 +1,7 @@
 package net.mcreator.fbab.building;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
@@ -20,7 +22,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -73,7 +74,7 @@ public class ForerunnerPanelBlock extends Block implements EntityBlock {
 		}
 	}
 
-	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	public static final EnumProperty<Part> PART = EnumProperty.create("part", Part.class);
 	/** En modo boton. */
@@ -88,7 +89,7 @@ public class ForerunnerPanelBlock extends Block implements EntityBlock {
 
 	public ForerunnerPanelBlock(BlockBehaviour.Properties properties) {
 		// Como el conductor: si dejara pasar senales ajenas, se confundirian con la suya.
-		super(properties.isRedstoneConductor((state, level, pos) -> false));
+		super(properties.forceSolidOn().isRedstoneConductor((state, level, pos) -> false));
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(PART, Part.SINGLE).setValue(TIMED, false).setValue(LEFT, 0));
 	}
 
@@ -124,7 +125,7 @@ public class ForerunnerPanelBlock extends Block implements EntityBlock {
 
 	/** Un panel suelto se une al que acaban de poner a su lado; una mitad copia lo que haga la otra, y se suelta si desaparece. */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 		if (direction.getAxis() == Direction.Axis.Y) {
 			boolean joined = neighbor.is(this) && neighbor.getValue(FACING) == state.getValue(FACING) && neighbor.getValue(PART).partner() == direction.getOpposite();
 			Direction partner = state.getValue(PART).partner();
@@ -133,11 +134,11 @@ public class ForerunnerPanelBlock extends Block implements EntityBlock {
 			if (partner == direction) {
 				// La cuenta atras la llevaba la otra mitad.
 				if (isCounting(state))
-					ticks.scheduleTick(pos, this, 1);
+					level.scheduleTick(pos, this, 1);
 				return state.setValue(PART, Part.SINGLE);
 			}
 		}
-		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
+		return super.updateShape(state, direction, neighbor, level, pos, neighborPos);
 	}
 
 	/** Solo por delante, donde esta el holograma: por los otros lados se pueden pegar bloques como a cualquier otro. */
@@ -292,15 +293,17 @@ public class ForerunnerPanelBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moving) {
-		super.affectNeighborsAfterRemoval(state, level, pos, moving);
+	protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean moving) {
+		super.onRemove(state, world, pos, newState, moving);
+		if (!(world instanceof ServerLevel level) || state.is(newState.getBlock()))
+			return;
 		if (state.getValue(POWERED))
 			notifySignal(state, level, pos);
 	}
 
 	private void notifySignal(BlockState state, Level level, BlockPos pos) {
-		level.updateNeighborsAt(pos, this, null);
-		level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this, null);
+		level.updateNeighborsAt(pos, this);
+		level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this);
 	}
 
 	@Override

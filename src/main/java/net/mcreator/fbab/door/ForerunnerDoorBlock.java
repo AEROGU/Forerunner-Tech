@@ -1,5 +1,7 @@
 package net.mcreator.fbab.door;
 
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -19,7 +21,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -36,7 +37,6 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -54,7 +54,7 @@ public class ForerunnerDoorBlock extends Block implements EntityBlock {
 	/** Lo que tardan las hojas en abrirse o cerrarse. */
 	public static final int TICKS = 10;
 
-	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+	public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 	public static final IntegerProperty COLUMN = IntegerProperty.create("column", 0, COLUMNS - 1), ROW = IntegerProperty.create("row", 0, ROWS - 1);
 	/** De cuatro bloques de alto, y no de tres. */
 	public static final BooleanProperty TALL = BooleanProperty.create("tall");
@@ -70,7 +70,7 @@ public class ForerunnerDoorBlock extends Block implements EntityBlock {
 	private static final VoxelShape[] SHAPES = new VoxelShape[4 * COLUMNS * ROWS * 4];
 
 	public ForerunnerDoorBlock(BlockBehaviour.Properties properties) {
-		super(properties.noOcclusion().pushReaction(PushReaction.IMMOVEABLE).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isValidSpawn((state, level, pos, type) -> false));
+		super(properties.forceSolidOn().noOcclusion().pushReaction(PushReaction.BLOCK).isRedstoneConductor((state, level, pos) -> false).isSuffocating((state, level, pos) -> false).isValidSpawn((state, level, pos, type) -> false));
 		registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLUMN, 1).setValue(ROW, 0).setValue(TALL, true).setValue(OPEN, false).setValue(MOVING, false));
 	}
 
@@ -142,7 +142,7 @@ public class ForerunnerDoorBlock extends Block implements EntityBlock {
 		BlockPos base = base(state, pos);
 		// Primero todas las partes y despues los avisos: si faltara alguna, las otras se quitarian.
 		forEachPart(level, base, state, false, part -> true, (at, part) -> level.setBlock(at, part, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE));
-		forEachPart(level, base, state, true, part -> true, (at, part) -> level.updateNeighborsAt(at, this, null));
+		forEachPart(level, base, state, true, part -> true, (at, part) -> level.updateNeighborsAt(at, this));
 		update(level, base, state);
 	}
 
@@ -169,17 +169,17 @@ public class ForerunnerDoorBlock extends Block implements EntityBlock {
 
 	/** Si falta el bloque de al lado que tambien era de la puerta, esta parte se va con el. */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
 		Direction facing = state.getValue(FACING);
 		int column = state.getValue(COLUMN) + (direction == right(facing) ? 1 : direction == right(facing).getOpposite() ? -1 : 0), row = state.getValue(ROW) + direction.getStepY();
 		boolean ours = direction.getAxis() != facing.getAxis() && column >= 0 && column < COLUMNS && row >= 0 && row < rows(state);
-		return ours && !isPart(neighbor, state, column, row) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, level, ticks, pos, direction, neighborPos, neighbor, random);
+		return ours && !isPart(neighbor, state, column, row) ? Blocks.AIR.defaultBlockState() : super.updateShape(state, direction, neighbor, level, pos, neighborPos);
 	}
 
 	/** Solo la base suelta el objeto. En creativo, o sin pico, se quita antes para que no lo suelte. */
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide() && !isBase(state) && (player.preventsBlockDrops() || !player.hasCorrectToolForDrops(state))) {
+		if (!level.isClientSide() && !isBase(state) && (player.getAbilities().instabuild || !player.hasCorrectToolForDrops(state))) {
 			BlockPos base = base(state, pos);
 			if (isPart(level.getBlockState(base), state, 1, 0))
 				level.setBlock(base, Blocks.AIR.defaultBlockState(), UPDATE_ALL | UPDATE_SUPPRESS_DROPS);
@@ -188,8 +188,8 @@ public class ForerunnerDoorBlock extends Block implements EntityBlock {
 	}
 
 	@Override
-	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(state, level, pos, block, orientation, moving);
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(state, level, pos, block, fromPos, moving);
 		if (!level.isClientSide())
 			update(level, base(state, pos), state);
 	}

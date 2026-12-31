@@ -16,11 +16,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2FloatMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
@@ -34,7 +32,6 @@ import net.mcreator.fbab.dome.DomeReach;
  *
  * Cambia en cada fotograma, asi que no va en la malla de los chunks, pero son pocos trozos.
  */
-@Environment(EnvType.CLIENT)
 final class DomeFade {
 	static final DomeFade NONE = new DomeFade(LongSet.of(), List.of(), null, null, null);
 	/** Ultimos bloques en los que se debilita. */
@@ -314,7 +311,7 @@ final class DomeFade {
 	 * @param height hasta donde ha bajado el campo que se esta formando
 	 * @param veiled si hay algo translucido delante de todo el domo
 	 */
-	void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now, float opacity) {
+	void submit(SubmitContext context, PoseStack pose, Vector3f eye, int radius, boolean veiled, float height, double now, float opacity) {
 		if (pieces.isEmpty())
 			return;
 		// Lo que se ve a traves de la cupula que tiene delante, y lo que se ve sin nada en medio.
@@ -351,7 +348,7 @@ final class DomeFade {
 		submit(context, pose, eye, clear, clearEdges, true, opacity);
 	}
 
-	private static void submit(LevelSubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, float opacity) {
+	private static void submit(SubmitContext context, PoseStack pose, Vector3f eye, List<Point[]> shapes, List<Point[]> edges, boolean afterWater, float opacity) {
 		if (shapes.isEmpty())
 			return;
 		TextureAtlasSprite sprite = LightLook.sprite("light_section_animated");
@@ -359,7 +356,7 @@ final class DomeFade {
 			for (Point[] shape : shapes)
 				quads(shape, point -> surface(p, buffer, sprite, point, opacity));
 		});
-		LightSheets.submit(context, pose, RenderTypes.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
+		LightSheets.submit(context, pose, RenderType.beaconBeam(LightSheets.GLOW_TEXTURE, true), 1, afterWater, (p, buffer) -> {
 			for (Point[] shape : edges)
 				quads(shape, point -> glow(p, buffer, eye, point));
 		});

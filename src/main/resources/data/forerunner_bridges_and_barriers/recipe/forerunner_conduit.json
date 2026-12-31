@@ -7,9 +7,15 @@
     "sgs"
   ],
   "key": {
-    "s": "minecraft:chiseled_stone_bricks",
-    "r": "minecraft:redstone",
-    "g": "minecraft:glowstone_dust"
+    "s": {
+      "item": "minecraft:chiseled_stone_bricks"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    },
+    "g": {
+      "item": "minecraft:glowstone_dust"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:forerunner_conduit",

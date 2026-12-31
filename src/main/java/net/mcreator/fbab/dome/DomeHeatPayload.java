@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 
@@ -18,7 +18,7 @@ import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
  * @param age ticks desde que empezaron a calentarse; Dome.HEAT_TICKS es el destello
  */
 public record DomeHeatPayload(List<BlockPos> emitters, int age) implements CustomPacketPayload {
-	public static final Type<DomeHeatPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "dome_heat"));
+	public static final Type<DomeHeatPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "dome_heat"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, DomeHeatPayload> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), DomeHeatPayload::emitters, ByteBufCodecs.VAR_INT, DomeHeatPayload::age, DomeHeatPayload::new);
 
 	@Override

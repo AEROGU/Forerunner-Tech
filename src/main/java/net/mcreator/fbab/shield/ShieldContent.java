@@ -1,11 +1,10 @@
 package net.mcreator.fbab.shield;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.mcreator.fbab.compat.Events;
+import net.mcreator.fbab.compat.Net;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
@@ -24,18 +23,16 @@ public final class ShieldContent {
 	public static void register() {
 		WARNING = sound("light_warning");
 		RECHARGE = sound("light_recharge");
-		PayloadTypeRegistry.clientboundPlay().register(LightHitPayload.TYPE, LightHitPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(LightStressPayload.TYPE, LightStressPayload.CODEC);
-		PayloadTypeRegistry.clientboundPlay().register(ConfigPayload.TYPE, ConfigPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(StrikeLightPayload.TYPE, StrikeLightPayload.CODEC);
-		PayloadTypeRegistry.serverboundPlay().register(ConfigPayload.TYPE, ConfigPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(StrikeLightPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-		ServerPlayNetworking.registerGlobalReceiver(ConfigPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-		ServerTickEvents.END_LEVEL_TICK.register(level -> LightShields.get(level).tick(level));
+		Net.toClient(LightHitPayload.TYPE, LightHitPayload.CODEC);
+		Net.toClient(LightStressPayload.TYPE, LightStressPayload.CODEC);
+		Net.toClient(ConfigPayload.TYPE, ConfigPayload.CODEC);
+		Net.toServer(StrikeLightPayload.TYPE, StrikeLightPayload.CODEC, (payload, player) -> payload.handle(player));
+		Net.toServer(ConfigPayload.TYPE, ConfigPayload.CODEC, (payload, player) -> payload.handle(player));
+		Events.onLevelTick(level -> LightShields.get(level).tick(level));
 	}
 
 	private static SoundEvent sound(String name) {
-		Identifier id = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
+		ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, name);
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 }

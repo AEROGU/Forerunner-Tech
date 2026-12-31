@@ -1,9 +1,9 @@
 package net.mcreator.fbab.client;
 
+import net.mcreator.fbab.compat.Sections;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.mcreator.fbab.compat.ClientEvents;
 import net.mcreator.fbab.dome.Dome;
-import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.SubmitNodeCollection;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -21,39 +21,22 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderType;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.mcreator.fbab.compat.SubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -78,7 +61,6 @@ import net.mcreator.fbab.emitter.LightPassage;
  * Esta clase no la genera MCreator. La registra el bloque de codigo de usuario de
  * ForerunnerBridgesAndBarriersModClient y recibe los cambios de ClientLevelMixin.
  */
-@Environment(EnvType.CLIENT)
 public final class LightSheets {
 
 	/** Velocidad inicial en bloques por tick y aceleracion: 5 bloques en 7 ticks, 40 en 25. */
@@ -99,24 +81,25 @@ public final class LightSheets {
 	static final float GLOW_LENGTH = 2.5f, GLOW_OFFSET = 0.004f;
 	static final float GLOW_ALPHA = 0.85f, FLASH_ALPHA = 0.35f;
 	private static final int GLOW_RED = 215, GLOW_GREEN = 250, GLOW_BLUE = 255;
-	/**
-	 * Con la textura de los bloques, pero sin escribir profundidad: si no, al dibujarse antes que los
-	 * bloques translucidos del mundo borrarian los que tienen detras.
-	 */
-	static final RenderType SURFACE = RenderType.create("forerunner_light_surface", RenderSetup.builder(stage -> RenderPipelines.beaconBeam(new RenderPipelines.BeaconBeamParameters(true, stage)))
-			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS, () -> RenderSystem.getSamplerCache().getSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, true)).sortOnUpload().createRenderSetup());
-	/**
-	 * Solo guarda la profundidad de esas superficies, cuando ya se han dibujado: es lo que hace el juego con los
-	 * bloques translucidos. Sin ella, Distant Horizons dibuja encima los arboles y el agua lejanos que hay detras.
-	 */
-	private static final RenderType DEPTH = RenderType.create("forerunner_light_depth", RenderSetup.nonOitBuilder(RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "pipeline/light_depth")).withVertexShader("core/rendertype_beacon_beam").withFragmentShader("core/rendertype_beacon_beam").withBindGroupLayout(BindGroupLayouts.SAMPLER0)
-			.withVertexBinding(0, DefaultVertexFormat.BLOCK).withPrimitiveTopology(PrimitiveTopology.QUADS).withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true))
-			.withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE)).build())
-			.withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).createRenderSetup());
+	/** Los estados del juego para dibujar son privados de sus subclases. */
+	private static final class Types extends RenderType {
+		private Types() {
+			super("", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 0, false, false, () -> {
+			}, () -> {
+			});
+		}
+
+		/** Con la textura de los bloques, pero sin escribir profundidad. */
+		static final RenderType SURFACE = create("forerunner_light_surface", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1536, false, true, CompositeState.builder().setShaderState(RENDERTYPE_BEACON_BEAM_SHADER)
+				.setTextureState(new TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, true)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+		/** Solo guarda la profundidad de esas superficies, cuando ya se han dibujado. */
+		static final RenderType DEPTH = create("forerunner_light_depth", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1536, false, false, CompositeState.builder().setShaderState(RENDERTYPE_BEACON_BEAM_SHADER)
+				.setTextureState(new TextureStateShard(TextureAtlas.LOCATION_BLOCKS, false, true)).setWriteMaskState(DEPTH_WRITE).createCompositeState(false));
+	}
+
 	/** Despues de todo lo demas de este mod, para no tapar lo que se ve a traves de la luz. */
 	private static final int DEPTH_ORDER = 9;
-	static final Identifier GLOW_TEXTURE = Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
+	static final ResourceLocation GLOW_TEXTURE = ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "textures/effect/glow.png");
 
 	/** Bloques que no se deben dibujar. Lo consultan los hilos que construyen los chunks. */
 	private static final Set<Long> HIDDEN = ConcurrentHashMap.newKeySet();
@@ -138,10 +121,10 @@ public final class LightSheets {
 
 	public static void register() {
 		LightLook.register();
-		ModelLoadingPlugin.register(plugin -> plugin.modifyBlockModelAfterBake().register((model, context) -> LightShape.of(context.state()) != null ? new LightSheetModel(model) : model));
-		ClientTickEvents.END_LEVEL_TICK.register(LightSheets::tick);
-		ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, level) -> clear());
-		LevelRenderEvents.COLLECT_SUBMITS.register(LightSheets::render);
+		ClientEvents.modifyModels(state -> LightShape.of(state) != null, model -> new LightSheetModel(model));
+		ClientEvents.onTick(LightSheets::tick);
+		ClientEvents.onLevelChange(level -> clear());
+		ClientEvents.onRender(LightSheets::render);
 		LightPulses.register();
 	}
 
@@ -179,7 +162,7 @@ public final class LightSheets {
 		ClientLevel level = Minecraft.getInstance().level;
 		int x = SectionPos.blockToSectionCoord(pos.getX()), y = SectionPos.blockToSectionCoord(pos.getY()), z = SectionPos.blockToSectionCoord(pos.getZ());
 		if (level != null)
-			level.setSectionRangeDirty(x, y, z, x, y, z);
+			Sections.setRangeDirty(x, y, z, x, y, z);
 	}
 
 	/** Si la luz de esa posicion aun no se ve, porque se esta formando. */
@@ -362,7 +345,7 @@ public final class LightSheets {
 
 	private static void redraw(ClientLevel level, Sheet sheet) {
 		SectionPos a = SectionPos.of(sheet.cell(sheet.first)), b = SectionPos.of(sheet.cell(sheet.last));
-		level.setSectionRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
+		Sections.setRangeDirty(Math.min(a.x(), b.x()), Math.min(a.y(), b.y()), Math.min(a.z(), b.z()), Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
 	}
 
 	static int along(BlockPos pos, Direction facing) {
@@ -392,15 +375,15 @@ public final class LightSheets {
 		return runs;
 	}
 
-	private static void render(LevelSubmitContext context) {
+	private static void render(SubmitContext context) {
 		ClientLevel level = Minecraft.getInstance().level;
 		if (level == null)
 			return;
-		double now = ticks + context.levelState().worldPartialTicks;
+		double now = ticks + context.partial();
 		applyChanges(level, now);
 		if (SHEETS.isEmpty() && UNSTEADY.isEmpty())
 			return;
-		Vec3 camera = context.levelState().cameraRenderState.pos;
+		Vec3 camera = context.camera();
 		PoseStack pose = context.poseStack();
 		List<Sheet> sheets = new ArrayList<>(SHEETS);
 		sheets.addAll(UNSTEADY.values());
@@ -447,40 +430,37 @@ public final class LightSheets {
 	}
 
 	/** Una superficie que se ve sin nada translucido delante, o la que hay detras. */
-	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+	static void submitSurface(SubmitContext context, PoseStack pose, boolean afterWater, SubmitContext.Geometry renderer) {
 		submitSurface(context, pose, afterWater, renderer, renderer);
 	}
 
 	/** @param depth la misma superficie sin sus agujeros: para la profundidad no importan, y dibujarlos cuesta mucho */
-	static void submitSurface(LevelSubmitContext context, PoseStack pose, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer, SubmitNodeCollector.CustomGeometryRenderer depth) {
-		submit(context, pose, SURFACE, 0, afterWater, renderer);
+	static void submitSurface(SubmitContext context, PoseStack pose, boolean afterWater, SubmitContext.Geometry renderer, SubmitContext.Geometry depth) {
+		submit(context, pose, Types.SURFACE, 0, afterWater, renderer);
 		if (afterWater)
-			submit(context, pose, DEPTH, DEPTH_ORDER, true, depth);
+			submit(context, pose, Types.DEPTH, DEPTH_ORDER, true, depth);
 	}
 
 	/** Para algo que se dibuja antes que el agua: la que tenga detras ya no se pinta encima. */
-	static void submitDepth(LevelSubmitContext context, PoseStack pose, SubmitNodeCollector.CustomGeometryRenderer depth) {
-		submit(context, pose, DEPTH, DEPTH_ORDER, false, depth);
+	static void submitDepth(SubmitContext context, PoseStack pose, SubmitContext.Geometry depth) {
+		submit(context, pose, Types.DEPTH, DEPTH_ORDER, false, depth);
 	}
 
 	/**
 	 * @param afterWater se dibuja despues de lo translucido del mundo: encima del agua que haya detras,
 	 *                   pero no se ve a traves de lo que haya delante. Si no, se dibuja antes, y al reves.
 	 */
-	static void submit(LevelSubmitContext context, PoseStack pose, RenderType type, int order, boolean afterWater, SubmitNodeCollector.CustomGeometryRenderer renderer) {
-		if (afterWater && context.submitNodeCollector().order(order) instanceof SubmitNodeCollection nodes) {
-			nodes.afterTerrain.submit(new CustomFeatureRenderer.Submit(pose.last().copy(), type, renderer));
-		} else {
-			context.submitNodeCollector().order(order).submitCustomGeometry(pose, type, renderer);
-		}
+	static void submit(SubmitContext context, PoseStack pose, RenderType type, int order, boolean afterWater, SubmitContext.Geometry renderer) {
+		context.submit(order, afterWater, pose, type, renderer);
 	}
 
-	private static void submitForming(LevelSubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, boolean clear) {
+
+	private static void submitForming(SubmitContext context, PoseStack pose, ClientLevel level, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float front, double now, boolean clear) {
 		LightShape shape = sheet.shape;
 		boolean[] drawn = sheet.cellsToDraw();
 		float opacity = sheet.unrest == null ? 1 : sheet.unrest.opacity(now);
 		int last = drawn.length - 1;
-		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level.getBlockState(sheet.cell(sheet.last + 1)), sheet.facing)));
+		boolean cap = shape == LightShape.SOFT_BARRIER && (front <= last || drawn[last] && (front <= last + 0.999f || Block.shouldRenderFace(sheet.state(), level, sheet.cell(sheet.last), sheet.facing, sheet.cell(sheet.last + 1))));
 		int capCell = Math.clamp((int) Math.ceil(front) - 1, 0, last);
 		float capAlpha = opacity * (sheet.fades[capCell] == null ? 1 : sheet.fades[capCell].alpha(1 - (front - capCell)));
 		// El emisor encendido ya dibuja su propia luz: ahi solo va el resplandor.
@@ -498,7 +478,7 @@ public final class LightSheets {
 		float flash = sheet.finished < 0 || sheet.quiet ? 0 : (float) Math.max(0, 1 - (now - sheet.finished) / FLASH_TICKS);
 		if ((sheet.finished >= 0 || sheet.unrest != null) && flash <= 0)
 			return;
-		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
+		submit(context, pose, RenderType.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			boolean flashing = flash > 0;
 			if (!flashing && front <= start)
 				return;
@@ -527,7 +507,7 @@ public final class LightSheets {
 	}
 
 	/** Agujeros que crecen por toda la lamina a la vez, con el borde encendido, mientras lo que queda se apaga. */
-	private static void submitDissolving(LevelSubmitContext context, PoseStack pose, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float end, double now, Vec3 camera, boolean clear) {
+	private static void submitDissolving(SubmitContext context, PoseStack pose, Sheet sheet, Quaternionf rotation, List<Side> sides, float start, float end, double now, Vec3 camera, boolean clear) {
 		float age = (float) Math.clamp((now - sheet.start) / DISSOLVE_TICKS, 0, 1);
 		float gone = DISSOLVE_START + (1 - DISSOLVE_START) * age;
 		// Si se vuelve a encender, la luz nueva tapa los restos de la anterior.
@@ -557,7 +537,7 @@ public final class LightSheets {
 				}
 			}
 		});
-		submit(context, pose, RenderTypes.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
+		submit(context, pose, RenderType.beaconBeam(GLOW_TEXTURE, true), 1, clear, (p, buffer) -> {
 			for (Side side : sides) {
 				if (!side.plane.edge() && !side.plane.inner())
 					scan(sheet, side, steps, from, end, gone, gone + DISSOLVE_EDGE, (cell, s0, s1, z0, z1) -> glow(p, buffer, side.plane, s0, s1, z0 - cell, z1 - cell, GLOW_ALPHA, GLOW_ALPHA, sheet.shape == LightShape.SOFT_BARRIER));
@@ -634,7 +614,7 @@ public final class LightSheets {
 
 	static Direction toWorld(Quaternionf rotation, Direction local) {
 		Vector3f world = rotation.transform(new Vector3f(local.getStepX(), local.getStepY(), local.getStepZ()));
-		return Direction.getApproximateNearest(world.x, world.y, world.z);
+		return Direction.getNearest(world.x, world.y, world.z);
 	}
 
 	/** Celdas, empezando por la del emisor, cuya cara de ese lado toca otra luz igual o un bloque que la tapa. */
@@ -643,7 +623,7 @@ public final class LightSheets {
 		BlockState state = sheet.state();
 		boolean[] hidden = new boolean[sheet.last - sheet.first + 2];
 		for (int i = 0; i < hidden.length; i++)
-			hidden[i] = !Block.shouldRenderFace(state, level.getBlockState(foot.relative(sheet.facing, sheet.first + i - 1)), side);
+			hidden[i] = !Block.shouldRenderFace(state, level, sheet.cell(sheet.first + i - 1), side, foot.relative(sheet.facing, sheet.first + i - 1));
 		for (Sheet other : SHEETS) {
 			if (other.forming || sheet.forming || other.shape != sheet.shape || other.facing != sheet.facing || !other.foot.equals(foot))
 				continue;
@@ -711,7 +691,7 @@ public final class LightSheets {
 	}
 
 	static TextureAtlasSprite sprite(String name) {
-		return Minecraft.getInstance().getAtlasManager().get(new SpriteId(TextureAtlas.LOCATION_BLOCKS, Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "block/" + name)));
+		return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "block/" + name));
 	}
 
 	/** Sombreado por orientacion que el juego aplica a las caras de los bloques. */

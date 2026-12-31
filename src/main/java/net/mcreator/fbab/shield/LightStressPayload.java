@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
 
@@ -18,7 +18,7 @@ import net.mcreator.fbab.ForerunnerBridgesAndBarriersMod;
  * @param stress dano recibido, de 0 a 1; mas de 1 si estan sobrecargados
  */
 public record LightStressPayload(List<BlockPos> emitters, float stress) implements CustomPacketPayload {
-	public static final Type<LightStressPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "light_stress"));
+	public static final Type<LightStressPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(ForerunnerBridgesAndBarriersMod.MODID, "light_stress"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, LightStressPayload> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), LightStressPayload::emitters, ByteBufCodecs.FLOAT, LightStressPayload::stress,
 			LightStressPayload::new);
 	public static final float OVERLOADED = 2;

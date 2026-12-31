@@ -7,12 +7,24 @@
     "efe"
   ],
   "key": {
-    "a": "minecraft:redstone",
-    "b": "minecraft:glass",
-    "c": "minecraft:prismarine",
-    "d": "minecraft:amethyst_shard",
-    "e": "minecraft:iron_ingot",
-    "f": "minecraft:repeater"
+    "a": {
+      "item": "minecraft:redstone"
+    },
+    "b": {
+      "item": "minecraft:glass"
+    },
+    "c": {
+      "item": "minecraft:prismarine"
+    },
+    "d": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "e": {
+      "item": "minecraft:iron_ingot"
+    },
+    "f": {
+      "item": "minecraft:repeater"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:light_fluid_barrier_emitter",

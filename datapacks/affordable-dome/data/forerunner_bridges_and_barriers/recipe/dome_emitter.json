@@ -7,11 +7,21 @@
     "bnb"
   ],
   "key": {
-    "a": "minecraft:amethyst_shard",
-    "b": "forerunner_bridges_and_barriers:light_barrier_emitter",
-    "d": "minecraft:diamond_block",
-    "g": "minecraft:glowstone",
-    "n": "minecraft:redstone_block"
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "b": {
+      "item": "forerunner_bridges_and_barriers:light_barrier_emitter"
+    },
+    "d": {
+      "item": "minecraft:diamond_block"
+    },
+    "g": {
+      "item": "minecraft:glowstone"
+    },
+    "n": {
+      "item": "minecraft:redstone_block"
+    }
   },
   "result": {
     "id": "forerunner_bridges_and_barriers:dome_emitter",

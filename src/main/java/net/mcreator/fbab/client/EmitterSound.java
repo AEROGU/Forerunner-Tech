@@ -1,7 +1,5 @@
 package net.mcreator.fbab.client;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
@@ -13,7 +11,6 @@ import net.minecraft.sounds.SoundSource;
  * estatica mientras se recargan. Sale del emisor mas cercano a quien escucha y se apaga solo
  * en cuanto LightSparks deja de pedirlo.
  */
-@Environment(EnvType.CLIENT)
 final class EmitterSound extends AbstractTickableSoundInstance {
 	/** Bloques a los que se oye; el mismo valor que attenuation_distance en sounds.json. */
 	static final double RANGE = 24;

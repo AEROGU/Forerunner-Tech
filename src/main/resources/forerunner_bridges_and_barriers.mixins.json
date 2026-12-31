@@ -1,31 +1,24 @@
 {
   "required": true,
   "package": "net.mcreator.fbab.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "refmap": "forerunner_bridges_and_barriers.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LivingEntityMixin",
-    "PlayerMixin",
     "AbstractArrowMixin",
-    "FireBlockMixin",
-    "ProjectileMixin",
-    "ServerExplosionMixin",
-    "ItemStackMixin",
-    "BlockItemMixin",
-    "BoneMealItemMixin",
-    "CommandsMixin",
     "EntityMixin",
-    "ExperienceOrbMixin",
-    "RepairItemRecipeMixin"
+    "ExplosionMixin",
+    "FireBlockMixin",
+    "ProjectileMixin"
   ],
   "client": [
+    "BlockRenderDispatcherMixin",
     "ClientLevelMixin",
-    "FluidRendererMixin",
-    "SodiumFluidRendererMixin",
-    "SodiumLightMixin"
+    "LevelRendererAccessor",
+    "LiquidBlockRendererMixin",
+    "MinecraftMixin",
+    "ViewAreaAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
   },
-  "minVersion": "0.8.4"
+  "minVersion": "0.8.5"
 }

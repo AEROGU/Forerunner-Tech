@@ -1,20 +1,20 @@
 package net.mcreator.fbab.block;
 
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
-import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.List;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
@@ -30,10 +30,10 @@ import net.mcreator.fbab.init.ForerunnerBridgesAndBarriersModBlocks;
 import java.util.function.Consumer;
 
 public class LightFluidBarrierEmitterBlock extends Block {
-	public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
+	public static final DirectionProperty FACING = DirectionalBlock.FACING;
 
 	public LightFluidBarrierEmitterBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.METAL).strength(5f, 10f).requiresCorrectToolForDrops());
+		super(properties.sound(SoundType.METAL).strength(5f, 10f).requiresCorrectToolForDrops());
 		this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
 	}
 
@@ -66,8 +66,8 @@ public class LightFluidBarrierEmitterBlock extends Block {
 	}
 
 	@Override
-	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean moving) {
-		super.neighborChanged(blockstate, world, pos, neighborBlock, orientation, moving);
+	public void neighborChanged(BlockState blockstate, Level world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean moving) {
+		super.neighborChanged(blockstate, world, pos, neighborBlock, fromPos, moving);
 		if (world.getBestNeighborSignal(pos) > 0) {
 			LightFluidBarrierEmitterOnRedstoneEventProcedure.execute(world, pos.getX(), pos.getY(), pos.getZ());
 		}
@@ -79,11 +79,11 @@ public class LightFluidBarrierEmitterBlock extends Block {
 		}
 
 		@Override
-		public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> componentConsumer, TooltipFlag flag) {
-			super.appendHoverText(itemstack, context, tooltipDisplay, componentConsumer, flag);
-			componentConsumer.accept(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_0"));
-			componentConsumer.accept(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_1"));
-			componentConsumer.accept(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_2"));
+		public void appendHoverText(ItemStack itemstack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+			super.appendHoverText(itemstack, context, tooltip, flag);
+			tooltip.add(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_0"));
+			tooltip.add(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_1"));
+			tooltip.add(Component.translatable("block.forerunner_bridges_and_barriers.light_fluid_barrier_emitter.description_2"));
 		}
 	}
 }

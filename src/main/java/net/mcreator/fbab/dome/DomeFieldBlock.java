@@ -5,11 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
-import net.minecraft.world.level.block.sounds.BlockSoundSets;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -29,8 +28,8 @@ public class DomeFieldBlock extends Block implements SimpleWaterloggedBlock {
 	private static final ThreadLocal<boolean[]> UNLIT = ThreadLocal.withInitial(() -> new boolean[1]);
 
 	public DomeFieldBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.GLASS).strength(-1, 3600000).noLootTable().lightLevel(state -> 12).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).emissiveRendering(state -> !isUnlit()).isRedstoneConductor((state, level, pos) -> false)
-				.isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false).randomTicks());
+		super(properties.sound(SoundType.GLASS).strength(-1, 3600000).noLootTable().lightLevel(state -> 12).noOcclusion().pushReaction(PushReaction.BLOCK).emissiveRendering((state, level, pos) -> !isUnlit()).isRedstoneConductor((state, level, pos) -> false)
+				.isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false).randomTicks());
 		registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
 	}
 
@@ -71,12 +70,12 @@ public class DomeFieldBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	public boolean propagatesSkylightDown(BlockState state) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
 		return true;
 	}
 
 	@Override
-	public int getLightDampening(BlockState state) {
+	public int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
 		return 0;
 	}
 
@@ -93,13 +92,13 @@ public class DomeFieldBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	public FluidState getFluidState(BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 
 	@Override
-	public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos sidePos, BlockState sideState, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction side, BlockState sideState, LevelAccessor level, BlockPos pos, BlockPos sidePos) {
 		if (state.getValue(WATERLOGGED))
-			ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
-		return super.updateShape(state, level, ticks, pos, side, sidePos, sideState, random);
+			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+		return super.updateShape(state, side, sideState, level, pos, sidePos);
 	}
 }
