@@ -3,9 +3,9 @@
 [English](README.md) | **Español**
 
 > [!IMPORTANT]
-> **La versión más reciente es la 3.2.1, para Minecraft 26.4 (Fabric) y Minecraft 1.21.1 (NeoForge).** Añade domos de luz dura que pueden mantener seca una base bajo el mar, elevadores gravitatorios, puertas correderas, paneles con holograma, bloques de construcción Forerunner y luces que se pueden derribar.
+> **La versión más reciente es la 3.2.1, para Minecraft 26.4 (Fabric y NeoForge) y Minecraft 1.21.1 (NeoForge).** Añade domos de luz dura que pueden mantener seca una base bajo el mar, elevadores gravitatorios, puertas correderas, paneles con holograma, bloques de construcción Forerunner y luces que se pueden derribar.
 >
-> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · Descargar en GitHub para [Fabric 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) o [NeoForge 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1) · [Ver el video](https://youtu.be/H16Mkj5AITY) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
+> [Descargar en Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · Descargar en GitHub para [Fabric 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4), [NeoForge 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-26.4) o [NeoForge 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1) · [Ver el video](https://youtu.be/H16Mkj5AITY) · [Leer su README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.es.md)
 >
 > El resto de esta página describe la versión para NeoForge y Minecraft 26.1.2, que no incluye esas novedades.
 
@@ -74,7 +74,7 @@ Todos los emisores y el receptor están en la pestaña creativa *Forerunner Tech
 
 | Minecraft | Cargador de mods | Estado |
 |---|---|---|
-| 26.4 | Fabric | Versión actual (3.2.1) |
+| 26.4 | Fabric, NeoForge | Versión actual (3.2.1) |
 | 1.21.1 | NeoForge | Versión actual (3.2.1) |
 | 26.2 | Fabric | Versión anterior |
 | 26.1.2 | Fabric, NeoForge | Versión anterior |

@@ -14,6 +14,8 @@ body:
       options:
         - Choose one / Elige una
         - Minecraft 26.4 (Fabric)
+        - Minecraft 26.4 (NeoForge)
+        - Minecraft 26.4.1 (NeoForge)
         - Minecraft 1.21.1 (NeoForge)
         - Minecraft 26.2 (Fabric)
         - Minecraft 26.1.2 (Fabric)

@@ -3,9 +3,9 @@
 **English** | [Español](README.es.md)
 
 > [!IMPORTANT]
-> **The latest version is 3.2.1, for Minecraft 26.4 (Fabric) and Minecraft 1.21.1 (NeoForge).** It adds hard light domes that can keep a base dry under the sea, gravity lifts, sliding doors, holographic panels, Forerunner building blocks and lights that can be brought down.
+> **The latest version is 3.2.1, for Minecraft 26.4 (Fabric and NeoForge) and Minecraft 1.21.1 (NeoForge).** It adds hard light domes that can keep a base dry under the sea, gravity lifts, sliding doors, holographic panels, Forerunner building blocks and lights that can be brought down.
 >
-> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · Download on GitHub for [Fabric 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) or [NeoForge 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1) · [Watch the video](https://youtu.be/g8F3F2kLyNk) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
+> [Download on Modrinth](https://modrinth.com/mod/forerunner-bridges-and-barriers) · Download on GitHub for [Fabric 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4), [NeoForge 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-26.4) or [NeoForge 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1) · [Watch the video](https://youtu.be/g8F3F2kLyNk) · [Read its README](https://github.com/AEROGU/Forerunner-Tech/blob/Fabric-26.4/README.md)
 >
 > The rest of this page describes the version for NeoForge and Minecraft 26.1.2, which doesn't include those features.
 
@@ -74,7 +74,7 @@ All emitters and the receiver are in the *Forerunner Tech* creative tab.
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.2.1) |
+| 26.4 | Fabric, NeoForge | Current version (3.2.1) |
 | 1.21.1 | NeoForge | Current version (3.2.1) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
