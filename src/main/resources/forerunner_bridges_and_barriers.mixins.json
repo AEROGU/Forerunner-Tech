@@ -16,8 +16,7 @@
     "CommandsMixin",
     "EntityMixin",
     "ExperienceOrbMixin",
-    "RepairItemRecipeMixin",
-    "ServerPlayerMixin"
+    "RepairItemRecipeMixin"
   ],
   "client": [
     "ClientLevelMixin",

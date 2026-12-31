@@ -173,7 +173,7 @@ All emitters, the receiver, the gravity lift and the Forerunner blocks are in th
 
 The dome emitter is expensive on purpose, to keep PVP balanced on large servers and prevent domes from being overused. To enjoy the mod in single player or on LAN with friends, this data pack makes it cheaper: it swaps the netherite ingot for a **block of redstone**. The other ingredients stay the same.
 
-**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.2.0-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.2.0 on Minecraft 26.4)
+**[Download the data pack](https://github.com/AEROGU/Forerunner-Tech/releases/download/v3.2.1-fabric-26.4/forerunner-affordable-dome-datapack.zip)** (.zip, for version 3.2.1 on Minecraft 26.4)
 
 #### How to use it
 
@@ -228,7 +228,7 @@ The cheaper recipe then applies to everyone; without the data pack, the recipe u
 
 | Minecraft | Mod loader | Status |
 |---|---|---|
-| 26.4 | Fabric | Current version (3.2.0) |
+| 26.4 | Fabric | Current version (3.2.1) |
 | 26.2 | Fabric | Earlier release |
 | 26.1.2 | Fabric, NeoForge | Earlier release |
 | 1.19.2 | Forge | Earlier release |

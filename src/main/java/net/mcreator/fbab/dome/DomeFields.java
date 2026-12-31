@@ -23,9 +23,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -435,6 +438,8 @@ public final class DomeFields extends SavedData {
 		} else if (wanted) {
 			if (DomeReach.isKelp(state))
 				cutKelp(level, pos);
+			if (DomeReach.isDropped(state) || state.getBlock() instanceof DoublePlantBlock)
+				breakPlant(level, pos.immutable(), state);
 			boolean water = state.getFluidState().is(Fluids.WATER) && state.getFluidState().isSource();
 			level.setBlock(pos, DomeContent.FIELD.defaultBlockState().setValue(DomeFieldBlock.WATERLOGGED, water), Block.UPDATE_CLIENTS);
 		} else {
@@ -449,6 +454,55 @@ public final class DomeFields extends SavedData {
 			level.setBlock(above, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			above.move(Direction.UP);
 		}
+	}
+
+	/** Suelta lo mismo que daria la planta al romperla a mano, salvo la hierba. Si ocupa dos bloques, se quita entera para que la otra mitad no suelte nada por su cuenta. */
+	private void breakPlant(ServerLevel level, BlockPos pos, BlockState state) {
+		BlockPos root = pos, other = null;
+		if (state.getBlock() instanceof DoublePlantBlock) {
+			boolean upper = state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER;
+			BlockPos beside = upper ? pos.below() : pos.above();
+			BlockState half = level.getBlockState(beside);
+			if (half.is(state.getBlock()) && half.getValue(DoublePlantBlock.HALF) != state.getValue(DoublePlantBlock.HALF)) {
+				other = beside;
+				if (upper) {
+					root = beside;
+					state = half;
+				}
+			}
+		}
+		List<ItemStack> drops = DomeReach.isDropped(state) ? Block.getDrops(state, level, root, null, null, ItemStack.EMPTY) : List.of();
+		if (other != null)
+			level.setBlock(other, level.getFluidState(other).createLegacyBlock(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		if (drops.isEmpty())
+			return;
+		BlockPos inside = inside(level, pos);
+		drops.forEach(drop -> Block.popResource(level, inside, drop));
+	}
+
+	/** El hueco libre mas cercano por el lado del emisor. En su propio sitio el objeto acabaria dentro del campo, y podria salir por fuera. */
+	private BlockPos inside(ServerLevel level, BlockPos pos) {
+		BlockPos center = null;
+		for (Dome dome : domes.values()) {
+			if (dome.contains(pos.getX(), pos.getY(), pos.getZ()) && (center == null || pos.distSqr(dome.center()) < pos.distSqr(center)))
+				center = dome.center();
+		}
+		for (BlockPos emitter : center == null ? sealed.keySet() : Set.<BlockPos>of()) {
+			if (center == null || pos.distSqr(emitter) < pos.distSqr(center))
+				center = emitter;
+		}
+		if (center == null)
+			return pos;
+		BlockPos best = pos;
+		double least = Double.MAX_VALUE;
+		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) {
+			double toCenter = near.distSqr(center), score = near.distSqr(pos) * 10000 + toCenter;
+			if (score < least && toCenter < pos.distSqr(center) && !caps.contains(near.asLong()) && !Dome.isShell(domes.values(), near.getX(), near.getY(), near.getZ()) && level.getBlockState(near).getCollisionShape(level, near).isEmpty()) {
+				best = near.immutable();
+				least = score;
+			}
+		}
+		return best;
 	}
 
 	private static void clear(ServerLevel level, BlockPos pos, BlockState field) {

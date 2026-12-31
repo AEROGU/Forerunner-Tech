@@ -166,6 +166,11 @@ public final class DomeReach {
 		return plant && state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
 	}
 
+	/** Si la planta suelta algo cuando el campo ocupa su sitio. La hierba y las algas no: serian cientos de objetos. */
+	static boolean isDropped(BlockState state) {
+		return isPlant(state) && !state.canBeReplaced() && !isKelp(state);
+	}
+
 	static boolean isKelp(BlockState state) {
 		return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT);
 	}

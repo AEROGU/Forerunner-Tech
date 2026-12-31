@@ -196,7 +196,7 @@ Cambios de Minecraft 26.4 que rompieron el código:
 | `cannot find symbol: SoundType` | Los sonidos de bloque pasan a ser datos: `Properties.sound()` recibe `ResourceKey<BlockSoundSet>` | `import net.minecraft.world.level.block.sounds.BlockSoundSets;` y `BlockSoundSets.METAL`, `GLASS`, `AMETHYST_CLUSTER`; `SoundType.AMETHYST` es `BlockSoundSets.AMETHYST_BLOCK` |
 | `cannot find symbol: PushReaction.BLOCK / DESTROY` | Constantes renombradas | `NORMAL`→`PUSH_PULL`, `DESTROY`→`POPPED`, `BLOCK`→`IMMOVEABLE`, `IGNORE`→`IGNORE_ENTITY`, `PUSH_ONLY`→`PUSH` |
 | `getSource in class FlowingFluid cannot be applied` | `getSource(boolean)` ya no tiene argumento | `Fluids.WATER.getSource()` |
-| `boolean cannot be converted to Prediction` en `ServerPlayerMixin` | `drop(ItemStack, boolean randomly, boolean thrownFromHand)` pasa a `drop(ItemStack, boolean thrownFromHand, Prediction)` | `self.drop(itemstack, true, Prediction.PREDICTED)`, igual que vanilla |
+| `boolean cannot be converted to Prediction` en `ServerPlayerMixin` | `drop(ItemStack, boolean randomly, boolean thrownFromHand)` pasa a `drop(ItemStack, boolean thrownFromHand, Prediction)` | Borrar el mixin y su línea en `mixins.json`: lo genera MCreator, repite lo que ya hace el juego y Q tira dos objetos (quitado en la 3.2.1) |
 
 Y estos solo aparecen **al arrancar el juego** (el compilador no revisa los
 objetivos de los mixins; `runServer` falla con `InvalidInjectionException`):
