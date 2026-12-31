@@ -285,6 +285,14 @@ Install the mod on both the client and the server. In singleplayer, the client i
 
 Languages: English and Spanish (Spain, Mexico and Argentina).
 
+## Found a bug? Have an idea?
+
+Tell me on [GitHub](https://github.com/AEROGU/Forerunner-Tech/issues/new/choose), in **English or Spanish**. There is a form for bugs and another one for suggestions; you need a free GitHub account.
+
+For a bug, include your Minecraft version, the version of the mod and any graphics mods you use, such as Sodium. Screenshots help a lot.
+
+*¿Encontraste un fallo o tienes una idea? Cuéntamelo en [GitHub](https://github.com/AEROGU/Forerunner-Tech/issues/new/choose), en español o en inglés.*
+
 ## Old CurseForge page
 
 Earlier versions were published on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/forerunner-bridges-and-barriers). That page is no longer maintained: my account there was tied to a Twitch login I lost access to, and it couldn't be recovered. It's the same mod by the same author; new versions are published here and on [GitHub](https://github.com/AEROGU/Forerunner-Tech).
