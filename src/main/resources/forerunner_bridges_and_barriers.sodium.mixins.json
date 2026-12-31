@@ -1,0 +1,12 @@
+{
+  "required": false,
+  "package": "net.mcreator.fbab.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SodiumDirectTriggersMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  },
+  "minVersion": "0.8.4"
+}

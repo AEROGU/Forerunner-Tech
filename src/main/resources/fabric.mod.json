@@ -26,7 +26,8 @@
     ]
   },
   "mixins": [
-    "forerunner_bridges_and_barriers.mixins.json"
+    "forerunner_bridges_and_barriers.mixins.json",
+    "forerunner_bridges_and_barriers.sodium.mixins.json"
   ],
   "accessWidener": "META-INF/forerunner_bridges_and_barriers.classtweaker",
   "depends": {
