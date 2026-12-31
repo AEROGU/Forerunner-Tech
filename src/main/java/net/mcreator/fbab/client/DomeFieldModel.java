@@ -1,6 +1,7 @@
 package net.mcreator.fbab.client;
 
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +20,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
+import net.mcreator.fbab.dome.DomeContent;
+
 /** Cada bloque de campo dibuja en la malla del chunk los trozos de cupula que le tocan. */
 final class DomeFieldModel implements BlockStateModel {
 	private final BlockStateModel model;
@@ -34,20 +37,47 @@ final class DomeFieldModel implements BlockStateModel {
 		DomeRenderer.forEachPatch(level, pos, (mesh, patch) -> {
 			if (patch.cell() != pos.asLong())
 				DomeWater.emit(emitter, level, pos, BlockPos.of(patch.cell()), mesh, List.of(patch));
-			float top = DomeWater.heldTop(level, BlockPos.of(patch.cell()), mesh.dome) - mesh.dome.center().getY() - 0.5f;
-			if (DomeCrossings.crosses(patch.shape(), top)) {
-				emit(emitter, mesh, patch, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -top)), pos);
-				emit(emitter, mesh, patch, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, top)), pos);
-			} else {
-				emit(emitter, mesh, patch, patch.shape(), pos);
-			}
+			forEachPiece(level, mesh, patch, piece -> {
+				if (patch.cell() != pos.asLong() || pos.equals(DomeWater.drawerOf(level, pos, mesh.dome, piece)))
+					emit(emitter, mesh, patch, piece, pos);
+			});
 		});
+		if ((pos.getX() + 2 & 15) > 3 && (pos.getZ() + 2 & 15) > 3)
+			return;
+		// Las piezas junto al agua de las posiciones de la seccion de al lado que caen en esta.
+		for (BlockPos near : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) {
+			if (near.getX() >> 4 == pos.getX() >> 4 && near.getZ() >> 4 == pos.getZ() >> 4 || !level.getBlockState(near).is(DomeContent.FIELD))
+				continue;
+			BlockPos cell = near.immutable();
+			DomeRenderer.forEachCell(cell, (mesh, patches) -> {
+				if (DomeRenderer.isApart(mesh, cell.asLong()) || !DomeWater.isByCalm(level, cell, mesh.dome))
+					return;
+				for (DomeMesh.Patch patch : patches)
+					forEachPiece(level, mesh, patch, piece -> {
+						if (pos.equals(DomeWater.drawerOf(level, cell, mesh.dome, piece)))
+							emit(emitter, mesh, patch, piece, pos);
+					});
+			});
+		}
+	}
+
+	/** Un trozo entero, o partido por la superficie del agua y por los bloques si esta junto a ella. */
+	private static void forEachPiece(BlockAndTintGetter level, DomeMesh mesh, DomeMesh.Patch patch, Consumer<List<DomeMesh.Vertex>> action) {
+		BlockPos cell = BlockPos.of(patch.cell());
+		float top = DomeWater.splitTop(level, cell, mesh.dome) - mesh.dome.center().getY() - 0.5f;
+		if (DomeCrossings.crosses(patch.shape(), top)) {
+			DomeWater.columns(level, cell, mesh.dome, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -top))).forEach(action);
+			DomeWater.columns(level, cell, mesh.dome, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, top))).forEach(action);
+		} else {
+			DomeWater.columns(level, cell, mesh.dome, patch.shape()).forEach(action);
+		}
 	}
 
 	private void emit(QuadEmitter emitter, DomeMesh mesh, DomeMesh.Patch patch, List<DomeMesh.Vertex> shape, BlockPos pos) {
 		if (shape.size() < 3)
 			return;
-		emit(emitter, mesh, patch, shape, pos, false);
+		if (!DomeRenderer.isOutwardApart(mesh, patch.cell()))
+			emit(emitter, mesh, patch, shape, pos, false);
 		emit(emitter, mesh, patch, shape, pos, true);
 	}
 

@@ -263,9 +263,9 @@ public final class DomeRenderer {
 			else if (view.shown && view.finished < 0 && view.reach.age(level) >= RECOMPUTE_TICKS && (view.waterChanged || view.reach.isStale(level, view.dome, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)))
 				updateReach(level, view, true);
 			if (view.shown && view.crossings.isStale(level, view.dome, view.reach, ticks * CHECKS_PER_TICK, CHECKS_PER_TICK)) {
-				LongSet before = view.crossings.cells;
+				DomeCrossings before = view.crossings;
 				view.crossings = DomeCrossings.of(level, view.mesh, view.reach, view.fade.cells);
-				if (!before.equals(view.crossings.cells))
+				if (!before.leavesSame(view.crossings))
 					redraw(level, view.dome);
 			}
 			updateUnrest(level, view);
@@ -403,7 +403,8 @@ public final class DomeRenderer {
 
 	/** Calcula hasta donde llega el campo: sus bloques pueden no haber llegado o no estar ya. */
 	private static void updateReach(ClientLevel level, View view, boolean redraw) {
-		LongSet before = view.fade.cells, crossed = view.crossings.cells;
+		LongSet before = view.fade.cells;
+		DomeCrossings crossed = view.crossings;
 		view.waterChanged = false;
 		view.reach = new DomeReach(level, others(view), view.dome);
 		view.fade = DomeFade.of(level, view.mesh, view.reach);
@@ -413,7 +414,7 @@ public final class DomeRenderer {
 			updateContact(level, view);
 		view.crossings = DomeCrossings.of(level, view.mesh, view.reach, view.fade.cells);
 		view.lit.clear();
-		if (redraw && !(before.equals(view.fade.cells) && crossed.equals(view.crossings.cells)))
+		if (redraw && !(before.equals(view.fade.cells) && crossed.leavesSame(view.crossings)))
 			redraw(level, view.dome);
 	}
 
@@ -784,6 +785,15 @@ public final class DomeRenderer {
 		return best;
 	}
 
+	@Nullable
+	static DomeMesh meshOf(Dome dome) {
+		for (View view : VIEWS) {
+			if (view.dome.equals(dome))
+				return view.mesh;
+		}
+		return null;
+	}
+
 	/** Todos los trozos de cupula de esa posicion, los dibuje quien los dibuje. */
 	static void forEachCell(BlockPos pos, BiConsumer<DomeMesh, List<DomeMesh.Patch>> action) {
 		for (View view : VIEWS) {
@@ -799,6 +809,15 @@ public final class DomeRenderer {
 		for (View view : VIEWS) {
 			if (view.mesh == mesh)
 				return !view.shown || view.loose || view.fade.cells.contains(cell) || view.crossings.cells.contains(cell);
+		}
+		return false;
+	}
+
+	/** Si la cara de fuera de los trozos de esa posicion se dibuja aparte. */
+	static boolean isOutwardApart(DomeMesh mesh, long cell) {
+		for (View view : VIEWS) {
+			if (view.mesh == mesh)
+				return view.crossings.outward.contains(cell);
 		}
 		return false;
 	}
@@ -1062,6 +1081,8 @@ public final class DomeRenderer {
 			} else {
 				handedOver = closed && isSwapped(view.redrawn, patch.cell());
 			}
+			// Esa cara nunca esta en los chunks.
+			handedOver &= !view.crossings.outward.contains(patch.cell()) || seenFromInside(patch, eye);
 			if (handedOver && flash <= 0 || patch.middle().y < height - 1.5f)
 				continue;
 			List<DomeMesh.Vertex> shape = closed ? piece.shape : DomeMesh.clip(piece.shape, above);

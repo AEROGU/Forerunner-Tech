@@ -30,10 +30,15 @@ import net.mcreator.fbab.procedures.IsEmittedBlockProcedure;
  */
 @Environment(EnvType.CLIENT)
 final class DomeCrossings {
-	static final DomeCrossings NONE = new DomeCrossings(LongSet.of(), LongSet.of(), List.of());
+	static final DomeCrossings NONE = new DomeCrossings(LongSet.of(), LongSet.of(), LongSet.of(), List.of());
 
 	/** Posiciones cuyos trozos se dibujan aqui y no en los bloques. */
 	final LongSet cells;
+	/**
+	 * Posiciones junto al agua en calma de las que aqui solo se dibuja la cara de fuera. La de dentro va en la malla del chunk:
+	 * vista desde fuera tiene agua detras y la propia cupula delante, y no podria ir ni antes ni despues de ella.
+	 */
+	final LongSet outward;
 	/** Posiciones del borde ocupadas por otra luz. */
 	private final LongSet lights;
 	private final List<Piece> pieces;
@@ -41,20 +46,22 @@ final class DomeCrossings {
 	/**
 	 * @param surface altura del agua, desde el centro del domo
 	 * @param side    1 si esta por encima del agua, -1 si esta por debajo y 0 si no la cruza
+	 * @param outward si solo es la cara de fuera
 	 * @param held    si el domo retiene ahi el agua: desde dentro no se ve a traves de ella
 	 */
-	private record Piece(List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held) {
+	private record Piece(List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held, boolean outward) {
 	}
 
-	private DomeCrossings(LongSet cells, LongSet lights, List<Piece> pieces) {
+	private DomeCrossings(LongSet cells, LongSet outward, LongSet lights, List<Piece> pieces) {
 		this.cells = cells;
+		this.outward = outward;
 		this.lights = lights;
 		this.pieces = pieces;
 	}
 
 	/** @param skipped posiciones donde el campo ya se dibuja debilitado */
 	static DomeCrossings of(ClientLevel level, DomeMesh mesh, DomeReach reach, LongSet skipped) {
-		LongSet cells = new LongOpenHashSet(), lights = new LongOpenHashSet();
+		LongSet cells = new LongOpenHashSet(), outward = new LongOpenHashSet(), lights = new LongOpenHashSet();
 		List<Piece> pieces = new ArrayList<>();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (long cell : reach.energy().keySet()) {
@@ -69,6 +76,7 @@ final class DomeCrossings {
 					cells.add(cell);
 			}
 		}
+		boolean[] placed = new boolean[1];
 		mesh.byCell.forEach((key, patches) -> {
 			long cell = key;
 			if (!reach.holds(cell) || skipped.contains(cell))
@@ -77,24 +85,41 @@ final class DomeCrossings {
 			boolean held = !Float.isNaN(top);
 			// Donde la esponja solo ha secado parte del borde, lo que parece la superficie no lo es.
 			float surface = (held ? top : surfaceAt(level, pos.set(cell))) - mesh.dome.center().getY() - 0.5f;
-			// Con el agua retenida la superficie queda toda fuera de la cupula, y en la malla del chunk va en su sitio.
-			if (Float.isNaN(surface) || held && !cells.contains(cell) || patches.stream().noneMatch(patch -> crosses(patch.shape(), surface))) {
+			// Con el agua retenida la superficie queda toda fuera de la cupula, y en calma se parte por ella: en la malla del chunk van en su sitio.
+			float calmTop = held ? Float.NaN : DomeWater.calmTop(level, BlockPos.of(cell), mesh.dome) - mesh.dome.center().getY() - 0.5f;
+			boolean calm = !Float.isNaN(calmTop), fits = held || calm;
+			placed[0] |= fits;
+			if (calm && !cells.contains(cell)) {
+				outward.add(cell);
+				for (DomeMesh.Patch patch : patches) {
+					add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -calmTop)), patch.middle(), calmTop, 1, false, true);
+					add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, calmTop)), patch.middle(), calmTop, -1, false, true);
+				}
+				return;
+			}
+			if (Float.isNaN(surface) || fits && !cells.contains(cell) || patches.stream().noneMatch(patch -> crosses(patch.shape(), surface))) {
 				if (cells.contains(cell))
-					patches.forEach(patch -> add(pieces, patch.shape(), patch.middle(), 0, 0, held));
+					patches.forEach(patch -> add(pieces, patch.shape(), patch.middle(), 0, 0, held, false));
 				return;
 			}
 			cells.add(cell);
 			for (DomeMesh.Patch patch : patches) {
-				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), patch.middle(), surface, 1, held);
-				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), patch.middle(), surface, -1, held);
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, -1, 0, -surface)), patch.middle(), surface, 1, held, false);
+				add(pieces, DomeMesh.clip(patch.shape(), new DomeMesh.Cut(0, 1, 0, surface)), patch.middle(), surface, -1, held, false);
 			}
 		});
-		return cells.isEmpty() && lights.isEmpty() ? NONE : new DomeCrossings(cells, lights, pieces);
+		// Con agua siempre es uno nuevo: asi se sabe que ha cambiado.
+		return cells.isEmpty() && lights.isEmpty() && !placed[0] ? NONE : new DomeCrossings(cells, outward, lights, pieces);
 	}
 
-	private static void add(List<Piece> pieces, List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held) {
+	private static void add(List<Piece> pieces, List<DomeMesh.Vertex> shape, Vector3f middle, float surface, int side, boolean held, boolean outward) {
 		if (shape.size() >= 3)
-			pieces.add(new Piece(shape, middle, surface, side, held));
+			pieces.add(new Piece(shape, middle, surface, side, held, outward));
+	}
+
+	/** Si los chunks dibujan lo mismo con estos cruces que con otros. */
+	boolean leavesSame(DomeCrossings other) {
+		return cells.equals(other.cells) && outward.equals(other.outward);
 	}
 
 	/** Si se ha encendido o apagado otra luz en alguna de esas posiciones del borde, contadas desde una y dando la vuelta. */
@@ -208,6 +233,8 @@ final class DomeCrossings {
 		boolean outside = eye.length() > radius;
 		List<Piece> behind = new ArrayList<>(), clear = new ArrayList<>();
 		for (Piece piece : pieces) {
+			if (piece.outward && DomeRenderer.seenFromInside(piece.middle, eye))
+				continue;
 			boolean covered = veiled || outside && DomeRenderer.seenFromInside(piece.middle, eye) || piece.side != 0 && (outside || !piece.held) && eye.y > piece.surface != piece.side > 0;
 			(covered ? behind : clear).add(piece);
 		}
