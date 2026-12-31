@@ -25,11 +25,38 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Campo de un domo. Da la colision y la luz; la superficie curva la dibuja DomeRenderer. */
 public class DomeFieldBlock extends Block implements SimpleWaterloggedBlock {
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+	/** Si este hilo esta dibujando algo que no brilla. Lo usan los que construyen los chunks. */
+	private static final ThreadLocal<boolean[]> UNLIT = ThreadLocal.withInitial(() -> new boolean[1]);
 
 	public DomeFieldBlock(BlockBehaviour.Properties properties) {
-		super(properties.sound(BlockSoundSets.GLASS).strength(-1, 3600000).noLootTable().lightLevel(state -> 12).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).emissiveRendering(state -> true).isRedstoneConductor((state, level, pos) -> false)
+		super(properties.sound(BlockSoundSets.GLASS).strength(-1, 3600000).noLootTable().lightLevel(state -> 12).noOcclusion().pushReaction(PushReaction.IMMOVEABLE).emissiveRendering(state -> !isUnlit()).isRedstoneConductor((state, level, pos) -> false)
 				.isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos, box) -> false).randomTicks());
 		registerDefaultState(stateDefinition.any().setValue(WATERLOGGED, false));
+	}
+
+	/**
+	 * Dibuja algo de este bloque con la luz que hay de verdad en su sitio. El juego da el brillo del bloque a todas
+	 * sus caras, y el agua que retiene el domo destacaria de noche. Al bloque no se le puede quitar: ilumina el suelo de al lado.
+	 */
+	public static void drawUnlit(Runnable draw) {
+		boolean before = setUnlit(true);
+		try {
+			draw.run();
+		} finally {
+			setUnlit(before);
+		}
+	}
+
+	public static boolean isUnlit() {
+		return UNLIT.get()[0];
+	}
+
+	/** Cambia si este hilo dibuja sin el brillo del campo, y devuelve como estaba. */
+	public static boolean setUnlit(boolean unlit) {
+		boolean[] current = UNLIT.get();
+		boolean before = current[0];
+		current[0] = unlit;
+		return before;
 	}
 
 	@Override

@@ -24,6 +24,7 @@ import net.minecraft.world.level.material.Fluids;
 
 import net.mcreator.fbab.dome.Dome;
 import net.mcreator.fbab.dome.DomeContent;
+import net.mcreator.fbab.dome.DomeFieldBlock;
 
 /**
  * El agua que un domo retiene fuera cuando dentro hay aire.
@@ -167,7 +168,8 @@ public final class DomeWater {
 					DomeMesh.Vertex p = corners[i];
 					emitter.pos(i, p.x() * scale + x, p.y() * scale + y, p.z() * scale + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 				}
-				emitter.nominalFace(face).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
+				emitter.nominalFace(face).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
+				DomeFieldBlock.drawUnlit(emitter::emit);
 			});
 		}
 	}
@@ -213,7 +215,8 @@ public final class DomeWater {
 					DomeMesh.Vertex p = corners[i];
 					emitter.pos(i, p.x() + x, p.y() - cy + 0.5f, p.z() + z).uv(i, sprite.getU(p.u()), sprite.getV(p.v())).color(i, color);
 				}
-				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP).emit();
+				emitter.nominalFace(below ? Direction.DOWN : Direction.UP).cullFace(null).chunkLayer(ChunkSectionLayer.TRANSLUCENT).ambientOcclusion(TriState.FALSE).shadeDirectionOverride(Direction.UP);
+				DomeFieldBlock.drawUnlit(emitter::emit);
 			});
 		}
 	}

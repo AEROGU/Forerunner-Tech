@@ -22,7 +22,8 @@
   "client": [
     "ClientLevelMixin",
     "FluidRendererMixin",
-    "SodiumFluidRendererMixin"
+    "SodiumFluidRendererMixin",
+    "SodiumLightMixin"
   ],
   "injectors": {
     "defaultRequire": 1
