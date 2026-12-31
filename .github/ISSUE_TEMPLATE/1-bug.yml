@@ -12,6 +12,7 @@ body:
     attributes:
       label: Minecraft and mod loader / Minecraft y cargador
       options:
+        - Choose one / Elige una
         - Minecraft 26.4 (Fabric)
         - Minecraft 1.21.1 (NeoForge)
         - Minecraft 26.2 (Fabric)
@@ -34,6 +35,7 @@ body:
     attributes:
       label: Where does it happen? / ¿Dónde ocurre?
       options:
+        - Choose one / Elige una
         - Single player / Un jugador
         - LAN
         - Dedicated server / Servidor dedicado
