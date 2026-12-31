@@ -6,7 +6,7 @@ Halo-inspired hard light technology for Minecraft: redstone-controlled bridges a
 
 *[Video en español](https://youtu.be/H16Mkj5AITY)*
 
-> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an [optional data pack](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) for **Minecraft 26.4** that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
+> **Playing in single player or on LAN with friends?** The dome emitter is expensive on purpose, to keep PVP balanced on large servers. There is an optional data pack, for [Minecraft 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) and [Minecraft 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1), that makes it cheaper, with redstone instead of netherite. See how to use it under *Crafting*.
 
 ## What it adds
 
@@ -190,7 +190,7 @@ projectile_damage=halo_weapons:plasma_pistol_charged_bolt=x2
 - `light_transparency`: how see-through bridges, barriers, soft light and domes look, in percent, from 45 (more solid) to 90 (barely there). It is personal: it only changes what you see.
 - `projectile_damage`: how much specific projectiles hurt the lights, separated by commas. `mod:projectile=x2` doubles their normal damage and `mod:projectile=12` makes it always 12.
 
-You can change everything except `projectile_damage` inside the game, with no restart: use the settings button in [Mod Menu](https://modrinth.com/mod/modmenu) (optional) or the `/forerunner_config` command. The file itself is read once at startup, so restart the game or the server if you edit it by hand.
+You can change everything except `projectile_damage` inside the game, with no restart: use the settings button in [Mod Menu](https://modrinth.com/mod/modmenu) (Fabric, optional) or in the mod list (NeoForge), or the `/forerunner_config` command. The file itself is read once at startup, so restart the game or the server if you edit it by hand.
 
 On a server, the server's own settings are the ones that count. The settings screen shows them, and only operators can change them. The exception is `light_transparency`, which every player chooses for themselves.
 
@@ -226,9 +226,9 @@ The dome emitter is expensive on purpose, to keep PVP balanced on large servers 
 
 ![Dome emitter recipe: a netherite ingot by default, a block of redstone with the data pack](https://raw.githubusercontent.com/AEROGU/Forerunner-Tech/Fabric-26.4/docs/images/dome-emitter-datapack-recipe.png)
 
-**Compatibility: Minecraft 26.4, with version 3.2.1 of the mod.** Data packs are made for a specific Minecraft version, so don't use this one on another version.
+**Compatibility: version 3.2.1 of the mod, on Minecraft 26.4 (Fabric) or 1.21.1 (NeoForge).** Each Minecraft version has its own data pack: they have the same file name but are not interchangeable.
 
-**[Get the data pack on GitHub](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip`.
+**Get the data pack on GitHub, for [Minecraft 26.4](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-fabric-26.4) or [Minecraft 1.21.1](https://github.com/AEROGU/Forerunner-Tech/releases/tag/v3.2.1-neoforge-1.21.1)**: under *Assets*, download `forerunner-affordable-dome-datapack.zip`.
 
 #### How to use it
 
